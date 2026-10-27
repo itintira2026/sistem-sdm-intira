@@ -62,9 +62,16 @@ class TeamVisibilityService
                     $u->visibility_group = 'head_office';
                 });
 
-            $preview = $this->lapangan()->each(fn($u) => $u->visibility_scope = 'preview');
+            // $preview = $this->lapangan()->each(fn($u) => $u->visibility_scope = 'preview');
 
-            return $managed->concat($preview);
+            // return $managed->concat($preview);
+            // Korwil di bawah Kadiv (siapa pun Kadiv-nya) = 'managed'.
+            // AM dan FO tetap 'preview'.
+            $lapangan = $this->lapangan()->each(
+                fn($u) => $u->visibility_scope = $u->hasRole('korwil') ? 'managed' : 'preview'
+            );
+
+            return $managed->concat($lapangan);
         }
 
         if ($viewer->hasRole('korwil')) {

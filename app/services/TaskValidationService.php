@@ -113,8 +113,15 @@ class TaskValidationService
                 && $approver->division_id === $pengerja->division_id;
         }
 
-        // Pengerja = Kadiv atau Korwil -> approver = Ketua/Direktur (siapapun)
-        if ($pengerja->hasRole('kadiv') || $pengerja->hasRole('korwil')) {
+        // Pengerja = Korwil -> approver = Kadiv (siapa pun) ATAU Ketua/Direktur.
+        // Dicek bukan dirinya sendiri, jaga-jaga kalau satu orang punya role Kadiv + Korwil.
+        if ($pengerja->hasRole('korwil')) {
+            return $approver->id !== $pengerja->id
+                && ($approver->hasRole('kadiv') || $approver->hasAnyRole(self::TOP_TIER_ROLES));
+        }
+
+        // Pengerja = Kadiv -> approver = Ketua/Direktur saja (Kadiv tidak meng-approve sesama Kadiv)
+        if ($pengerja->hasRole('kadiv')) {
             return $approver->hasAnyRole(self::TOP_TIER_ROLES);
         }
 

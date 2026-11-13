@@ -142,28 +142,18 @@
             <div class="p-5 border border-blue-200 rounded-lg shadow-sm bg-blue-50">
                 <h3 class="mb-4 text-base font-semibold text-blue-800">📊 Metrik Bisnis</h3>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    @php
-                        $omset = $metrikDetails->get('mb_omset')?->value_number ?? 0;
-                        $revenue = $metrikDetails->get('mb_revenue')?->value_number ?? 0;
-                        $akad = $metrikDetails->get('mb_jumlah_akad')?->value_number ?? 0;
-                        $nasabahBaru = $metrikDetails->get('mb_nasabah_baru')?->value_number ?? 0;
-                    @endphp
-                    <div class="p-4 text-center bg-white rounded-lg shadow-sm">
-                        <p class="mb-1 text-xs text-gray-500">Omset</p>
-                        <p class="text-xl font-bold text-gray-800">Rp {{ number_format($omset, 0, ',', '.') }}</p>
-                    </div>
-                    <div class="p-4 text-center bg-white rounded-lg shadow-sm">
-                        <p class="mb-1 text-xs text-gray-500">Revenue</p>
-                        <p class="text-xl font-bold text-gray-800">Rp {{ number_format($revenue, 0, ',', '.') }}</p>
-                    </div>
-                    <div class="p-4 text-center bg-white rounded-lg shadow-sm">
-                        <p class="mb-1 text-xs text-gray-500">Jumlah Akad</p>
-                        <p class="text-xl font-bold text-gray-800">{{ number_format($akad, 0, ',', '.') }}</p>
-                    </div>
-                    <div class="p-4 text-center bg-white rounded-lg shadow-sm">
-                        <p class="mb-1 text-xs text-gray-500">Nasabah Baru</p>
-                        <p class="text-xl font-bold text-gray-800">{{ number_format($nasabahBaru, 0, ',', '.') }}</p>
-                    </div>
+                    @foreach ($metrikFields as $field)
+                        @php
+                            $cfg = config("daily_report_fo.metric_display.{$field->code}", []);
+                            $rp = ($cfg['format'] ?? 'number') === 'rupiah';
+                            $val = $metrikDetails->get($field->code)?->value_number ?? 0;
+                        @endphp
+                        <div class="p-4 text-center bg-white rounded-lg shadow-sm">
+                            <p class="mb-1 text-xs text-gray-500">{{ $cfg['label'] ?? $field->name }}</p>
+                            <p class="text-xl font-bold text-gray-800">
+                                {{ $rp ? 'Rp ' : '' }}{{ number_format($val, 0, ',', '.') }}</p>
+                        </div>
+                    @endforeach
                 </div>
             </div>
 

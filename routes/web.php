@@ -10,6 +10,7 @@ use App\Http\Controllers\DailyReportFoPhotoCleanupController;
 use App\Http\Controllers\ELearningKaryawanController;
 use App\Http\Controllers\FotoClosingController;
 use App\Http\Controllers\FotoPresensiController;
+use App\Http\Controllers\KpiReconciliationController;
 use App\Http\Controllers\KpiRoleController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\Payroll\GajihPokokController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Payroll\GajihPokokImportController;
 use App\Http\Controllers\Payroll\PayrollController;
 use App\Http\Controllers\Payroll\PotonganController;
 use App\Http\Controllers\Payroll\PotonganImportController;
+use App\Http\Controllers\PersonTargetController;
 use App\Http\Controllers\PresensiController;
 use App\Http\Controllers\PresensiExportController;
 use App\Http\Controllers\PresensiImportController;
@@ -25,12 +27,16 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Superadmin\PresensiPhotoCleanupController;
 use App\Http\Controllers\RankingFoController;
 use App\Http\Controllers\ReportOfficialDataController;
+use App\Http\Controllers\ReportTargetController;
+use App\Http\Controllers\ReportTemplateController;
+use App\Http\Controllers\RoleDailyReportController;
 use App\Http\Controllers\TaskAssigneeController;
 use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Controllers\ThreeHourReportDashboardController;
 // use App\Http\Controllers\Payroll\PotonganImportController;
 use App\Http\Controllers\ThreeHourReportManagerController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\UserTemplateController;
 use App\Http\Controllers\ValidationController;
 // use App\Http\Controllers\ProfileController;
 // use App\Http\Controllers\UserController;
@@ -194,6 +200,29 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:superadmin|marketing|owner|ketua|direktur_utama|direktur_bisnis|direktur_operasional|kadiv|staff')->group(function () {
         Route::get('/rekonsiliasi', [App\Http\Controllers\ReportReconciliationController::class, 'index'])->name('rekonsiliasi.index');
     });
+
+    Route::middleware('role:superadmin|marketing|owner|ketua|direktur_utama|direktur_bisnis|direktur_operasional|kadiv|staff|korwil|manager|fo')->group(function () {
+        Route::get('/rekonsiliasi-kpi', [KpiReconciliationController::class, 'index'])->name('kpi-reconciliation.index');
+        Route::get('/rekonsiliasi-kpi/export', [KpiReconciliationController::class, 'export'])->name('kpi-reconciliation.export');
+        Route::post('/rekonsiliasi-kpi/finalize', [KpiReconciliationController::class, 'finalize'])->name('kpi-reconciliation.finalize');
+        Route::post('/rekonsiliasi-kpi/reopen', [KpiReconciliationController::class, 'reopen'])->name('kpi-reconciliation.reopen');
+    });
+    Route::middleware('role:manager|korwil|kadiv|staff')
+        ->prefix('laporan-harian')
+        ->name('role-daily.')
+        ->group(function () {
+            Route::get('/', [RoleDailyReportController::class, 'form'])->name('form');
+            Route::post('/', [RoleDailyReportController::class, 'save'])->name('save');
+            Route::delete('/lampiran/{attachment}', [RoleDailyReportController::class, 'destroyAttachment'])->name('attachment.destroy');
+        });
+
+    Route::middleware('role:superadmin|owner|ketua|direktur_utama|direktur_bisnis|direktur_operasional|kadiv|staff|korwil|manager')
+        ->prefix('laporan-harian')
+        ->name('role-daily.')
+        ->group(function () {
+            Route::get('/lihat', [RoleDailyReportController::class, 'overview'])->name('overview');
+            Route::get('/lampiran/{attachment}', [RoleDailyReportController::class, 'attachment'])->name('attachment');
+        });
 
     Route::middleware('role:superadmin|ketua|direktur_utama|direktur_bisnis|direktur_operasional')->group(function () {
         Route::get('/period-working-days', [App\Http\Controllers\PeriodWorkingDayController::class, 'index'])->name('period-working-days.index');
@@ -437,31 +466,7 @@ Route::middleware('auth')->group(function () {
             // Validasi Laporan (Single)
             Route::post('/validate/{dailyReport}', [DailyReportController::class, 'validate'])->name('validate');
         });
-
-        // Route::prefix('master')->name('master.')->group(function () {
-        //     // Kategori Laporan
-        //     Route::get('/categories',                    [MasterDataController::class, 'categoriesIndex'])->name('categories.index');
-        //     Route::post('/categories',                   [MasterDataController::class, 'categoriesStore'])->name('categories.store');
-        //     Route::put('/categories/{category}',         [MasterDataController::class, 'categoriesUpdate'])->name('categories.update');
-        //     Route::delete('/categories/{category}',      [MasterDataController::class, 'categoriesDestroy'])->name('categories.destroy');
-
-        //     // Field Laporan
-        //     Route::get('/fields',                        [MasterDataController::class, 'fieldsIndex'])->name('fields.index');
-        //     Route::post('/fields',                       [MasterDataController::class, 'fieldsStore'])->name('fields.store');
-        //     Route::put('/fields/{field}',                [MasterDataController::class, 'fieldsUpdate'])->name('fields.update');
-        //     Route::delete('/fields/{field}',             [MasterDataController::class, 'fieldsDestroy'])->name('fields.destroy');
-
-        //     // Tindakan Validasi
-        //     Route::get('/validation-actions',            [MasterDataController::class, 'validationActionsIndex'])->name('validation-actions.index');
-        //     Route::post('/validation-actions',           [MasterDataController::class, 'validationActionsStore'])->name('validation-actions.store');
-        //     Route::put('/validation-actions/{action}',   [MasterDataController::class, 'validationActionsUpdate'])->name('validation-actions.update');
-        //     Route::delete('/validation-actions/{action}', [MasterDataController::class, 'validationActionsDestroy'])->name('validation-actions.destroy');
-        // });
     });
-
-    // Route::middleware('role:superadmin')->group(function () {
-
-    //     });
 
     Route::middleware('role:superadmin|marketing')->group(function () {
         Route::get('/ranking-fo/export', [RankingFoController::class, 'export']) //sementara pakai index, nanti ganti ke method export di RankingFoController
@@ -488,25 +493,25 @@ Route::middleware('auth')->group(function () {
                 ->name('export');
         });
 
-        Route::prefix('master')->name('master.')->group(function () {
-            // Kategori Laporan
-            Route::get('/categories',                    [MasterDataController::class, 'categoriesIndex'])->name('categories.index');
-            Route::post('/categories',                   [MasterDataController::class, 'categoriesStore'])->name('categories.store');
-            Route::put('/categories/{category}',         [MasterDataController::class, 'categoriesUpdate'])->name('categories.update');
-            Route::delete('/categories/{category}',      [MasterDataController::class, 'categoriesDestroy'])->name('categories.destroy');
+        // Route::prefix('master')->name('master.')->group(function () {
+        //     // Kategori Laporan
+        //     Route::get('/categories',                    [MasterDataController::class, 'categoriesIndex'])->name('categories.index');
+        //     Route::post('/categories',                   [MasterDataController::class, 'categoriesStore'])->name('categories.store');
+        //     Route::put('/categories/{category}',         [MasterDataController::class, 'categoriesUpdate'])->name('categories.update');
+        //     Route::delete('/categories/{category}',      [MasterDataController::class, 'categoriesDestroy'])->name('categories.destroy');
 
-            // Field Laporan
-            Route::get('/fields',                        [MasterDataController::class, 'fieldsIndex'])->name('fields.index');
-            Route::post('/fields',                       [MasterDataController::class, 'fieldsStore'])->name('fields.store');
-            Route::put('/fields/{field}',                [MasterDataController::class, 'fieldsUpdate'])->name('fields.update');
-            Route::delete('/fields/{field}',             [MasterDataController::class, 'fieldsDestroy'])->name('fields.destroy');
+        //     // Field Laporan
+        //     Route::get('/fields',                        [MasterDataController::class, 'fieldsIndex'])->name('fields.index');
+        //     Route::post('/fields',                       [MasterDataController::class, 'fieldsStore'])->name('fields.store');
+        //     Route::put('/fields/{field}',                [MasterDataController::class, 'fieldsUpdate'])->name('fields.update');
+        //     Route::delete('/fields/{field}',             [MasterDataController::class, 'fieldsDestroy'])->name('fields.destroy');
 
-            // Tindakan Validasi
-            Route::get('/validation-actions',            [MasterDataController::class, 'validationActionsIndex'])->name('validation-actions.index');
-            Route::post('/validation-actions',           [MasterDataController::class, 'validationActionsStore'])->name('validation-actions.store');
-            Route::put('/validation-actions/{action}',   [MasterDataController::class, 'validationActionsUpdate'])->name('validation-actions.update');
-            Route::delete('/validation-actions/{action}', [MasterDataController::class, 'validationActionsDestroy'])->name('validation-actions.destroy');
-        });
+        //     // Tindakan Validasi
+        //     Route::get('/validation-actions',            [MasterDataController::class, 'validationActionsIndex'])->name('validation-actions.index');
+        //     Route::post('/validation-actions',           [MasterDataController::class, 'validationActionsStore'])->name('validation-actions.store');
+        //     Route::put('/validation-actions/{action}',   [MasterDataController::class, 'validationActionsUpdate'])->name('validation-actions.update');
+        //     Route::delete('/validation-actions/{action}', [MasterDataController::class, 'validationActionsDestroy'])->name('validation-actions.destroy');
+        // });
 
         /*
             |--------------------------------------------------------------------------
@@ -516,6 +521,64 @@ Route::middleware('auth')->group(function () {
         // Route::get('/branches/search', [BranchController::class, 'search'])->name('branches.search');
         // Route::resource('daily-contents', App\Http\Controllers\DailyContentController::class);
     });
+    Route::middleware('role:superadmin|kadiv')->prefix('master')->name('master.')->group(function () {
+        Route::get('/fields', [MasterDataController::class, 'fieldsIndex'])->name('fields.index');
+        Route::post('/fields', [MasterDataController::class, 'fieldsStore'])->name('fields.store');
+        Route::put('/fields/{field}', [MasterDataController::class, 'fieldsUpdate'])->name('fields.update');
+        Route::delete('/fields/{field}', [MasterDataController::class, 'fieldsDestroy'])->name('fields.destroy');
+    });
+
+    Route::middleware('role:superadmin')->prefix('master')->name('master.')->group(function () {
+        Route::get('/categories', [MasterDataController::class, 'categoriesIndex'])->name('categories.index');
+        Route::post('/categories', [MasterDataController::class, 'categoriesStore'])->name('categories.store');
+        Route::put('/categories/{category}', [MasterDataController::class, 'categoriesUpdate'])->name('categories.update');
+        Route::delete('/categories/{category}', [MasterDataController::class, 'categoriesDestroy'])->name('categories.destroy');
+
+        Route::get('/validation-actions', [MasterDataController::class, 'validationActionsIndex'])->name('validation-actions.index');
+        Route::post('/validation-actions', [MasterDataController::class, 'validationActionsStore'])->name('validation-actions.store');
+        Route::put('/validation-actions/{action}', [MasterDataController::class, 'validationActionsUpdate'])->name('validation-actions.update');
+        Route::delete('/validation-actions/{action}', [MasterDataController::class, 'validationActionsDestroy'])->name('validation-actions.destroy');
+    });
+
+    Route::middleware('role:superadmin|kadiv')
+        ->prefix('template-laporan')
+        ->name('report-templates.')
+        ->group(function () {
+            Route::get('/', [ReportTemplateController::class, 'index'])->name('index');
+            Route::post('/save', [ReportTemplateController::class, 'save'])->name('save');
+            Route::post('/activate', [ReportTemplateController::class, 'activate'])->name('activate');
+            Route::post('/copy', [ReportTemplateController::class, 'copy'])->name('copy');
+            Route::post('/reopen', [ReportTemplateController::class, 'reopen'])->name('reopen');
+        });
+
+    Route::middleware('role:superadmin|kadiv|direktur_utama|direktur_bisnis|direktur_operasional')
+        ->prefix('template-orang')
+        ->name('user-templates.')
+        ->group(function () {
+            Route::get('/', [UserTemplateController::class, 'index'])->name('index');
+            Route::post('/save', [UserTemplateController::class, 'save'])->name('save');
+            Route::post('/activate', [UserTemplateController::class, 'activate'])->name('activate');
+            Route::post('/copy', [UserTemplateController::class, 'copy'])->name('copy');
+            Route::post('/reopen', [UserTemplateController::class, 'reopen'])->name('reopen');
+        });
+
+    Route::middleware('role:superadmin|kadiv|direktur_utama|direktur_bisnis|direktur_operasional')
+        ->prefix('target-orang')
+        ->name('person-targets.')
+        ->group(function () {
+            Route::get('/', [PersonTargetController::class, 'index'])->name('index');
+            Route::get('/template', [PersonTargetController::class, 'template'])->name('template');
+            Route::post('/import', [PersonTargetController::class, 'import'])->name('import');
+        });
+
+    Route::middleware('role:superadmin|kadiv')
+        ->prefix('target-kpi')
+        ->name('report-targets.')
+        ->group(function () {
+            Route::get('/', [ReportTargetController::class, 'index'])->name('index');
+            Route::get('/template', [ReportTargetController::class, 'template'])->name('template');
+            Route::post('/import', [ReportTargetController::class, 'import'])->name('import');
+        });
 
     Route::middleware('role:superadmin|hr')->group(function () {
         /*

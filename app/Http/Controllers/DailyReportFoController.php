@@ -312,7 +312,7 @@ class DailyReportFoController extends Controller
         $categories = ReportCategory::active()
             ->ordered()
             ->with(['fields' => function ($q) {
-                $q->active()->ordered();
+                $q->active()->forForm()->ordered();
             }])
             ->get();
 
@@ -396,7 +396,7 @@ class DailyReportFoController extends Controller
         // -------------------------------------------------------
         // Load semua field aktif dari master
         // -------------------------------------------------------
-        $fields = ReportField::active()->ordered()->get();
+        $fields = ReportField::active()->forForm()->ordered()->get();
 
         // -------------------------------------------------------
         // Build validation rules secara dinamis dari master data
@@ -613,7 +613,7 @@ class DailyReportFoController extends Controller
             }
         }
 
-        $fields = ReportField::active()->ordered()->get();
+        $fields = ReportField::active()->forForm()->ordered()->get();
 
         $validationRules = [
             'keterangan' => 'nullable|string|max:1000',

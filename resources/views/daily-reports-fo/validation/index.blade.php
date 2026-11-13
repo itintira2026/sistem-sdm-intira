@@ -218,109 +218,58 @@
                 </p>
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 
-                    <div x-data="{ open: false }" @click="open = !open"
-                        class="relative overflow-hidden border rounded-xl
-    bg-[#EDFAF3] border-[#A8DFC4]
-    before:absolute before:inset-y-0 before:left-0 before:w-[3px]
-    before:bg-[#22A366] before:rounded-full
-    flex flex-row items-center gap-0 p-3
-    md:flex-col md:items-start md:p-4
-    md:cursor-pointer md:hover:ring-1 md:hover:ring-[#22A366]/40 md:transition-shadow">
-                        <div class="flex flex-col flex-1 min-w-0">
-                            <p class="mb-1 text-[15px]">💰</p>
-                            <p class="text-[10px] font-semibold tracking-wider text-[#0D5C38] uppercase">Total Omset</p>
-                            <p class="mt-1 text-[11px] text-[#1F7A50] md:hidden">dari laporan disetujui</p>
+                    @php
+                        $palette = [
+                            [
+                                'bg' => 'bg-[#EDFAF3] border-[#A8DFC4] before:bg-[#22A366]',
+                                'title' => 'text-[#0D5C38]',
+                                'sub' => 'text-[#1F7A50]',
+                            ],
+                            [
+                                'bg' => 'bg-[#E6F1FB] border-[#B5D4F4] before:bg-[#1D6FBF]',
+                                'title' => 'text-[#0C3D6E]',
+                                'sub' => 'text-[#1A5A9C]',
+                            ],
+                            [
+                                'bg' => 'bg-[#FEF9EC] border-[#F3DFA0] before:bg-[#D4960A]',
+                                'title' => 'text-[#6B4A04]',
+                                'sub' => 'text-[#946A0E]',
+                            ],
+                            [
+                                'bg' => 'bg-[#E8F7F7] border-[#A0D8D8] before:bg-[#0E8F8F]',
+                                'title' => 'text-[#0A4A4A]',
+                                'sub' => 'text-[#0D6B6B]',
+                            ],
+                        ];
+                    @endphp
+                    @foreach ($metrikFields as $i => $field)
+                        @php
+                            $cfg = config("daily_report_fo.metric_display.{$field->code}", []);
+                            $isRupiah = ($cfg['format'] ?? 'number') === 'rupiah';
+                            $c = $palette[$i % count($palette)];
+                            $total = $metrikTotals->get($field->code, 0);
+                        @endphp
+                        <div x-data="{ open: false }" @click="open = !open"
+                            class="relative overflow-hidden border rounded-xl before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded-full flex flex-row items-center p-3 md:flex-col md:items-start md:p-4 {{ $c['bg'] }}">
+                            <div class="flex flex-col flex-1 min-w-0">
+                                <p class="mb-1 text-[15px]">{{ $cfg['icon'] ?? '📊' }}</p>
+                                <p class="text-[10px] font-semibold tracking-wider uppercase {{ $c['title'] }}">
+                                    Total {{ $cfg['label'] ?? $field->name }}</p>
+                                <p class="mt-1 text-[11px] {{ $c['sub'] }}">dari laporan disetujui</p>
+                            </div>
+                            <div class="text-right shrink-0 md:text-left">
+                                @if ($isRupiah)
+                                    <p class="text-lg font-medium leading-tight {{ $c['title'] }}">
+                                        {{ \App\Helpers\FormatHelper::rupiah($total) }}</p>
+                                    <p x-show="open" class="text-[11px] break-all {{ $c['sub'] }}">
+                                        {{ \App\Helpers\FormatHelper::rupiahFull($total) }}</p>
+                                @else
+                                    <p class="text-2xl font-medium {{ $c['title'] }}">
+                                        {{ number_format($total, 0, ',', '.') }}</p>
+                                @endif
+                            </div>
                         </div>
-                        <div class="flex flex-col items-end text-right md:items-start md:text-left shrink-0">
-                            <p class="font-medium leading-tight text-[#0D5C38] text-lg md:text-lg">
-                                {{ \App\Helpers\FormatHelper::rupiah($stats['total_omset']) }}
-                                <span class="hidden md:inline text-[11px] font-normal opacity-50 ml-0.5"
-                                    x-text="open ? 'Hide' : 'Detail'"></span>
-                            </p>
-                            <p class="text-[11px] text-[#1F7A50] md:hidden">
-                                {{ \App\Helpers\FormatHelper::rupiahFull($stats['total_omset']) }}
-                            </p>
-                            <p x-show="!open" class="hidden mt-1 text-[11px] text-[#1F7A50] md:block">dari laporan
-                                disetujui</p>
-                            <p x-show="open" class="hidden mt-1 text-[11px] text-[#1F7A50] md:block break-all">
-                                {{ \App\Helpers\FormatHelper::rupiahFull($stats['total_omset']) }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div x-data="{ open: false }" @click="open = !open"
-                        class="relative overflow-hidden border rounded-xl
-    bg-[#E6F1FB] border-[#B5D4F4]
-    before:absolute before:inset-y-0 before:left-0 before:w-[3px]
-    before:bg-[#1D6FBF] before:rounded-full
-    flex flex-row items-center gap-0 p-3
-    md:flex-col md:items-start md:p-4
-    md:cursor-pointer md:hover:ring-1 md:hover:ring-[#1D6FBF]/40 md:transition-shadow">
-                        <div class="flex flex-col flex-1 min-w-0">
-                            <p class="mb-1 text-[15px]">📈</p>
-                            <p class="text-[10px] font-semibold tracking-wider text-[#0C3D6E] uppercase">Total Revenue
-                            </p>
-                            <p class="mt-1 text-[11px] text-[#1A5A9C] md:hidden">dari laporan disetujui</p>
-                        </div>
-                        <div class="flex flex-col items-end text-right md:items-start md:text-left shrink-0">
-                            <p class="font-medium leading-tight text-[#0C3D6E] text-lg md:text-lg">
-                                {{ \App\Helpers\FormatHelper::rupiah($stats['total_revenue']) }}
-                                <span class="hidden md:inline text-[11px] font-normal opacity-50 ml-0.5"
-                                    x-text="open ? 'Hide' : 'Detail'"></span>
-                            </p>
-                            <p class="text-[11px] text-[#1A5A9C] md:hidden">
-                                {{ \App\Helpers\FormatHelper::rupiahFull($stats['total_revenue']) }}
-                            </p>
-                            <p x-show="!open" class="hidden mt-1 text-[11px] text-[#1A5A9C] md:block">dari laporan
-                                disetujui</p>
-                            <p x-show="open" class="hidden mt-1 text-[11px] text-[#1A5A9C] md:block break-all">
-                                {{ \App\Helpers\FormatHelper::rupiahFull($stats['total_revenue']) }}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div
-                        class="relative overflow-hidden border rounded-xl
-    bg-[#FEF9EC] border-[#F3DFA0]
-    before:absolute before:inset-y-0 before:left-0 before:w-[3px]
-    before:bg-[#D4960A] before:rounded-full
-    flex flex-row items-center gap-0 p-3 md:flex-col md:items-start md:p-4">
-                        <div class="flex flex-col flex-1 min-w-0">
-                            <p class="mb-1 text-[15px]">🤝</p>
-                            <p class="text-[10px] font-semibold tracking-wider text-[#6B4A04] uppercase">Total Akad</p>
-                            <p class="mt-1 text-[11px] text-[#946A0E] md:hidden">transaksi disetujui</p>
-                        </div>
-                        <div class="flex flex-col items-end text-right md:items-start md:text-left shrink-0">
-                            <p
-                                class="font-medium text-[#6B4A04]
-            @if ($stats['total_akad'] >= 1000) text-base @elseif($stats['total_akad'] >= 100) text-xl @else text-2xl @endif">
-                                {{ number_format($stats['total_akad'], 0, ',', '.') }}
-                            </p>
-                            <p class="hidden mt-1 text-[11px] text-[#946A0E] md:block">transaksi disetujui</p>
-                        </div>
-                    </div>
-
-                    <div
-                        class="relative overflow-hidden border rounded-xl
-    bg-[#E8F7F7] border-[#A0D8D8]
-    before:absolute before:inset-y-0 before:left-0 before:w-[3px]
-    before:bg-[#0E8F8F] before:rounded-full
-    flex flex-row items-center gap-0 p-3 md:flex-col md:items-start md:p-4">
-                        <div class="flex flex-col flex-1 min-w-0">
-                            <p class="mb-1 text-[15px]">🧑</p>
-                            <p class="text-[10px] font-semibold tracking-wider text-[#0A4A4A] uppercase">Total Nasabah
-                                Baru</p>
-                            <p class="mt-1 text-[11px] text-[#0D6B6B] md:hidden">dari transaksi disetujui</p>
-                        </div>
-                        <div class="flex flex-col items-end text-right md:items-start md:text-left shrink-0">
-                            <p
-                                class="font-medium text-[#0A4A4A]
-            @if ($stats['total_nasabah_baru'] >= 1000) text-base @elseif($stats['total_nasabah_baru'] >= 100) text-xl @else text-2xl @endif">
-                                {{ number_format($stats['total_nasabah_baru'], 0, ',', '.') }}
-                            </p>
-                            <p class="hidden mt-1 text-[11px] text-[#0D6B6B] md:block">transaksi disetujui</p>
-                        </div>
-                    </div>
+                    @endforeach
 
                 </div>
             </div>
@@ -337,7 +286,8 @@
                         <table class="w-full text-sm min-w-max whitespace-nowrap">
                             <thead class="border-b border-gray-200 bg-gray-50">
                                 <tr>
-                                    <th class="px-4 py-3 text-xs font-semibold text-left text-gray-500 uppercase">FO</th>
+                                    <th class="px-4 py-3 text-xs font-semibold text-left text-gray-500 uppercase">FO
+                                    </th>
                                     @if ($isAllBranches)
                                         <th class="px-4 py-3 text-xs font-semibold text-left text-gray-500 uppercase">
                                             Cabang</th>
@@ -346,14 +296,15 @@
                                         Shift / Slot</th>
                                     <th class="px-4 py-3 text-xs font-semibold text-left text-gray-500 uppercase">
                                         Upload</th>
-                                    <th class="px-4 py-3 text-xs font-semibold text-right text-gray-500 uppercase">
-                                        Omset</th>
-                                    <th class="px-4 py-3 text-xs font-semibold text-right text-gray-500 uppercase">
-                                        Revenue</th>
-                                    <th class="px-4 py-3 text-xs font-semibold text-center text-gray-500 uppercase">
-                                        Akad</th>
-                                    <th class="px-4 py-3 text-xs font-semibold text-center text-gray-500 uppercase">NB
-                                    </th>
+                                    @foreach ($metrikFields as $field)
+                                        @php
+                                            $cfg = config("daily_report_fo.metric_display.{$field->code}", []);
+                                            $rp = ($cfg['format'] ?? 'number') === 'rupiah';
+                                        @endphp
+                                        <th
+                                            class="px-4 py-3 text-xs font-semibold text-gray-500 uppercase {{ $rp ? 'text-right' : 'text-center' }}">
+                                            {{ $cfg['short'] ?? ($cfg['label'] ?? $field->name) }}</th>
+                                    @endforeach
                                     <th class="px-4 py-3 text-xs font-semibold text-center text-gray-500 uppercase">
                                         Status</th>
                                     <th class="px-4 py-3 text-xs font-semibold text-center text-gray-500 uppercase">
@@ -418,19 +369,17 @@
                                             {{ $report->uploaded_at->format('H:i:s') }}
                                         </td>
 
-                                        <td class="px-4 py-3 font-medium text-right text-gray-800">
-                                            Rp {{ number_format($omset, 0, ',', '.') }}
-                                        </td>
-                                        <td class="px-4 py-3 font-medium text-right text-gray-800">
-                                            Rp {{ number_format($revenue, 0, ',', '.') }}
-                                        </td>
-                                        <td class="px-4 py-3 font-medium text-center text-gray-800">
-                                            {{ number_format($akad, 0, ',', '.') }}
-                                        </td>
-                                        <td class="px-4 py-3 font-medium text-center text-gray-800">
-                                            {{ number_format($nasabahBaru, 0, ',', '.') }}
-                                        </td>
-
+                                        @foreach ($metrikFields as $field)
+                                            @php
+                                                $rp =
+                                                    config("daily_report_fo.metric_display.{$field->code}.format") ===
+                                                    'rupiah';
+                                                $val = $metrikDetails->get($field->code)?->value_number ?? 0;
+                                            @endphp
+                                            <td
+                                                class="px-4 py-3 font-medium text-gray-800 {{ $rp ? 'text-right' : 'text-center' }}">
+                                                {{ $rp ? 'Rp ' : '' }}{{ number_format($val, 0, ',', '.') }}</td>
+                                        @endforeach
                                         {{-- Status Validasi — DITAMBAH badge 'checked' --}}
                                         <td class="px-4 py-3 text-center">
                                             @if ($report->validation_status === 'approved')

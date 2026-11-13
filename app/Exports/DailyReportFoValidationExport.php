@@ -4,6 +4,7 @@
 namespace App\Exports;
 
 use App\Models\DailyReportFo;
+use App\Models\ReportField;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
@@ -27,6 +28,7 @@ class DailyReportFoValidationExport implements
     WithChunkReading
 {
     private int $rowNumber = 0;
+    private $metrikFields;
 
     public function __construct(
         private string $dateFrom,
@@ -34,7 +36,11 @@ class DailyReportFoValidationExport implements
         private ?int $branchId,          // null = semua cabang
         private array $accessibleBranchIds, // security gate
         private string $exportedByName,
-    ) {}
+    ) {
+        $this->metrikFields = ReportField::active()->ordered()
+            ->whereHas('category', fn($q) => $q->where('code', 'metrik_bisnis'))
+            ->get(['id', 'code', 'name']);
+    }
 
     // -------------------------------------------------------
     // Query — dengan chunk untuk handle data besar
@@ -42,6 +48,7 @@ class DailyReportFoValidationExport implements
 
     public function query()
     {
+        $codes = $this->metrikFields->pluck('code')->all();
         return DailyReportFo::query()
             ->whereBetween('tanggal', [$this->dateFrom, $this->dateTo])
             ->whereIn('branch_id', $this->accessibleBranchIds) // security gate
@@ -51,9 +58,9 @@ class DailyReportFoValidationExport implements
                 'branch:id,name',
                 'validation.manager:id,name',
                 'validation.actions:id,name',
-                'details' => function ($q) {
-                    $q->whereHas('field', function ($q) {
-                        $q->whereIn('code', ['mb_omset', 'mb_revenue', 'mb_jumlah_akad', 'mb_nasabah_baru']);
+                'details' => function ($q) use ($codes) {
+                    $q->whereHas('field', function ($q) use ($codes) {
+                        $q->whereIn('code', $codes);
                     })->with('field:id,code');
                 },
             ])
@@ -73,23 +80,18 @@ class DailyReportFoValidationExport implements
 
     public function headings(): array
     {
-        return [
-            'No',
-            'Nama FO',
-            'Cabang',
-            'Tanggal',
-            'Shift',
-            'Slot',
-            'Upload At',
-            'Omset (Rp)',
-            'Revenue (Rp)',
-            'Akad',
-            'Nasabah Baru',
-            'Status Validasi',
-            'Divalidasi Oleh',
-            'Tindakan',
-            'Catatan',
-        ];
+        $metrik = $this->metrikFields->map(function ($f) {
+            $cfg = config("daily_report_fo.metric_display.{$f->code}", []);
+            $label = $cfg['label'] ?? $f->name;
+
+            return ($cfg['format'] ?? 'number') === 'rupiah' ? "{$label} (Rp)" : $label;
+        })->all();
+
+        return array_merge(
+            ['No', 'Nama FO', 'Cabang', 'Tanggal', 'Shift', 'Slot', 'Upload At'],
+            $metrik,
+            ['Status Validasi', 'Divalidasi Oleh', 'Tindakan', 'Catatan']
+        );
     }
 
     // -------------------------------------------------------
@@ -101,14 +103,11 @@ class DailyReportFoValidationExport implements
         $this->rowNumber++;
 
         $details  = $report->details->keyBy(fn($d) => $d->field->code);
-        $omset    = $details->get('mb_omset')?->value_number ?? 0;
-        $revenue  = $details->get('mb_revenue')?->value_number ?? 0;
-        $akad     = $details->get('mb_jumlah_akad')?->value_number ?? 0;
-        $nasabahBaru = $details->get('mb_nasabah_baru')?->value_number ?? 0;
 
         $statusLabel = match ($report->validation_status) {
             'approved' => 'Disetujui',
             'rejected' => 'Ditolak',
+            'checked'  => 'Dicek (menunggu Korwil)',
             default    => 'Pending',
         };
 
@@ -116,23 +115,28 @@ class DailyReportFoValidationExport implements
             ? $report->validation->actions->pluck('name')->join(', ')
             : '-';
 
-        return [
-            $this->rowNumber,
-            $report->user->name ?? '-',
-            $report->branch->name ?? '-',
-            Carbon::parse($report->tanggal)->format('d/m/Y'),
-            ucfirst($report->shift),
-            $report->slot,
-            Carbon::parse($report->uploaded_at)->format('H:i:s'),
-            $omset,
-            $revenue,
-            $akad,
-            $nasabahBaru,
-            $statusLabel,
-            $report->validation?->manager?->name ?? '-',
-            $tindakan,
-            $report->validation?->catatan ?? '-',
-        ];
+        $metrikValues = $this->metrikFields
+            ->map(fn($f) => $details->get($f->code)?->value_number ?? 0)
+            ->all();
+
+        return array_merge(
+            [
+                $this->rowNumber,
+                $report->user->name ?? '-',
+                $report->branch->name ?? '-',
+                Carbon::parse($report->tanggal)->format('d/m/Y'),
+                ucfirst($report->shift),
+                $report->slot,
+                Carbon::parse($report->uploaded_at)->format('H:i:s'),
+            ],
+            $metrikValues,
+            [
+                $statusLabel,
+                $report->validation?->manager?->name ?? '-',
+                $tindakan,
+                $report->validation?->catatan ?? '-',
+            ]
+        );
     }
 
     // -------------------------------------------------------

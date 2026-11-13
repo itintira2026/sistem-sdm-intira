@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Exports\DailyReportFoValidationExport;
+use App\Models\ReportField;
 use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -76,6 +77,10 @@ class ValidationController extends Controller
             ")
             ->first();
 
+        $metrikFields = ReportField::active()->ordered()
+            ->whereHas('category', fn($q) => $q->where('code', 'metrik_bisnis'))
+            ->get(['id', 'code', 'name']);
+
         // -------------------------------------------------------
         // Metrik bisnis — DIOPTIMASI (Part 0.6): SUM...GROUP BY di database,
         // menggantikan ->get()->groupBy()->map() yang narik semua baris ke PHP
@@ -88,7 +93,7 @@ class ValidationController extends Controller
             ->where('r.validation_status', 'approved')
             ->when(! $isAllBranches, fn($q) => $q->where('r.branch_id', $selectedBranch->id))
             ->when($shiftFilter, fn($q) => $q->where('r.shift', $shiftFilter))
-            ->whereIn('f.code', ['mb_omset', 'mb_revenue', 'mb_jumlah_akad', 'mb_nasabah_baru'])
+            ->whereIn('f.code', $metrikFields->pluck('code')->all())
             ->selectRaw('f.code, SUM(d.value_number) as total')
             ->groupBy('f.code')
             ->pluck('total', 'code');
@@ -103,6 +108,7 @@ class ValidationController extends Controller
             'total_revenue'      => $metrikTotals->get('mb_revenue', 0),
             'total_akad'         => $metrikTotals->get('mb_jumlah_akad', 0),
             'total_nasabah_baru' => $metrikTotals->get('mb_nasabah_baru', 0),
+            'total_nasabah_lama' => $metrikTotals->get('mb_nasabah_lama', 0),
         ];
 
         $reportQuery = (clone $baseQuery)->with([
@@ -153,6 +159,8 @@ class ValidationController extends Controller
             'reports'            => $reports,
             'groupedUserIds'     => $groupedUserIds,
             'stats'              => $stats,
+            'metrikFields'       => $metrikFields,
+            'metrikTotals'       => $metrikTotals,
             'canCheck'           => $user->hasRole('manager') || $user->hasRole('superadmin'),
             'canApprove'         => $user->hasRole('korwil') || $user->hasRole('superadmin'),
             'isSuperadmin'       => $user->hasRole('superadmin'),
@@ -190,10 +198,15 @@ class ValidationController extends Controller
             return $detail->field->category->code === 'metrik_bisnis';
         })->keyBy(fn($d) => $d->field->code);
 
+        $metrikFields = ReportField::active()->ordered()
+            ->whereHas('category', fn($q) => $q->where('code', 'metrik_bisnis'))
+            ->get(['id', 'code', 'name']);
+
         return view('daily-reports-fo.validation.show', [
             'report' => $report,
             'detailsByCategory' => $detailsByCategory,
             'metrikDetails' => $metrikDetails,
+            'metrikFields' => $metrikFields,
             'validationActions' => $validationActions,
             'canCheck' => $canCheck,
             'canApprove' => $canApprove,

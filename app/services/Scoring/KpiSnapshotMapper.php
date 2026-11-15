@@ -30,6 +30,8 @@ final class KpiSnapshotMapper
                 'coverage'  => $row['coverage'],
                 'moves'     => $row['moves'] ?? [],
                 'notes'     => $row['notes'] ?? [],
+                'composition' => $row['composition'] ?? null,
+                ... (array_key_exists('task_details', $row) ? ['task_details' => $row['task_details']] : []),
             ],
         ];
     }
@@ -57,7 +59,8 @@ final class KpiSnapshotMapper
             'coverage'  => $payload['coverage'],
             'moves'     => $payload['moves'] ?? [],
             'notes'     => $payload['notes'] ?? [],
-        ];
+        ] + (array_key_exists('task_details', $payload) ? ['task_details' => $payload['task_details']] : [])
+            + (isset($payload['composition']) ? ['composition' => $payload['composition']] : []);
     }
 
     /** Menyusun laporan lengkap (bentuknya sama dengan KpiReportPresenter::build). */
@@ -67,6 +70,7 @@ final class KpiSnapshotMapper
         $specs = [];
 
         foreach ($rows as $row) {
+            foreach (array_keys($row['divisions']) as $key) $divisionKeys[$key] = true;
             foreach ($row['items'] as $item) {
                 $divisionKeys[$item['division']] = true;
                 $specs[$item['field_id']] ??= ['field_id' => $item['field_id'], 'name' => $item['name']];
@@ -88,7 +92,7 @@ final class KpiSnapshotMapper
                 'users'     => count($rows),
                 'scored'    => count($totals),
                 'average'   => $totals ? round(array_sum($totals) / count($totals), 1) : null,
-                'attention' => count(array_filter($rows, fn($r) => $r['excluded'] > 0 || $r['coverage'])),
+                'attention' => count(array_filter($rows, fn($r) => $r['excluded'] > 0 || $r['coverage'] || !empty($r['composition']['issue']))),
             ],
         ];
     }

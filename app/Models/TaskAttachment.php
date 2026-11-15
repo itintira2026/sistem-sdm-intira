@@ -76,8 +76,8 @@ class TaskAttachment extends Model
     protected static function booted(): void
     {
         static::deleting(function (TaskAttachment $attachment) {
-            if ($attachment->file_path && Storage::disk('public')->exists($attachment->file_path)) {
-                Storage::disk('public')->delete($attachment->file_path);
+            foreach (['local', 'public'] as $disk) {
+                if ($attachment->file_path && Storage::disk($disk)->exists($attachment->file_path)) Storage::disk($disk)->delete($attachment->file_path);
             }
         });
     }

@@ -106,6 +106,15 @@ class KpiSnapshotService
         $startOfMonth = Carbon::create($year, $month, 1)->startOfMonth();
         $endOfMonth = $startOfMonth->copy()->endOfMonth();
 
+        // Existing task-only team screens must use the corrected basket, not sum
+        // original division weights (which need not add up to 100 across divisions).
+        $compositions = app(KpiCompositionService::class);
+        $role = $compositions->role($user);
+        if ($role && $compositions->settings($compositions->subject($role, $user), $startOfMonth)->isNotEmpty()) {
+            $result = $compositions->forUser($user, $role, $startOfMonth, ['divisions' => []]);
+            return ($result['task'] ?? 0) * 100;
+        }
+
         $assignees = TaskAssignee::with('task')
             ->where('user_id', $user->id)
             ->whereNull('finalized_at')   // ⬅️ tambahan: exclude yang sudah di-lock/superseded

@@ -5,297 +5,118 @@ namespace App\Services;
 use App\Models\TaskEntry;
 use App\Models\TaskStatusLog;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
-/**
- * Part B6 — Alur validasi checked -> approved/rejected (§8).
- *
- * GUARD UTAMA: kalau entry->validation_status === null (self-record,
- * has_weight=false), service ini SELALU menolak — sesuai catatan asli
- * "kalau has_weight=false, langsung skip, gak perlu proses validasi".
- *
- * Cuma pengerja FO yang punya tahap cek TERPISAH dari approve (oleh AM,
- * lalu Korwil). Semua pengerja lain (AM/Staff/Kadiv/Korwil) digabung
- * jadi 1 aksi oleh 1 validator — check() otomatis redirect ke approve()
- * untuk kasus ini.
- */
 class TaskValidationService
 {
-    private const TOP_TIER_ROLES = [
-        'ketua',
-        'direktur_utama',
-        'direktur_bisnis',
-        'direktur_operasional',
-    ];
+    private const TOP_TIER_ROLES = ['ketua', 'direktur_utama', 'direktur_bisnis', 'direktur_operasional'];
 
-    // =========================================================
-    // OTORISASI
-    // =========================================================
-
-    public function canCheck(User $checker, TaskEntry $entry): bool
+    public function isEvaluator(User $actor, TaskEntry $entry): bool
     {
-        if (! $this->isValidatable($entry) || $entry->validation_status !== 'pending') {
+        $worker = $entry->taskAssignee->user;
+        if ($actor->id === $worker->id) {
             return false;
         }
-        if (! $this->isValidatable($entry)) {
-            return false;
-        }
-
-        if ($checker->hasRole('superadmin')) {
+        if ($actor->hasRole('superadmin')) {
             return true;
         }
+        $role = app(KpiCompositionService::class)->role($worker);
 
-        // FIX BUG: entry buat tanggal yang belum sampai, atau yang belum
-        // diisi nilainya sama sekali, TIDAK BOLEH dicek — sebelumnya
-        // semua entry pending (termasuk yang tanggalnya masih di masa
-        // depan & kosong) ikut nongol di antrian cek/approve.
-        if ($this->isFutureEntry($entry) || ! $this->hasSubmittedValue($entry)) {
-            return false;
-        }
+        return match ($role) {
+            'fo' => $actor->hasRole('manager') && ! $actor->hasRole('korwil') && $this->sameBranch($actor, $worker),
+            'manager' => $actor->hasRole('korwil') && $this->sameBranch($actor, $worker),
+            'korwil' => $actor->hasAnyRole(self::TOP_TIER_ROLES) || $this->canEvaluateDivision($actor, $entry),
+            'staff' => $this->canEvaluateDivision($actor, $entry) && (int) $actor->division_id === (int) $worker->division_id,
+            'kadiv' => $actor->hasAnyRole(self::TOP_TIER_ROLES),
+            default => false,
+        };
+    }
 
-        $pengerja = $this->pengerja($entry);
+    private function canEvaluateDivision(User $actor, TaskEntry $entry): bool
+    {
+        $divisionId = (int) $actor->division_id;
 
-        // Cuma FO yang punya tahap cek terpisah
-        if ($pengerja->hasRole('fo')) {
-            if (! $checker->hasRole('manager')) {
-                return false;
+        return $actor->hasRole('kadiv') && $divisionId > 0
+            && $divisionId === (int) $entry->taskAssignee->task->division_scope;
+    }
+
+    public function canApprove(User $actor, TaskEntry $entry): bool
+    {
+        return in_array($entry->validation_status, ['pending', 'checked'], true)
+            && ! $entry->taskAssignee->finalized_at && $entry->taskAssignee->task->status === 'active'
+            && ($entry->taskAssignee->task->input_by ?? 'self') === 'self'
+            && (! $entry->entry_date || $entry->entry_date->toDateString() <= now()->toDateString())
+            && $entry->hasSubmittedValue() && $this->isEvaluator($actor, $entry);
+    }
+
+    // Compatibility for old links: there is only one final decision, never a checked transition.
+    public function canCheck(User $actor, TaskEntry $entry): bool
+    {
+        return $this->canApprove($actor, $entry);
+    }
+
+    public function check(User $actor, TaskEntry $entry, string $result, ?string $reason = null): void
+    {
+        $this->approve($actor, $entry, $result === 'checked' ? 'approved' : $result, $reason);
+    }
+
+    public function approve(User $actor, TaskEntry $entry, string $result, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($actor, $entry, $result, $reason) {
+            $locked = TaskEntry::with('taskAssignee.task', 'taskAssignee.user.roles')->lockForUpdate()->findOrFail($entry->id);
+            if (! $this->canApprove($actor, $locked)) {
+                throw new RuntimeException('Isian sudah final atau Anda tidak berwenang menilai.');
             }
-
-            if ($entry->validation_status !== 'pending') {
-                return false;
-            }
-
-            return $this->sameBranch($checker, $pengerja);
-        }
-
-        // Selain FO -> cek = approve (1 aksi gabungan)
-        return $this->canApprove($checker, $entry);
+            $this->decide($actor, $locked, $result, $reason);
+        });
     }
 
-    public function canApprove(User $approver, TaskEntry $entry): bool
+    /** Called only after supervisor input has been authorised and locked by the input controller. */
+    public function decide(User $actor, TaskEntry $entry, string $result, ?string $reason): void
     {
-        if (
-            ! $this->isValidatable($entry)
-            || ! in_array($entry->validation_status, ['pending', 'checked'], true)
-        ) {
-            return false;
+        if (! in_array($result, ['approved', 'rejected'], true) || ($result === 'rejected' && ! trim($reason ?? ''))) {
+            throw new RuntimeException('Keputusan tidak valid atau alasan tidak diterima belum diisi.');
         }
-        if (! $this->isValidatable($entry)) {
-            return false;
+        app(KpiCompositionService::class)->assertEditable($entry->taskAssignee->task->period_end->copy()->startOfMonth());
+        $old = $entry->validation_status;
+        $entry->update(['validation_status' => $result, 'approved_by' => $actor->id, 'approved_at' => now(), 'rejected_reason' => $result === 'rejected' ? $reason : null]);
+        if ($entry->taskAssignee->task->tracking_mode === 'checklist') {
+            $entry->update(['value_checklist' => $result === 'approved']);
         }
-
-        if ($approver->hasRole('superadmin')) {
-            return true;
-        }
-
-        // FIX BUG: sama seperti canCheck() — gak boleh approve entry yang
-        // tanggalnya belum sampai atau belum ada nilainya sama sekali.
-        if ($this->isFutureEntry($entry) || ! $this->hasSubmittedValue($entry)) {
-            return false;
-        }
-
-        $pengerja = $this->pengerja($entry);
-
-        // Pengerja = FO -> approver = Korwil, cabang sama, bebas override kapan saja
-        if ($pengerja->hasRole('fo')) {
-            return $approver->hasRole('korwil') && $this->sameBranch($approver, $pengerja);
-        }
-
-        // Pengerja = AM (manager TANPA korwil) -> approver = Korwil, cabang sama
-        if ($pengerja->hasRole('manager') && ! $pengerja->hasRole('korwil')) {
-            return $approver->hasRole('korwil') && $this->sameBranch($approver, $pengerja);
-        }
-
-        // Pengerja = Staff -> approver = Kadiv, divisi sama
-        if ($pengerja->hasRole('staff')) {
-            return $approver->hasRole('kadiv')
-                && $approver->division_id !== null
-                && $approver->division_id === $pengerja->division_id;
-        }
-
-        // Pengerja = Korwil -> approver = Kadiv (siapa pun) ATAU Ketua/Direktur.
-        // Dicek bukan dirinya sendiri, jaga-jaga kalau satu orang punya role Kadiv + Korwil.
-        if ($pengerja->hasRole('korwil')) {
-            return $approver->id !== $pengerja->id
-                && ($approver->hasRole('kadiv') || $approver->hasAnyRole(self::TOP_TIER_ROLES));
-        }
-
-        // Pengerja = Kadiv -> approver = Ketua/Direktur saja (Kadiv tidak meng-approve sesama Kadiv)
-        if ($pengerja->hasRole('kadiv')) {
-            return $approver->hasAnyRole(self::TOP_TIER_ROLES);
-        }
-
-        return false;
+        TaskStatusLog::record(null, $entry->id, $result, $old, $result, $actor->id, $reason);
     }
 
-    // =========================================================
-    // AKSI
-    // =========================================================
-
-    /**
-     * @param  string  $result  'checked' | 'rejected'
-     */
-    public function check(User $checker, TaskEntry $entry, string $result, ?string $reason = null): void
+    public function bulkCheck(User $actor, iterable $entries, string $result, ?string $reason = null): array
     {
-        if (! $this->canCheck($checker, $entry)) {
-            throw new RuntimeException('User ini tidak berwenang melakukan cek untuk entry ini.');
-        }
-
-        $pengerja = $this->pengerja($entry);
-
-        // Selain FO -> gabung langsung ke approve()
-        if (! $pengerja->hasRole('fo')) {
-            $this->approve($checker, $entry, $result === 'checked' ? 'approved' : 'rejected', $reason);
-
-            return;
-        }
-
-        $isRejected = $result === 'rejected';
-        $oldStatus = $entry->validation_status;
-
-        $entry->update([
-            'checked_by' => $checker->id,
-            'checked_at' => now(),
-            'validation_status' => $result,
-            'rejected_reason' => $isRejected ? $reason : null,
-            // AM langsung tolak = keputusan final, gak perlu nunggu Korwil
-            'approved_by' => $isRejected ? $checker->id : null,
-            'approved_at' => $isRejected ? now() : null,
-        ]);
-
-        TaskStatusLog::record(
-            null,
-            $entry->id,
-            $isRejected ? 'rejected_at_check' : 'checked',
-            $oldStatus,
-            $result,
-            $checker->id,
-            $reason
-        );
+        return $this->bulkApprove($actor, $entries, $result === 'checked' ? 'approved' : $result, $reason);
     }
 
-    /**
-     * @param  string  $result  'approved' | 'rejected'
-     */
-    public function approve(User $approver, TaskEntry $entry, string $result, ?string $reason = null): void
+    public function bulkApprove(User $actor, iterable $entries, string $result, ?string $reason = null): array
     {
-        if (! $this->canApprove($approver, $entry)) {
-            throw new RuntimeException('User ini tidak berwenang melakukan approve untuk entry ini.');
-        }
-
-        $oldStatus = $entry->validation_status;
-
-        $entry->update([
-            'approved_by' => $approver->id,
-            'approved_at' => now(),
-            'validation_status' => $result,
-            'rejected_reason' => $result === 'rejected' ? $reason : null,
-        ]);
-
-        TaskStatusLog::record(
-            null,
-            $entry->id,
-            $result,
-            $oldStatus,
-            $result,
-            $approver->id,
-            $reason
-        );
-    }
-
-    /**
-     * Bulk check/approve (§8: "Fitur bulk check & approve tersedia di
-     * semua level"). Gagal di 1 entry TIDAK menghentikan proses entry
-     * lainnya — hasil per-entry dikembalikan buat ditampilkan di UI.
-     *
-     * @param  iterable<TaskEntry>  $entries
-     */
-    public function bulkCheck(User $checker, iterable $entries, string $result, ?string $reason = null): array
-    {
-        return $this->bulkRun($entries, fn($entry) => $this->check($checker, $entry, $result, $reason));
-    }
-
-    public function bulkApprove(User $approver, iterable $entries, string $result, ?string $reason = null): array
-    {
-        return $this->bulkRun($entries, fn($entry) => $this->approve($approver, $entry, $result, $reason));
-    }
-
-    private function bulkRun(iterable $entries, callable $action): array
-    {
-        $results = [];
-
+        $out = [];
         foreach ($entries as $entry) {
             try {
-                $action($entry);
-                $results[] = ['id' => $entry->id, 'success' => true, 'message' => null];
+                $this->approve($actor, $entry, $result, $reason);
+                $out[] = ['id' => $entry->id, 'success' => true, 'message' => null];
             } catch (\Throwable $e) {
-                $results[] = ['id' => $entry->id, 'success' => false, 'message' => $e->getMessage()];
+                $out[] = ['id' => $entry->id, 'success' => false, 'message' => $e->getMessage()];
             }
         }
 
-        return $results;
+        return $out;
     }
 
-    // =========================================================
-    // HELPERS
-    // =========================================================
-
-    private function isValidatable(TaskEntry $entry): bool
+    private function sameBranch(User $actor, User $worker): bool
     {
-        return $entry->validation_status !== null;
+        $branchIds = $worker->hasRole('manager') ? $worker->managedBranches->pluck('id') : $worker->branches->pluck('id');
+
+        return $actor->managedBranches->pluck('id')->intersect($branchIds)->isNotEmpty();
     }
 
-    /**
-     * BARU: entry buat tanggal yang belum sampai (daily_split, tanggal
-     * di masa depan).
-     */
-    private function isFutureEntry(TaskEntry $entry): bool
-    {
-        return $entry->entry_date !== null && $entry->entry_date->isFuture();
-    }
-
-    /**
-     * BARU: apakah assignee sudah submit nilai apapun (numeric atau
-     * checklist)? Entry kosong (baru digenerate, belum diisi) gak boleh
-     * ikut masuk antrian cek/approve.
-     */
-    private function hasSubmittedValue(TaskEntry $entry): bool
-    {
-        return $entry->value_number !== null || $entry->value_checklist !== null;
-    }
-
-    private function pengerja(TaskEntry $entry): User
-    {
-        return $entry->taskAssignee->user;
-    }
-
-    private function sameBranch(User $a, User $b): bool
-    {
-        $aBranchIds = $a->managedBranches->pluck('id');
-        $bBranchIds = $b->branches->pluck('id');
-
-        return $aBranchIds->intersect($bBranchIds)->isNotEmpty();
-    }
     public function canViewEntry(User $viewer, TaskEntry $entry): bool
     {
-        $assignee = $entry->taskAssignee;
-        $pengerja = $assignee->user;
-
-        if (
-            $viewer->hasRole('superadmin')
-            || $pengerja->id === $viewer->id
-            || $assignee->task->created_by === $viewer->id
-        ) {
-            return true;
-        }
-
-        // AM yang mengecek FO di cabangnya
-        if ($pengerja->hasRole('fo') && $viewer->hasRole('manager') && $this->sameBranch($viewer, $pengerja)) {
-            return true;
-        }
-
-        // Atasan yang berhak assign ke pengerja ini juga berhak melihat buktinya
-        return app(TaskAssignmentPermissionService::class)->canAssign($viewer, $pengerja)
-            || $this->canApprove($viewer, $entry);
+        return $viewer->hasRole('superadmin') || $entry->taskAssignee->user_id === $viewer->id
+            || $entry->taskAssignee->task->created_by === $viewer->id || $this->isEvaluator($viewer, $entry);
     }
 }

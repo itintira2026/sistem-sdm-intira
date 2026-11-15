@@ -86,7 +86,7 @@ class TaskProgressService
             }
         }
 
-        return round(($achievedCount / $elapsedWorkingDays->count()) * 100, 2);
+        return ($achievedCount / $elapsedWorkingDays->count()) * 100;
     }
 
     private function cumulativePercentage(TaskAssignee $assignee): float
@@ -111,7 +111,7 @@ class TaskProgressService
 
         $percentage = ((float) $entry->value_number / (float) $assignee->individual_target) * 100;
 
-        return round(min(100, $percentage), 2);
+        return min(100, $percentage);
     }
 
     private function oncePercentage(TaskAssignee $assignee): float

@@ -5,13 +5,13 @@
                 <h2 class="text-xl font-semibold text-gray-800">Galeri Foto Presensi</h2>
                 <p class="mt-0.5 text-sm text-gray-500">
                     Foto presensi karyawan —
-                    {{ \Carbon\Carbon::parse($tanggal)->translatedFormat('d F Y') }}
+                    <span data-live-display="photo-date">{{ \Carbon\Carbon::parse($tanggal)->translatedFormat('d F Y') }}</span>
                 </p>
             </div>
             <div class="flex items-center gap-2 px-3 py-1.5 bg-teal-50 border border-teal-200 rounded-lg">
                 <div class="w-2 h-2 bg-teal-500 rounded-full"></div>
                 <span class="text-xs font-medium text-teal-700">
-                    {{ $fotos->count() }} foto ditemukan
+                    <span data-live-display="photo-count">{{ $fotos->count() }}</span> foto ditemukan
                 </span>
             </div>
         </div>
@@ -22,7 +22,7 @@
 
             {{-- ===================== FILTER BAR ===================== --}}
             <div class="p-4 bg-white border border-gray-100 shadow-sm rounded-xl">
-                <form method="GET" id="filterForm" class="flex flex-wrap items-end gap-3">
+                <form method="GET" action="{{ route('foto-presensi.index') }}" data-live-search="fotoGrid" id="filterForm" class="flex flex-wrap items-end gap-3">
 
                     {{-- Tanggal --}}
                     <div class="flex flex-col gap-1">
@@ -57,10 +57,12 @@
                     {{-- Hidden tipe (dihandle tombol toggle di bawah) --}}
                     <input type="hidden" name="tipe" id="filterTipe" value="{{ $tipeFilter }}">
 
-                </form>
+                    <button type="submit" class="px-4 py-2 text-sm text-white bg-teal-600 rounded-lg hover:bg-teal-700">Cari</button>
+                    <p class="w-full text-xs text-gray-500">Hasil diperbarui otomatis setelah berhenti mengetik. Enter atau Cari untuk mencari langsung.</p>
+                    <p data-search-status role="status" aria-live="polite" class="w-full text-sm text-gray-600"></p>
 
                 {{-- Tipe Filter Toggle --}}
-                <div class="flex flex-wrap gap-2 mt-3">
+                <div class="flex flex-wrap w-full gap-2 mt-3">
                     @php
                         $tipes = [
                             'CHECK_IN' => ['label' => 'Check In', 'color' => 'green'],
@@ -92,84 +94,21 @@
                                     : 'bg-white text-purple-700 border-purple-300 hover:bg-purple-50',
                             ];
                         @endphp
-                        <button type="button" onclick="setTipe('{{ $key }}')"
+                        <button type="submit" name="tipe" value="{{ $key }}" data-live-choice="tipe"
+                            aria-pressed="{{ $isActive ? 'true' : 'false' }}"
+                            data-live-active-class="{{ ['green'=>'bg-green-600 text-white border-green-600', 'yellow'=>'bg-yellow-500 text-white border-yellow-500', 'blue'=>'bg-blue-600 text-white border-blue-600', 'red'=>'bg-red-600 text-white border-red-600', 'purple'=>'bg-purple-600 text-white border-purple-600'][$tipe['color']] }}"
+                            data-live-inactive-class="{{ ['green'=>'bg-white text-green-700 border-green-300 hover:bg-green-50', 'yellow'=>'bg-white text-yellow-700 border-yellow-300 hover:bg-yellow-50', 'blue'=>'bg-white text-blue-700 border-blue-300 hover:bg-blue-50', 'red'=>'bg-white text-red-700 border-red-300 hover:bg-red-50', 'purple'=>'bg-white text-purple-700 border-purple-300 hover:bg-purple-50'][$tipe['color']] }}"
                             class="px-3 py-1.5 text-xs font-medium border rounded-full transition-all duration-150 {{ $colorMap[$tipe['color']] }}">
                             {{ $tipe['label'] }}
                         </button>
                     @endforeach
                 </div>
+                </form>
             </div>
 
             {{-- ===================== GRID FOTO ===================== --}}
-            <div id="fotoGrid">
-
-                {{-- SKELETON (ditampilkan saat loading) --}}
-                <div id="skeletonGrid"
-                    class="grid hidden grid-cols-3 gap-3 px-4 md:px-0 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-                    @for ($i = 0; $i < 18; $i++)
-                        <div class="overflow-hidden bg-white border border-gray-100 shadow-sm rounded-xl animate-pulse">
-                            <div class="bg-gray-200 aspect-square"></div>
-                            <div class="p-2 space-y-1.5">
-                                <div class="w-3/4 h-3 bg-gray-200 rounded"></div>
-                                <div class="h-2.5 bg-gray-100 rounded w-1/2"></div>
-                                <div class="h-2.5 bg-gray-100 rounded w-2/3"></div>
-                            </div>
-                        </div>
-                    @endfor
-                </div>
-
-                {{-- HASIL FOTO --}}
-                <div id="fotoContent">
-                    @if ($fotos->count() > 0)
-                        <div class="grid grid-cols-3 gap-3 px-4 md:px-0 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-                            @foreach ($fotos as $foto)
-                                <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group"
-                                    onclick="openFotoModal({{ json_encode($foto) }})">
-
-                                    {{-- Foto --}}
-                                    <div class="relative overflow-hidden bg-gray-100 aspect-square">
-                                        <img src="{{ $foto['foto_url'] }}" alt="{{ $foto['nama'] }}"
-                                            class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105"
-                                            loading="lazy"
-                                            onerror="this.closest('.aspect-square').innerHTML='<div class=\'flex items-center justify-center h-full text-gray-300\'><svg class=\'w-8 h-8\' fill=\'none\' stroke=\'currentColor\' viewBox=\'0 0 24 24\'><path stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'1.5\' d=\'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z\'/></svg></div>'">
-                                    </div>
-
-                                    {{-- Info --}}
-                                    <div class="p-2">
-                                        <p class="text-xs font-semibold leading-tight text-gray-800 truncate">
-                                            {{ $foto['nama'] }}
-                                        </p>
-                                        <p class="text-xs text-gray-400 truncate mt-0.5">
-                                            {{ $foto['cabang'] }}
-                                        </p>
-                                        <p class="text-xs font-medium text-teal-600 mt-0.5">
-                                            {{ $foto['jam'] }}
-                                        </p>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    @else
-                        {{-- Empty State --}}
-                        <div
-                            class="flex flex-col items-center justify-center py-20 bg-white border border-gray-100 rounded-xl">
-                            <div class="flex items-center justify-center w-16 h-16 mb-4 bg-gray-100 rounded-full">
-                                <svg class="w-8 h-8 text-gray-300" fill="none" stroke="currentColor"
-                                    viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                </svg>
-                            </div>
-                            <p class="text-sm font-medium text-gray-400">Tidak ada foto</p>
-                            <p class="mt-1 text-xs text-gray-300">
-                                Belum ada foto
-                                {{ collect($tipes)->get($tipeFilter)['label'] ?? $tipeFilter }}
-                                pada tanggal ini
-                            </p>
-                        </div>
-                    @endif
-                </div>
-
+            <div id="fotoGrid" aria-busy="false">
+                @include('foto-presensi.partials.results')
             </div>
 
         </div>
@@ -249,33 +188,6 @@
     </div>
 
     <script>
-        // =====================================================
-        // AUTO-SUBMIT FILTER
-        // =====================================================
-        let searchDebounce;
-
-        document.getElementById('filterTanggal').addEventListener('change', () => submitFilter());
-        document.getElementById('filterBranch').addEventListener('change', () => submitFilter());
-        document.getElementById('filterSearch').addEventListener('input', function() {
-            clearTimeout(searchDebounce);
-            searchDebounce = setTimeout(() => submitFilter(), 400);
-        });
-
-        function setTipe(tipe) {
-            document.getElementById('filterTipe').value = tipe;
-            submitFilter();
-        }
-
-        function submitFilter() {
-            showSkeleton();
-            document.getElementById('filterForm').submit();
-        }
-
-        function showSkeleton() {
-            document.getElementById('fotoContent').style.opacity = '0.3';
-            document.getElementById('skeletonGrid').classList.remove('hidden');
-        }
-
         // =====================================================
         // MODAL PREVIEW
         // =====================================================

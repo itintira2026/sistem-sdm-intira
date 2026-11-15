@@ -13,6 +13,8 @@ class TaskEntry extends Model
     private const SUSPICIOUS_RATIO = 150;
 
     protected $fillable = [
+        'submitted_at',
+        'filled_by',
         'task_assignee_id',
         'entry_date',
         'value_number',
@@ -29,6 +31,7 @@ class TaskEntry extends Model
         'entry_date' => 'date',
         'value_number' => 'decimal:2',
         'value_checklist' => 'boolean',
+        'submitted_at' => 'datetime',
         'checked_at' => 'datetime',
         'approved_at' => 'datetime',
     ];

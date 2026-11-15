@@ -145,6 +145,11 @@ class PresensiController extends Controller
             return $user;
         });
 
+        if ($request->header('X-Live-Search') === '1') {
+            return response()->view('presensi.partials.results', compact('users', 'tanggal'))
+                ->header('X-Live-Search', '1')->header('Cache-Control', 'no-store, private');
+        }
+
         return view('presensi.index', compact('users', 'tanggal'));
     }
     /**

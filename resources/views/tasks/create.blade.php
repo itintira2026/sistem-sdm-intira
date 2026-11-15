@@ -47,6 +47,7 @@
             @endif
 
             <form action="{{ route('tasks.store') }}" method="POST" x-data="{
+                ...taskPeriod(@js(['month'=>old('kpi_month', now()->format('Y-m')), 'mode'=>old('repeat_mode','once'), 'taskDate'=>old('task_date',''), 'periodStart'=>old('period_start',''), 'periodEnd'=>old('period_end','')])),
             
                 title: @js(old('title', '')),
             
@@ -60,13 +61,53 @@
             
                 targets: @js((object) old('individual_targets', [])),
             
-                divisionScope: @js(old('division_scope', '')),
+                divisionScope: @js(old('division_scope', $divisions->first()?->id ?? '')),
             
-                repeatMode: @js(old('repeat_mode', 'once')),
             
                 selected: @js(collect(old('assignee_ids', []))->map(fn($i) => (string) $i)->values()),
-                search: '',
-            
+                search: '', roleFilter: '', branchFilter: '',
+                roster: @js($eligibleAssignees->map(fn($u) => ['id'=>(string)$u->id,'name'=>strtolower($u->name),'role'=>app(\App\Services\KpiCompositionService::class)->role($u),'branches'=>$u->branches->pluck('id')->map(fn($id)=>(string)$id)->all()])->values()),
+                matches(person) { return person.name.includes(this.search.toLowerCase()) && (!this.roleFilter || person.role === this.roleFilter) && (!this.branchFilter || person.branches.includes(this.branchFilter)); },
+                visibleIds() { return this.roster.filter(p => this.matches(p)).map(p => p.id); },
+
+                get periodEnd() { return this.effectiveEnd(); },
+                newWeight: @js(old('default_weight', '')),
+                projectedWeight(budget) { return Number(budget.existing_weight) + Number(this.newWeight || 0); },
+                weightDifference(budget) { return this.projectedWeight(budget) - Number(budget.target_percent); },
+                percent(value) { return Number(value).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%'; },
+                weightGuidance: null, weightGuidanceLoading: false, weightGuidanceError: '',
+                guidanceRequest: 0, guidanceTimer: null,
+                init() {
+                    this.$watch('kpiMonth', () => { this.clearOutsideMonth(); this.queueWeightGuidance(); });
+                    ['taskDate', 'periodStart', 'rangeEnd', 'repeatMode', 'divisionScope', 'selected'].forEach(field => this.$watch(field, () => this.queueWeightGuidance()));
+                    this.queueWeightGuidance();
+                },
+                queueWeightGuidance() {
+                    clearTimeout(this.guidanceTimer);
+                    this.guidanceRequest++;
+                    this.weightGuidance = null;
+                    this.weightGuidanceError = '';
+                    this.weightGuidanceLoading = false;
+                    if (!this.validPeriod() || !this.divisionScope || !this.selected.length) return;
+                    this.weightGuidanceLoading = true;
+                    const requestId = this.guidanceRequest;
+                    this.guidanceTimer = setTimeout(() => this.loadWeightGuidance(requestId), 250);
+                },
+                async loadWeightGuidance(requestId) {
+                    const params = new URLSearchParams({ period_end: this.periodEnd, division_scope: this.divisionScope });
+                    this.selected.forEach(id => params.append('assignee_ids[]', id));
+                    try {
+                        const response = await fetch(`${@js(route('tasks.weight-guidance'))}?${params}`, { headers: { Accept: 'application/json' } });
+                        if (!response.ok) throw new Error('Guidance request failed');
+                        const result = await response.json();
+                        if (requestId === this.guidanceRequest) this.weightGuidance = result;
+                    } catch {
+                        if (requestId === this.guidanceRequest) this.weightGuidanceError = 'Keterangan komposisi belum dapat dimuat. Coba ubah pilihan atau muat ulang halaman.';
+                    } finally {
+                        if (requestId === this.guidanceRequest) this.weightGuidanceLoading = false;
+                    }
+                },
+
                 templateSearch: '',
             
                 templateResults: [],
@@ -299,11 +340,67 @@
 
                     </section>
 
+                    <section class="p-5 bg-white border border-slate-200 rounded-2xl space-y-4">
+                        <h3 class="font-semibold">Pengisian &amp; Bobot</h3>
+                        <label class="block text-sm">Diisi oleh
+                            <select name="input_by" class="block w-full border-gray-300 rounded-lg" required>
+                                <option value="self" @selected(old('input_by','self')==='self')>Penerima tugas sendiri</option>
+                                <option value="supervisor" @selected(old('input_by')==='supervisor')>Atasan langsung</option>
+                            </select>
+                        </label>
+                        <p class="text-xs text-gray-500">Mode atasan: hasil disimpan milik bawahan dan langsung final saat Submit Penilaian.</p>
+                        <label class="block text-sm">Lampiran
+                            <select name="attachment_policy" class="block w-full border-gray-300 rounded-lg" required>
+                                @foreach(['none'=>'Tidak diperlukan','optional'=>'Opsional','required'=>'Wajib'] as $key=>$label)<option value="{{ $key }}" @selected(old('attachment_policy','optional')===$key)>{{ $label }}</option>@endforeach
+                            </select>
+                        </label>
+                        <label class="block text-sm">Bobot asli tugas dalam divisi (%)
+                            <input name="default_weight" x-model="newWeight" type="number" min="0.01" max="100" step="0.01" value="{{ old('default_weight') }}" required class="block w-full border-gray-300 rounded-lg">
+                        </label>
+                        <div class="p-4 space-y-3 text-xs leading-relaxed text-teal-900 border border-teal-100 rounded-xl bg-teal-50" aria-live="polite">
+                            <p class="font-semibold">Total bobot asli KPI Tugas</p>
+                            <p x-show="!periodEnd || !divisionScope || !selected.length">Pilih Bulan KPI, tanggal tugas, divisi, dan penerima untuk melihat porsi Tugas dan Hasil yang berlaku.</p>
+                            <p x-show="weightGuidanceLoading" x-cloak>Memuat komposisi...</p>
+                            <p x-show="weightGuidanceError" x-text="weightGuidanceError" x-cloak class="text-amber-800"></p>
+                            <template x-if="weightGuidance">
+                                <div class="space-y-3">
+                                    <p class="font-medium" x-text="weightGuidance.division + ' / ' + weightGuidance.month"></p>
+                                    <template x-for="budget in weightGuidance.budgets" :key="budget.key">
+                                        <div class="pt-2 border-t border-teal-200">
+                                            <p class="font-semibold" x-text="budget.label"></p>
+                                            <template x-if="budget.target_percent !== null">
+                                                <div class="space-y-1">
+                                                    <p>Total bobot asli KPI Tugas (target <span x-text="percent(budget.target_percent)"></span>):
+                                                        <strong x-text="percent(projectedWeight(budget))"
+                                                            :class="Math.abs(weightDifference(budget)) < 0.000001 ? 'text-green-700' : (weightDifference(budget) > 0 ? 'text-red-700' : 'text-amber-800')"></strong>
+                                                    </p>
+                                                    <p>Bobot tugas yang sudah ada <span x-text="percent(budget.existing_weight)"></span> + tugas baru <span x-text="percent(newWeight || 0)"></span>.</p>
+                                                    <p x-show="Math.abs(weightDifference(budget)) < 0.000001" class="font-medium text-green-700">Total sudah sesuai target.</p>
+                                                    <p x-show="weightDifference(budget) < -0.000001" class="font-medium text-amber-800">Masih kurang <span x-text="percent(-weightDifference(budget))"></span> dari target.</p>
+                                                    <p x-show="weightDifference(budget) > 0.000001" class="font-medium text-red-700">Melebihi target sebesar <span x-text="percent(weightDifference(budget))"></span>. Sesuaikan kembali melalui Atur Bobot setelah tugas disimpan. KPI gabungan menunggu sampai total bobot sesuai.</p>
+                                                    <p x-show="budget.status === 'configured'">Porsi Hasil divisi: <span x-text="percent(budget.result_percent)"></span>.</p>
+                                                </div>
+                                            </template>
+                                            <p x-show="budget.unweighted_count > 0" class="mt-1 text-amber-800"><span x-text="budget.unweighted_count"></span> tugas lama belum diberi bobot dan belum menambah total di atas. Lengkapi melalui Atur Bobot.</p>
+                                            <p x-show="budget.status === 'missing'" class="text-amber-800">Komposisi divisi ini belum diatur untuk penerima dan bulan tersebut. Atur komposisi sebelum menyesuaikan bobot.</p>
+                                            <p x-show="budget.status === 'legacy'">Periode tanpa komposisi: target 100% dan total tugas lama dihitung per orang lintas divisi.</p>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            <p>Total di atas mencakup tugas aktif yang sudah ada ditambah bobot tugas baru, per penerima pada Bulan KPI terpilih. Untuk periode berkomposisi, hanya tugas dalam divisi yang dipilih yang dijumlahkan. Contoh: target 20% bisa dibagi menjadi dua tugas masing-masing 10%.</p>
+                            <p>Bobot yang diisi diterapkan kepada setiap penerima terpilih. Jika porsinya berbeda antar penerima, sesuaikan bobot personal melalui Atur Bobot. Konversi ke KPI akhir dihitung otomatis.</p>
+                        </div>
+                    </section>
                     {{-- Mode & Periode --}}
 
-                    <section class="p-4 bg-white border shadow-sm border-slate-200 rounded-2xl sm:p-5">
+                    <section data-task-period class="p-4 bg-white border shadow-sm border-slate-200 rounded-2xl sm:p-5">
 
                         <h3 class="mb-4 text-sm font-semibold tracking-tight text-slate-800">Mode & Periode</h3>
+                        <label class="block mb-4 text-sm font-medium text-slate-700">Bulan KPI <span class="text-red-500">*</span>
+                            <input type="month" name="kpi_month" x-model="kpiMonth" value="{{ old('kpi_month',now()->format('Y-m')) }}" required class="block w-full mt-2 text-sm border-slate-300 rounded-xl">
+                            <span class="block mt-1 text-xs font-normal text-slate-500">Pilih bulan penilaian. Seluruh tanggal tugas berada dalam bulan ini.</span>
+                        </label>
 
                         <div class="grid grid-cols-1 gap-2 mb-4 sm:grid-cols-3">
 
@@ -357,7 +454,13 @@
 
                         </p>
 
-                        <div class="grid grid-cols-2 gap-3">
+                        <div x-show="repeatMode === 'once'" x-cloak class="mb-3">
+                            <label class="block text-sm font-medium text-slate-700">Tanggal Tugas <span class="text-red-500">*</span>
+                                <input type="date" name="task_date" x-model="taskDate" :min="monthStart()" :max="monthEnd()" :required="repeatMode === 'once'" :disabled="repeatMode !== 'once'" class="block w-full mt-2 text-sm border-slate-300 rounded-xl">
+                            </label>
+                            <p class="mt-2 text-xs text-slate-500">Tugas Sekali diisi pada tanggal ini. Keputusan atasan dapat diberikan kemudian sesuai aturan penilaian.</p>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" x-show="repeatMode !== 'once'" x-cloak>
 
                             <div>
 
@@ -367,7 +470,7 @@
 
                                 </label>
 
-                                <input type="date" name="period_start" value="{{ old('period_start') }}" required
+                                <input type="date" name="period_start" x-model="periodStart" :min="monthStart()" :max="monthEnd()" :required="repeatMode !== 'once'" :disabled="repeatMode === 'once'"
                                     class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition">
 
                             </div>
@@ -380,7 +483,7 @@
 
                                 </label>
 
-                                <input type="date" name="period_end" value="{{ old('period_end') }}" required
+                                <input type="date" name="period_end" x-model="rangeEnd" :min="periodStart || monthStart()" :max="monthEnd()" :required="repeatMode !== 'once'" :disabled="repeatMode === 'once'"
                                     class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition">
 
                             </div>
@@ -393,20 +496,19 @@
 
                     <section class="p-4 bg-white border shadow-sm border-slate-200 rounded-2xl sm:p-5">
 
-                        <h3 class="mb-4 text-sm font-semibold tracking-tight text-slate-800">Divisi & Referensi <span
-                                class="font-normal text-slate-400">(opsional)</span></h3>
+                        <h3 class="mb-4 text-sm font-semibold tracking-tight text-slate-800">Divisi &amp; Referensi</h3>
 
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 
                             <div>
 
                                 <label class="block mb-1.5 text-sm font-medium text-slate-700">Ruang Lingkup
-                                    Divisi</label>
+                                    Divisi (wajib)</label>
 
-                                <select name="division_scope" x-model="divisionScope"
+                                <select name="division_scope" x-model="divisionScope" required
                                     class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition">
 
-                                    <option value="">— Tidak spesifik —</option>
+                                    <option value="">Pilih divisi</option>
 
                                     @foreach ($divisions as $division)
                                         <option value="{{ $division->id }}">{{ $division->name }}</option>
@@ -444,7 +546,7 @@
 
                 </div>
 
-                <div class="space-y-5 lg:col-span-5 lg:row-span-3">
+                <div class="min-w-0 space-y-5 lg:col-span-5 lg:row-span-3">
                     {{-- Assignee --}}
 
                     <section
@@ -472,19 +574,21 @@
 
                         </p>
 
-                        <div class="flex flex-col gap-2 mb-2 sm:flex-row sm:items-center">
+                        <div class="grid min-w-0 grid-cols-1 gap-2 mb-3 sm:grid-cols-2">
 
+                            <select x-model="roleFilter" class="w-full min-w-0 text-sm border-gray-300 rounded-lg"><option value="">Semua role</option><option value="fo">FO</option><option value="manager">AM</option><option value="korwil">Korwil</option><option value="staff">Staff</option><option value="kadiv">Kadiv</option></select>
+                            <select x-model="branchFilter" class="w-full min-w-0 text-sm border-gray-300 rounded-lg"><option value="">Semua cabang</option>@foreach($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select>
                             <input type="text" x-model="search" placeholder="Cari nama..."
-                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg sm:flex-1 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                class="w-full min-w-0 px-3 py-2 text-sm border border-gray-300 rounded-lg sm:col-span-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
 
                             <label
-                                class="flex items-center gap-2 px-3 py-2 text-sm border cursor-pointer border-slate-200 rounded-xl bg-gray-50 shrink-0">
+                                class="flex min-w-0 items-center gap-2 px-3 py-2 text-sm border cursor-pointer border-slate-200 rounded-xl bg-gray-50 sm:col-span-2">
 
                                 <input type="checkbox"
-                                    @change="toggleAll(@js($eligibleAssignees->pluck('id')->map(fn($i) => (string) $i)->values()), $event.target.checked)"
+                                    @change="toggleAll(visibleIds(), $event.target.checked)"
                                     class="w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500">
 
-                                <span class="font-medium text-gray-600">Pilih Semua</span>
+                                <span class="font-medium text-gray-600">Pilih hasil filter</span>
 
                             </label>
 
@@ -494,7 +598,7 @@
                             class="overflow-y-auto border border-gray-200 divide-y divide-gray-100 rounded-lg max-h-80">
 
                             @forelse ($eligibleAssignees as $assignee)
-                                <div x-show="@js(strtolower($assignee->name)).includes(search.toLowerCase())"
+                                <div x-show="matches(roster.find(p => p.id === '{{ $assignee->id }}'))"
                                     class="px-3 py-2.5">
 
                                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -525,7 +629,7 @@
 
                                         </label>
 
-                                        <div x-show="selected.includes('{{ $assignee->id }}')" x-transition x-cloak
+                                        <div x-show="trackingMode === 'numeric' && selected.includes('{{ $assignee->id }}')" x-transition x-cloak
                                             class="flex items-center gap-2 sm:ml-3 sm:shrink-0">
 
                                             <div class="relative">
@@ -584,9 +688,7 @@
 
                         <span>ℹ️</span>
 
-                        <span>Bobot KPI (%) diatur di halaman terpisah setelah tugas ini dibuat, karena totalnya harus
-
-                            mempertimbangkan semua tugas aktif orang tersebut supaya pas 100%.</span>
+                        <span>Bobot default diterapkan sekaligus. Pastikan total bobot tugas sesuai komposisi KPI divisi.</span>
 
                     </div>
 
@@ -605,7 +707,7 @@
                     <button type="submit"
                         class="px-5 py-2.5 text-sm font-semibold text-white transition bg-teal-600 rounded-xl hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 shadow-sm">
 
-                        Simpan & Lanjut Atur Bobot
+                        Simpan Tugas
 
                     </button>
 

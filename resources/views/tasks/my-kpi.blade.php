@@ -22,13 +22,20 @@
 
                 {{-- Kolom kiri: total --}}
                 <div class="p-6 text-center border border-teal-200 rounded-xl bg-teal-50">
-                    <p class="mb-1 text-sm font-medium text-teal-800">Total KPI Bulan Ini</p>
+                    <p class="mb-1 text-sm font-medium text-teal-800">{{ isset($composition) ? 'Grand Total KPI Tugas & Hasil' : 'KPI Tugas (perhitungan lama)' }}</p>
                     <p class="text-4xl font-bold text-teal-700">
-                        {{ number_format($monthlyKpi->total_percentage ?? 0, 1) }}%
+                        {{ isset($composition) ? ($composition['total'] === null ? 'Belum lengkap' : number_format($composition['total']*100,3).'%') : number_format($monthlyKpi->total_percentage ?? 0,1).'%' }}
                     </p>
-                    <p class="mt-1 text-xs text-teal-600">Dihitung live dari data terbaru</p>
+                    <p class="mt-1 text-xs text-teal-600">Mengikuti periode dan status final KPI</p>
                 </div>
 
+                @if(isset($composition))
+                <div class="p-5 bg-white border rounded-xl text-sm space-y-2">
+                    <p>KPI Tugas: {{ $composition['task'] === null ? '-' : number_format($composition['task']*100,3).'%' }} (bobot {{ number_format($composition['task_weight']*100,2) }}%)</p>
+                    <p>KPI Hasil: {{ $composition['result'] === null ? '-' : number_format($composition['result']*100,3).'%' }} (bobot {{ number_format($composition['result_weight']*100,2) }}%)</p>
+                    @if(!empty($composition['issue']))<p class="text-yellow-700">{{ $composition['issue'] }}</p>@endif
+                </div>
+                @endif
                 {{-- Kolom kanan: breakdown --}}
                 <div class="overflow-hidden bg-white border border-gray-200 rounded-xl">
                     <div class="px-6 py-4 border-b border-gray-100">

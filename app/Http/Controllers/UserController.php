@@ -47,6 +47,11 @@ class UserController extends Controller
 
         $roles = Role::all();
 
+        if ($request->header('X-Live-Search') === '1') {
+            return response()->view('management_data.user.partials.results', compact('users'))
+                ->header('X-Live-Search', '1')->header('Cache-Control', 'no-store, private');
+        }
+
         return view('management_data.user.index', compact(
             'users',
             'roles',

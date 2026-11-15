@@ -136,7 +136,7 @@
                 </div>
             </form>
 
-            @if (empty($report['specs']))
+            @if (empty($report['rows']))
                 <div class="p-10 text-center text-gray-500 bg-white rounded-lg shadow-sm">
                     <p class="mb-2 text-3xl">🧩</p>
                     <p>Belum ada item KPI yang aktif di template <strong>{{ $roles[$role] }}</strong> bulan
@@ -183,7 +183,7 @@
                                     @foreach ($report['divisionKeys'] as $key)
                                         <th class="px-4 py-3 text-center">{{ $divisionLabels[$key] ?? $key }}</th>
                                     @endforeach
-                                    <th class="px-4 py-3 text-center">Total</th>
+                                    <th class="px-4 py-3 text-center">KPI Tugas</th><th class="px-4 py-3 text-center">KPI Hasil</th><th class="px-4 py-3 text-center">Grand Total</th>
                                     <th class="px-4 py-3 text-left">Catatan</th>
                                 </tr>
                             </thead>
@@ -213,6 +213,12 @@
                                                 @endif
                                             </td>
                                         @endforeach
+                                        @foreach(['task','result'] as $basket)
+                                        <td class="px-4 py-3 text-center text-xs">
+                                            {{ isset($row['composition'][$basket]) ? number_format($row['composition'][$basket]*100,3,',','.') . '%' : '-' }}
+                                            @if(isset($row['composition']))<p class="text-gray-400">Bobot {{ number_format($row['composition'][$basket.'_weight']*100,2,',','.') }}%</p>@endif
+                                        </td>
+                                        @endforeach
                                         <td class="px-4 py-3 text-center">
                                             <span
                                                 class="px-2 py-1 text-sm font-bold rounded-full {{ $tones[$row['total']['tone']] }}">{{ $row['total']['label'] }}</span>
@@ -234,6 +240,8 @@
                                     </tr>
                                     <tr x-show="open" x-cloak class="bg-gray-50">
                                         <td colspan="20" class="px-6 py-3">
+                                            @include('kpi-reconciliation.partials.task-details')
+                                            <h4 class="mb-3 text-sm font-semibold text-gray-800">KPI Hasil</h4>
                                             <table class="w-full text-xs">
                                                 <thead class="text-gray-400 uppercase">
                                                     <tr>

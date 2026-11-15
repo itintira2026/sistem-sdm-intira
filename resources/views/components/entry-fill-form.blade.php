@@ -1,174 +1,49 @@
 @props(['entry'])
-
 @php
     $task = $entry->taskAssignee->task;
+    $supervisor = ($task->input_by ?? 'self') === 'supervisor';
 @endphp
-
-<form @submit.prevent="submit($event)" enctype="multipart/form-data" x-data="{
-    val: @js($entry->value_number),
-    checklist: @js($entry->value_checklist),
-    submitting: false,
-    error: '',
-    target: @js($entry->taskAssignee->individual_target),
-    unitType: @js($task->unit_type),
-    unit: @js($task->unit),
-    fmt(v) {
-        const s = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(Number(v));
-        if (this.unitType === 'currency') return 'Rp ' + s;
-        if (this.unitType === 'percent') return s + '%';
-        return s + (this.unit ? ' ' + this.unit : '');
-    },
-    get hint() {
-        if (this.val === '' || this.val === null) return '';
-        const n = Number(this.val),
-            t = Number(this.target);
-        if (!t) return '= ' + this.fmt(n);
-        const r = Math.round(n / t * 100);
-        if (n < t) return '= ' + this.fmt(n) + ' — kurang ' + this.fmt(t - n) + ' dari target (' + r + '%)';
-        if (n === t) return '= ' + this.fmt(n) + ' — sesuai target';
-        if (r >= 150) return '= ' + this.fmt(n) + ' — ⚠️ ' + r + '% dari target, cek lagi';
-        return '= ' + this.fmt(n) + ' — melampaui target (' + r + '%)';
-    },
-    async submit(e) {
-        this.submitting = true;
-        this.error = '';
-        const fd = new FormData(e.target);
-        fd.append('_method', 'PUT');
-        try {
-            const res = await fetch('{{ route('task-entries.update', $entry->id) }}', {
-                method: 'POST',
-                headers: {
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
-                },
-                body: fd,
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                this.error = data.message || Object.values(data.errors || {}).flat().join(' ') || 'Gagal menyimpan.';
-                this.submitting = false;
-                return;
-            }
-            window.location.reload();
-        } catch (err) {
-            this.error = 'Terjadi kesalahan jaringan.';
-            this.submitting = false;
-        }
+<form action="{{ route('task-entries.update', $entry) }}" method="POST" enctype="multipart/form-data" class="space-y-5" x-data="{
+    result: @js(old('result','approved')),
+    numericValue: @js(old('value_number', $entry->value_number) ?? ''),
+    unitType: @js($task->unit_type ?? 'number'),
+    unitLabel: @js($task->unit ?? ''),
+    get formattedValue() {
+        if (this.numericValue === '' || this.numericValue === null || this.numericValue === undefined) return '';
+        const value = Number(this.numericValue);
+        if (!Number.isFinite(value)) return '';
+        const formatted = value.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+        if (this.unitType === 'currency') return 'Rp ' + formatted;
+        if (this.unitType === 'percent') return formatted + '%';
+        return formatted + (this.unitLabel ? ' ' + this.unitLabel : '');
     }
 }">
-    @if ($task->description)
-        <div class="p-3 mb-4 overflow-y-auto text-sm text-gray-600 rounded-lg bg-gray-50 max-h-40">
-            <p class="mb-1 text-xs font-semibold text-gray-500">Deskripsi tugas</p>
-            <p class="whitespace-pre-line">{{ $task->description }}</p>
-        </div>
-    @endif
-    @if ($entry->entry_date)
-        @php $isRejectedEntry = $entry->validation_status === 'rejected'; @endphp
-        <div
-            class="flex items-start gap-3 p-4 mb-4 border rounded-xl {{ $isRejectedEntry ? 'border-amber-200 bg-amber-50' : 'border-teal-200 bg-teal-50' }}">
-            <span
-                class="flex items-center justify-center w-10 h-10 text-lg rounded-lg shrink-0 {{ $isRejectedEntry ? 'bg-amber-100' : 'bg-teal-100' }}"
-                aria-hidden="true">📅</span>
-            <div class="min-w-0">
-                <p
-                    class="text-xs font-semibold tracking-wide uppercase {{ $isRejectedEntry ? 'text-amber-700' : 'text-teal-700' }}">
-                    Tanggal entry yang sedang diisi
-                </p>
-                <p class="mt-0.5 text-base font-semibold text-gray-900">
-                    {{ $entry->entry_date->translatedFormat('l, d F Y') }}
-                </p>
-                <p class="mt-1 text-sm {{ $isRejectedEntry ? 'text-amber-800' : 'text-teal-800' }}">
-                    @if ($isRejectedEntry)
-                        Entry tanggal ini sebelumnya ditolak. Perbaiki entry untuk tanggal yang sama, lalu kirim ulang.
-                    @elseif ($entry->entry_date->isToday())
-                        Default pengisian tugas harian adalah tanggal hari ini.
-                    @else
-                        Tanggal ini ditentukan oleh jadwal tugas.
-                    @endif
-                </p>
-            </div>
-        </div>
-    @else
-        <div class="flex items-start gap-3 p-4 mb-4 border border-gray-200 rounded-xl bg-gray-50">
-            <span class="flex items-center justify-center w-10 h-10 text-lg bg-gray-100 rounded-lg shrink-0"
-                aria-hidden="true">📝</span>
-            <div>
-                <p class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Entry tugas</p>
-                <p class="mt-0.5 text-sm font-semibold text-gray-800">Tidak terikat ke tanggal harian</p>
-                <p class="mt-1 text-sm text-gray-600">Tugas Sekali atau Kumulatif menggunakan satu entry untuk seluruh
-                    periode tugas.</p>
-            </div>
-        </div>
-    @endif
-    @if ($entry->validation_status === 'rejected' && $entry->rejected_reason)
-        <div class="p-3 mb-3 text-xs text-red-700 border border-red-200 rounded-lg bg-red-50">
-            <p class="font-semibold">❌ Ditolak</p>
-            <p class="mt-1">{{ $entry->rejected_reason }}</p>
-        </div>
-    @endif
-
-    @if ($task->tracking_mode === 'numeric')
-        <div class="mb-4">
-            <label class="block mb-2 text-sm font-medium text-gray-700">
-                Nilai
-                @if ($task->unit_type === 'number' && $task->unit)
-                    ({{ $task->unit }})
-                @endif
-                <span class="text-red-500">*</span>
-            </label>
-            <input type="number" step="0.01" min="0" name="value_number" x-model="val" required
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
-            <p class="mt-1 text-xs font-medium text-teal-600" x-show="hint" x-text="hint"></p>
-            @if ($entry->taskAssignee->individual_target)
-                <p class="mt-1 text-xs text-gray-400">
-                    Target: {{ $task->formatValue($entry->taskAssignee->individual_target) }}
-                </p>
-            @endif
-        </div>
-    @else
-        <div class="mb-4">
-            <label class="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" name="value_checklist" value="1" x-model="checklist"
-                    class="w-5 h-5 text-teal-600 border-gray-300 rounded focus:ring-teal-500">
-                <span class="text-sm font-medium text-gray-700">Sudah selesai dikerjakan</span>
-            </label>
-        </div>
-    @endif
-
-    <div class="mb-4">
-        <label class="block mb-2 text-sm font-medium text-gray-700">
-            Lampiran <span class="font-normal text-gray-400">(opsional)</span>
-        </label>
-        <input type="file" name="attachment"
-            class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
-
-        <p class="mt-1 text-xs text-gray-400">
-            Gambar/dokumen maks. 3MB, video maks. 20MB.
+    @csrf @method('PUT')
+    <p class="text-sm text-gray-600">Pemilik capaian: <strong>{{ $entry->taskAssignee->user->name }}</strong> {{ $entry->entry_date?->format('d/m/Y') }}</p>
+    @if($task->tracking_mode === 'numeric')
+        <label class="block text-sm">Capaian {{ $task->unit }}<input class="block w-full border-gray-300 rounded-lg" type="number" name="value_number" x-model="numericValue" min="0" step="0.01" value="{{ old('value_number',$entry->value_number) }}" required></label>
+        <p x-show="formattedValue !== ''" x-cloak aria-live="polite" class="px-3 py-2 text-sm font-semibold text-teal-800 border border-teal-100 rounded-lg bg-teal-50">
+            Preview: <span x-text="formattedValue"></span>
         </p>
-
-        @if ($entry->attachments->isNotEmpty())
-            <div class="mt-2 space-y-1">
-                @foreach ($entry->attachments as $att)
-                    <a href="{{ Storage::url($att->file_path) }}" target="_blank"
-                        class="block text-xs text-teal-600 hover:underline">
-                        📎 {{ $att->file_name }} (sebelumnya)
-                    </a>
-                @endforeach
-            </div>
-        @endif
-    </div>
-
-    <p class="mb-3 text-xs text-red-600" x-show="error" x-text="error" x-cloak></p>
-
-    <div class="flex justify-end gap-2">
-        <button type="button" @click="open = false"
-            class="px-4 py-2 text-sm text-gray-600 rounded-lg hover:bg-gray-100">
-            Batal
-        </button>
-        <button type="submit" :disabled="submitting"
-            class="px-4 py-2 text-sm text-white transition bg-teal-500 rounded-lg hover:bg-teal-600 disabled:opacity-50">
-            <span x-show="!submitting">💾 Simpan</span>
-            <span x-show="submitting" x-cloak>Menyimpan...</span>
-        </button>
-    </div>
+        <p class="text-xs text-gray-500">Target: {{ $task->formatValue($entry->taskAssignee->individual_target) }}</p>
+    @elseif(!$supervisor)
+        <p class="p-3 bg-teal-50 text-sm rounded-lg">Kirim laporan atau bukti pengerjaan. Capaian ditentukan melalui keputusan atasan, bukan centang selesai sendiri.</p>
+    @endif
+    @if($supervisor)
+        <fieldset class="space-y-2"><legend class="font-medium">Penilaian</legend>
+            <label class="mr-4"><input type="radio" name="result" value="approved" x-model="result"> Ya / Diterima</label>
+            <label><input type="radio" name="result" value="rejected" x-model="result"> Tidak / Tidak diterima</label>
+        </fieldset>
+        <label class="block text-sm">Alasan (wajib jika tidak diterima)<textarea name="reason" maxlength="500" :required="result === 'rejected'" class="block w-full border-gray-300 rounded-lg">{{ old('reason') }}</textarea></label>
+    @endif
+    @if(($task->attachment_policy ?? 'optional') !== 'none')
+        <label class="block text-sm">Lampiran {{ ($task->attachment_policy ?? 'optional') === 'required' ? '(wajib)' : '(opsional)' }}
+            <input type="file" name="attachment" class="block w-full mt-2" @required(($task->attachment_policy ?? 'optional') === 'required' && $entry->attachments->isEmpty())>
+        </label><p class="text-xs text-gray-500">Semua jenis file, maksimal 100 MB per file.</p>
+    @endif
+    @foreach($entry->attachments as $attachment)
+        <a href="{{ route('task-attachments.show',$attachment) }}" class="block text-sm text-teal-700">{{ $attachment->file_name }}</a>
+    @endforeach
+    <p class="text-xs text-gray-500">{{ $supervisor ? 'Periksa sebelum submit. Penilaian langsung final dan menjadi nilai bawahan.' : 'Koreksi hanya pada hari yang sama, selama belum ada keputusan atasan.' }}</p>
+    <button class="px-5 py-2 bg-teal-600 text-white rounded-lg">{{ $supervisor ? 'Submit Penilaian' : 'Kirim Isian' }}</button>
 </form>

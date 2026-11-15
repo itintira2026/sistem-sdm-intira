@@ -55,13 +55,14 @@ class PersonTargetController extends Controller
 
         return Excel::download(
             new ReportTargetTemplateExport($headings, $rows),
-            "target_orang_{$kind}_{$month->format('Y-m')}.xlsx"
+            \App\Support\KpiTemplateFilename::make($kind, $subjects->filter(fn($u) => !empty($columns[$u->id]))->map(fn($u) => $u->division?->name)->all(), 'user', $month)
         );
     }
 
     public function import(Request $request)
     {
         [$kind, $month, $subjects] = $this->context($request);
+        app(\App\Services\KpiCompositionService::class)->assertEditable($month);
 
         if (! $this->templates->isMonthEditable(Auth::user(), $month)) {
             return $this->back($kind, $month)->with('error', 'Target bulan yang sudah lewat hanya bisa diubah superadmin.');

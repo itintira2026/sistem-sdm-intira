@@ -29,7 +29,7 @@ final class KpiReportFilter
             'users'     => count($rows),
             'scored'    => count($totals),
             'average'   => $totals ? round(array_sum($totals) / count($totals), 1) : null,
-            'attention' => count(array_filter($rows, fn($r) => $r['excluded'] > 0 || $r['coverage'])),
+            'attention' => count(array_filter($rows, fn($r) => $r['excluded'] > 0 || $r['coverage'] || !empty($r['composition']['issue']))),
         ];
 
         return $report;

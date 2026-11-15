@@ -64,6 +64,7 @@ class TaskApproveQueueController extends Controller
         $successCount = collect($results)->where('success', true)->count();
         $failCount = collect($results)->where('success', false)->count();
 
+        if ($failCount > 0) return back()->with('error', collect($results)->where('success', false)->pluck('message')->unique()->implode(' '));
         return back()->with('success', "{$successCount} entry berhasil diproses" . ($failCount > 0 ? ", {$failCount} gagal." : "."));
     }
 }

@@ -163,6 +163,12 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/panduan-sistem', [App\Http\Controllers\PanduanSistemController::class, 'index'])
         ->name('panduan-sistem.index');
+    Route::get('/panduan-sistem/modul/{role}/download', [App\Http\Controllers\GuideModuleController::class, 'download'])
+        ->name('guide-modules.download');
+    Route::middleware('role:superadmin')->prefix('superadmin/modul-panduan')->name('guide-modules.admin.')->group(function () {
+        Route::get('/', [App\Http\Controllers\GuideModuleController::class, 'index'])->name('index');
+        Route::post('/{role}', [App\Http\Controllers\GuideModuleController::class, 'store'])->name('store');
+    });
     Route::get('/gaji-pokok/{gajihPokok}/export-pdf', [GajihPokokController::class, 'exportPdf'])
         ->name('gaji-pokok.export-pdf');
 
@@ -229,6 +235,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/period-working-days/toggle', [App\Http\Controllers\PeriodWorkingDayController::class, 'toggle'])->name('period-working-days.toggle');
     });
 
+    Route::middleware('role:superadmin|kadiv|ketua|direktur_utama|direktur_bisnis|direktur_operasional')->group(function () {
+        Route::get('/komposisi-kpi', [App\Http\Controllers\KpiCompositionController::class, 'index'])->name('kpi-compositions.index');
+        Route::post('/komposisi-kpi', [App\Http\Controllers\KpiCompositionController::class, 'save'])->name('kpi-compositions.save');
+    });
+    Route::get('/tugas-penilaian-bawahan', [App\Http\Controllers\TaskSupervisorController::class, 'index'])->name('tasks.supervisor');
+    Route::post('/tugas-penilaian-bawahan', [App\Http\Controllers\TaskSupervisorController::class, 'store'])->name('tasks.supervisor.store');
+
+    Route::get('/tasks/weight-guidance', [App\Http\Controllers\TaskController::class, 'weightGuidance'])->name('tasks.weight-guidance');
     Route::get('/tasks/templates/search', [App\Http\Controllers\TaskController::class, 'searchTemplates'])->name('tasks.templates.search');
     Route::get('/tasks/templates/{task}', [App\Http\Controllers\TaskController::class, 'template'])
         ->whereNumber('task')->name('tasks.templates.show');

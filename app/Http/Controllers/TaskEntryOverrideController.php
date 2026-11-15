@@ -36,12 +36,13 @@ class TaskEntryOverrideController extends Controller
         $validated = $request->validate([
             'value_number' => 'nullable|numeric|min:0',
             'value_checklist' => 'nullable|boolean',
-            'validation_status' => 'nullable|in:pending,checked,approved,rejected',
+            'validation_status' => 'nullable|in:pending,approved,rejected',
             'reason' => 'required|string|max:500',
         ], [
             'reason.required' => 'Alasan koreksi wajib diisi.',
         ]);
 
+        app(\App\Services\KpiCompositionService::class)->assertEditable($task->period_end->copy()->startOfMonth());
         $oldValues = $entry->only(['value_number', 'value_checklist', 'validation_status']);
 
         $entry->update([
@@ -53,6 +54,10 @@ class TaskEntryOverrideController extends Controller
                 ? ($validated['validation_status'] ?? $entry->validation_status)
                 : null,
         ]);
+
+        if ($task->has_weight && $task->tracking_mode === 'checklist' && in_array($entry->validation_status, ['approved', 'rejected'], true)) {
+            $entry->update(['value_checklist' => $entry->validation_status === 'approved']);
+        }
 
         TaskStatusLog::record(
             null,

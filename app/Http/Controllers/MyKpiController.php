@@ -48,7 +48,20 @@ class MyKpiController extends Controller
             ];
         });
 
+        $compositionService = app(\App\Services\KpiCompositionService::class);
+        $role = $compositionService->role($user);
+        $composition = null;
+        if ($role && $compositionService->settings($compositionService->subject($role, $user), $startOfMonth)->isNotEmpty()) {
+            $final = app(\App\Services\KpiSnapshotService2::class)->load($role, $startOfMonth);
+            if ($final) {
+                $composition = collect($final['rows'])->first(fn($row) => $row['user']->id === $user->id)['composition'] ?? null;
+            } else {
+                $result = app(\App\Services\KpiResultService::class)->forRole($role, $startOfMonth, [$user->id]);
+                $composition = $result['rows'][$user->id]['composition'] ?? null;
+            }
+        }
         return view('tasks.my-kpi', [
+            'composition' => $composition,
             'monthlyKpi' => $monthlyKpi,
             'breakdown' => $breakdown,
             'startOfMonth' => $startOfMonth,

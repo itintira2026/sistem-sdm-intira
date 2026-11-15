@@ -227,6 +227,10 @@ class ReportTemplateController extends Controller
             ->whereIn('field_id', $fieldIds)->where('is_kpi', true)->get();
 
         $weighted = $kpiItems->whereNotNull('weight');
+        $compositionSetting = app(\App\Services\KpiCompositionService::class)->settings("role:{$role}", $month)->get($divisionKey);
+        if ($compositionSetting && $weighted->count() !== $kpiItems->count()) {
+            return $this->redirectBack($role, $month, $divisionKey)->with('error', 'Isi bobot asli semua item KPI Hasil sesuai komposisi.');
+        }
 
         if ($weighted->isNotEmpty()) {
             if ($weighted->count() !== $kpiItems->count()) {
@@ -236,9 +240,11 @@ class ReportTemplateController extends Controller
 
             $total = round((float) $weighted->sum('weight'), 2);
 
-            if (abs($total - 100) > 0.01) {
+            $composition = app(\App\Services\KpiCompositionService::class)->settings("role:{$role}", $month)->get($divisionKey);
+            $expected = $composition ? 100 - $composition->task_percent : 100;
+            if (abs($total - $expected) > ($composition ? 0.000001 : 0.01)) {
                 return $this->redirectBack($role, $month, $divisionKey)
-                    ->with('error', "Total bobot KPI harus 100%. Sekarang {$total}%.");
+                    ->with('error', "Total bobot KPI Hasil harus {$expected}%. Sekarang {$total}%.");
             }
         }
 
@@ -341,6 +347,7 @@ class ReportTemplateController extends Controller
             abort_unless($divisionKey, 403, 'Divisi Anda tidak memiliki bagian template.');
         }
 
+        if (!$request->isMethod('GET')) app(\App\Services\KpiCompositionService::class)->assertEditable($month);
         return [$role, $month, $divisionKey];
     }
 

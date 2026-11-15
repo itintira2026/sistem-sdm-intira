@@ -33,6 +33,11 @@ class BranchController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
+        if ($request->header('X-Live-Search') === '1') {
+            return response()->view('management_data.branch.partials.results', compact('branches'))
+                ->header('X-Live-Search', '1')->header('Cache-Control', 'no-store, private');
+        }
+
         return view('management_data.branch.index', compact(
             'branches',
             'perPage',

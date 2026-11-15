@@ -58,7 +58,7 @@
                             <label class="block mb-2 text-sm font-medium text-gray-700">Status Validasi</label>
                             <select name="validation_status"
                                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
-                                @foreach (['pending', 'checked', 'approved', 'rejected'] as $status)
+                                @foreach (['pending', 'approved', 'rejected'] as $status)
                                     <option value="{{ $status }}"
                                         {{ old('validation_status', $entry->validation_status) === $status ? 'selected' : '' }}>
                                         {{ ucfirst($status) }}

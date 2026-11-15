@@ -95,7 +95,7 @@
 
                                         <div class="flex flex-wrap items-center gap-2 mt-3" @click.stop>
                                             @forelse ($entry->attachments as $att)
-                                                <a href="{{ Storage::url($att->file_path) }}" target="_blank"
+                                                <a href="{{ route('task-attachments.show', $att) }}" target="_blank"
                                                     class="max-w-full px-3 py-1.5 text-xs font-medium leading-5 text-teal-700 break-all transition-colors border border-teal-100 rounded-lg bg-teal-50 hover:bg-teal-100 focus:outline-none focus:ring-2 focus:ring-teal-500">
                                                     📎 {{ $att->file_name }}
                                                 </a>

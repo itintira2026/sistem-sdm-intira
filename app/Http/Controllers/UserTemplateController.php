@@ -221,9 +221,11 @@ class UserTemplateController extends Controller
 
         $kpiWeights = (clone $query)->where('is_kpi', true)->get()->pluck('weight')->all();
 
-        if ($message = $this->weights->check($kpiWeights)) {
-            return $this->back($subject, $month)->with('error', $message);
-        }
+        $composition = app(\App\Services\KpiCompositionService::class)->settings($this->users->subjectKey($subject), $month)->get($this->users->scoreDivision($subject));
+        $message = $composition
+            ? ((in_array(null, $kpiWeights, true) || abs(array_sum($kpiWeights) - (100 - $composition->task_percent)) > 0.000001) ? 'Total bobot asli KPI Hasil harus ' . (100 - $composition->task_percent) . '%.' : null)
+            : $this->weights->check($kpiWeights);
+        if ($message) return $this->back($subject, $month)->with('error', $message);
 
         $count = (clone $query)->whereNull('activated_at')
             ->update(['activated_at' => now(), 'activated_by' => Auth::id()]);
@@ -299,7 +301,9 @@ class UserTemplateController extends Controller
 
         abort_unless($this->users->canManage(Auth::user(), $subject), 403, 'Anda tidak berwenang menyusun template orang ini.');
 
-        return [$subject, $this->templates->month($request->input('month'))];
+        $month = $this->templates->month($request->input('month'));
+        if (!$request->isMethod('GET')) app(\App\Services\KpiCompositionService::class)->assertEditable($month);
+        return [$subject, $month];
     }
 
     private function back(User $subject, Carbon $month)

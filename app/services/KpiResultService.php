@@ -167,6 +167,7 @@ class KpiResultService
             }
 
             $rows[$user->id] = $this->calculator->scoreUser($specs, $data, $weights);
+            $rows[$user->id]['composition'] = app(KpiCompositionService::class)->forUser($user, $role, $month, $rows[$user->id]);
             $meta[$user->id] = [
                 'branches' => $branchesByUser[$user->id] ?? [],
                 'fo_count' => count($foByUser[$user->id] ?? []),
@@ -204,12 +205,12 @@ class KpiResultService
             $items = $itemsBySubject->get("user:{$user->id}");
             $kpiItems = $items ? $items->filter(fn($i) => $i->is_kpi) : collect();
 
-            if ($kpiItems->isEmpty()) {
+            if ($kpiItems->isEmpty() && app(KpiCompositionService::class)->settings("user:{$user->id}", $month)->isEmpty()) {
                 continue;
             }
 
             $specsByUser[$user->id] = $kpiItems->map(fn($i) => $this->itemSpec($i))->values()->all();
-            $rollupsByUser[$user->id] = $items->mapWithKeys(fn($i) => [$i->field_id => $i->rollup ?? 'self'])->all();
+            $rollupsByUser[$user->id] = ($items ?? collect())->mapWithKeys(fn($i) => [$i->field_id => $i->rollup ?? 'self'])->all();
         }
 
         $users = $users->filter(fn($u) => isset($specsByUser[$u->id]))->values();
@@ -258,6 +259,7 @@ class KpiResultService
             }
 
             $rows[$user->id] = $this->calculator->scoreUser($userSpecs, $userData, $weights);
+            $rows[$user->id]['composition'] = app(KpiCompositionService::class)->forUser($user, $kind, $month, $rows[$user->id]);
             $meta[$user->id] = ['branches' => [], 'fo_count' => 0, 'coverage' => $coverage];
         }
 

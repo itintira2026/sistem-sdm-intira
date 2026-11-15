@@ -1,9 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="text-2xl font-bold leading-tight tracking-tight text-gray-900">
-            ✍️ Perlu Saya Approve
+            ✍️ Penilaian Tugas
         </h2>
-        <p class="mt-2 text-sm leading-relaxed text-gray-500">Entry Tugas KPI yang menunggu approve final dari Anda.</p>
+        <p class="mt-2 text-sm leading-relaxed text-gray-500">Tugas yang menunggu keputusan Anda. Keputusan langsung final.</p>
     </x-slot>
 
     <div class="py-6 sm:py-10">
@@ -17,6 +17,7 @@
                 }
             }">
 
+                @if($errors->any())<p class="p-3 mb-4 bg-red-50 text-red-700">{{ $errors->first() }}</p>@endif
                 @if (session('success'))
                     <div class="p-4 mb-6 text-sm leading-relaxed text-green-800 border border-green-200 bg-green-50 rounded-xl">{{ session('success') }}</div>
                 @endif
@@ -25,7 +26,7 @@
                 @endif
 
                 @if ($entries->isEmpty())
-                    <p class="px-4 py-16 text-sm font-medium leading-relaxed text-center text-gray-500 border border-dashed border-gray-200 bg-gray-50 rounded-xl">Tidak ada entry yang perlu di-approve saat ini. 🎉
+                    <p class="px-4 py-16 text-sm font-medium leading-relaxed text-center text-gray-500 border border-dashed border-gray-200 bg-gray-50 rounded-xl">Tidak ada entry yang perlu dinilai saat ini. 🎉
                     </p>
                 @else
                     <form action="{{ route('task-approve-queue.bulk-approve') }}" method="POST">
@@ -70,11 +71,7 @@
                                                 <span class="text-gray-500">(target:
                                                     {{ $task->formatValue($entry->taskAssignee->individual_target) }})</span>
                                             @endif
-                                            @if ($entry->validation_status === 'checked')
-                                                · <span class="text-blue-600">🔍 sudah dicek AM</span>
-                                            @else
-                                                · <span class="text-yellow-600">⏳ belum dicek</span>
-                                            @endif
+                                            <span class="text-yellow-600">Menunggu penilaian</span>
                                         </p>
 
                                         @if ($entry->comparison)
@@ -101,7 +98,7 @@
 
                                         <div class="flex flex-wrap items-center gap-2 mt-3" @click.stop>
                                             @forelse ($entry->attachments as $att)
-                                                <a href="{{ Storage::url($att->file_path) }}" target="_blank"
+                                                <a href="{{ route('task-attachments.show', $att) }}" target="_blank"
                                                     class="max-w-full px-3 py-1.5 text-xs font-medium leading-5 text-teal-700 break-all transition-colors border border-teal-100 rounded-lg bg-teal-50 hover:bg-teal-100 focus:outline-none focus:ring-2 focus:ring-teal-500">
                                                     📎 {{ $att->file_name }}
                                                 </a>
@@ -126,13 +123,13 @@
                                         :class="result === 'approved' ? 'border-green-500 bg-green-50' : 'border-gray-200'">
                                         <input type="radio" name="result" value="approved" x-model="result"
                                             class="text-green-600">
-                                        <span class="text-sm">✅ Setujui</span>
+                                        <span class="text-sm">✅ Terima</span>
                                     </label>
                                     <label class="flex items-center justify-center gap-2 px-4 py-2.5 text-gray-700 transition-colors border-2 rounded-xl cursor-pointer"
                                         :class="result === 'rejected' ? 'border-red-500 bg-red-50' : 'border-gray-200'">
                                         <input type="radio" name="result" value="rejected" x-model="result"
                                             class="text-red-600">
-                                        <span class="text-sm">❌ Tolak</span>
+                                        <span class="text-sm">❌ Tidak terima</span>
                                     </label>
                                 </div>
                             </div>

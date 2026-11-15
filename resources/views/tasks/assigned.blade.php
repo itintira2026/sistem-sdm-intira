@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between">
-            <h2 class="text-xl font-semibold text-gray-800">👥 Tim & Tugas yang Saya Berikan</h2>
+            <h2 class="text-xl font-semibold text-gray-800">👥 Tugas & Bobot Personal</h2>
             <a href="{{ route('tasks.create') }}"
                 class="px-4 py-2 text-sm text-white bg-teal-500 rounded-lg hover:bg-teal-600">+ Bikin Tugas KPI</a>
         </div>
@@ -12,7 +12,7 @@
             {{-- A. Bobot per orang --}}
             <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                 <div class="px-6 py-4 border-b border-gray-100">
-                    <h3 class="font-semibold text-gray-800">Bobot KPI Tim</h3>
+                    <h3 class="font-semibold text-gray-800">Bobot Personal ({{ $startOfMonth->translatedFormat('F Y') }})</h3>
                 </div>
                 <div class="divide-y divide-gray-100">
                     @forelse ($team as $member)
@@ -20,7 +20,8 @@
                             $row = $weightTotals->get($member->id);
                             $total = (float) ($row->total ?? 0);
                             $belum = (int) ($row->belum_diatur ?? 0);
-                            $ok = $row && $belum === 0 && abs($total - 100) <= 0.01;
+                            $expected = $row->expected ?? null;
+                            $ok = $row && $belum === 0 && $expected !== null && abs($total - $expected) < 0.000001;
                         @endphp
                         <div class="flex items-center justify-between px-6 py-3">
                             <div>
@@ -30,13 +31,13 @@
                                 </p>
                             </div>
                             <div class="flex items-center gap-3">
-                                @if (!$row)
+                                @if (!$row || $row->jumlah === 0)
                                     <span class="text-xs text-gray-400">Belum ada tugas</span>
                                 @else
                                     @if ($ok)
                                         <span
                                             class="px-2 py-0.5 text-xs font-semibold text-green-700 bg-green-100 rounded-full">✅
-                                            100%</span>
+                                            {{ $total }}% / {{ $expected }}%</span>
                                     @elseif ($belum > 0)
                                         <span
                                             class="px-2 py-0.5 text-xs font-semibold text-red-700 bg-red-100 rounded-full">
@@ -45,13 +46,14 @@
                                     @else
                                         <span
                                             class="px-2 py-0.5 text-xs font-semibold text-yellow-700 bg-yellow-100 rounded-full">
-                                            ⚠️ {{ rtrim(rtrim(number_format($total, 2), '0'), '.') }}%
+                                            ⚠️ {{ rtrim(rtrim(number_format($total, 2), '0'), '.') }}% / {{ $expected ?? 'komposisi belum diatur' }}%
                                         </span>
                                     @endif
-                                    <a href="{{ route('tasks.weight-reinput', $member->id) }}"
-                                        class="px-3 py-1 text-xs text-white bg-teal-500 rounded-lg hover:bg-teal-600">Atur
-                                        Bobot</a>
+
                                 @endif
+                                @role('kadiv|superadmin')
+                                <a href="{{ route('tasks.weight-reinput',['user'=>$member->id,'month'=>$startOfMonth->format('Y-m')]) }}" class="px-3 py-2 text-sm text-teal-700 border border-teal-200 rounded-lg hover:bg-teal-50">Atur Bobot Personal</a>
+                                @endrole
                             </div>
                         </div>
                     @empty
@@ -69,7 +71,7 @@
                 </a>
                 <div class="text-center">
                     <p class="text-sm font-semibold text-gray-800">{{ $startOfMonth->translatedFormat('F Y') }}</p>
-                    <p class="text-[11px] text-gray-400">berlaku untuk riwayat Tugas Selesai</p>
+                    <p class="text-[11px] text-gray-400">berlaku untuk bobot personal dan riwayat tugas</p>
                 </div>
                 <a href="{{ route('tasks.assigned', ['month' => $nextMonth->month, 'year' => $nextMonth->year]) }}"
                     class="w-full px-3 py-2 text-sm text-center text-gray-700 bg-gray-100 rounded-lg sm:w-auto hover:bg-gray-200">
@@ -101,12 +103,7 @@
                                 @if ($task->assignees->isNotEmpty())
                                     <div class="flex flex-wrap items-center gap-2 mt-1">
                                         <span class="text-xs text-yellow-600">⚠️ Belum diberi bobot:</span>
-                                        @foreach ($task->assignees as $a)
-                                            <a href="{{ route('tasks.weight-reinput', $a->user_id) }}"
-                                                class="px-2 py-0.5 text-xs text-teal-700 bg-teal-50 rounded-full hover:bg-teal-100">
-                                                {{ $a->user->name }} →
-                                            </a>
-                                        @endforeach
+                                        @foreach ($task->assignees as $a)<span class="text-xs text-gray-500">{{ $a->user->name }}</span>@endforeach
                                     </div>
                                 @endif
                             </div>

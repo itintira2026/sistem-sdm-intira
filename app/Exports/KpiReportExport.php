@@ -30,7 +30,7 @@ class KpiReportExport implements FromArray, WithHeadings, WithTitle
             $headings[] = "{$spec['name']} - poin";
         }
 
-        return array_merge($headings, ['TOTAL KPI (%)', 'Catatan']);
+        return array_merge($headings, ['KPI Tugas (%)', 'Bobot Tugas (%)', 'KPI Hasil (%)', 'Bobot Hasil (%)', 'TOTAL KPI (%)', 'Catatan']);
     }
 
     public function array(): array
@@ -68,6 +68,10 @@ class KpiReportExport implements FromArray, WithHeadings, WithTitle
                 $notes[] = $row['coverage'];
             }
 
+            $line[] = isset($row['composition']['task']) ? $row['composition']['task'] * 100 : '';
+            $line[] = isset($row['composition']) ? $row['composition']['task_weight'] * 100 : '';
+            $line[] = isset($row['composition']['result']) ? $row['composition']['result'] * 100 : '';
+            $line[] = isset($row['composition']) ? $row['composition']['result_weight'] * 100 : '';
             $line[] = $row['total']['percent'] ?? $row['total']['label'];
             $line[] = implode('; ', $notes);
 

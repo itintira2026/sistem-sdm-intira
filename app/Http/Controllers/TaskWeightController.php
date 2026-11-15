@@ -3,85 +3,43 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\PersonalTaskWeightService;
+use App\Services\ReportTemplateService;
 use App\Services\TaskAssignmentPermissionService;
-use App\Services\TaskWeightService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
-/**
- * Part C1 (lanjutan) — Halaman "Set Bobot" per orang, dipanggil TaskWeightService.
- * Terpisah dari TaskController biar gak numpuk 1 file gede.
- *
- * DIUBAH: sekarang sekalian bisa koreksi individual_target per tugas, dan
- * menampilkan riwayat assignee yang sudah dikunci (freeze mutasi ATAU
- * dinonaktifkan manual — lihat TaskAssigneeController::remove()).
- */
 class TaskWeightController extends Controller
 {
-    public function __construct(
-        private TaskWeightService $weightService,
-        private TaskAssignmentPermissionService $permissionService,
-    ) {}
+    public function __construct(private PersonalTaskWeightService $weights, private TaskAssignmentPermissionService $permissions) {}
 
-    public function edit(User $user)
+    private function context(Request $request, User $user): \Carbon\Carbon
     {
-        $this->authorizeAccess($user);
+        $actor = Auth::user();
+        abort_unless($actor->hasRole('superadmin') || ($actor->hasRole('kadiv') && $this->permissions->canAssign($actor, $user)), 403, 'Anda tidak berwenang mengatur bobot personal orang ini.');
+        $request->validate(['month' => 'nullable|date_format:Y-m']);
 
-        $assignments = $this->weightService->activeWeightedAssignments($user);
-        $currentTotal = $this->weightService->currentTotalWeight($user);
-        $lockedAssignments = $this->weightService->lockedAssignments($user);
+        return app(ReportTemplateService::class)->month($request->input('month'));
+    }
 
-        return view('tasks.weight-reinput', [
-            'targetUser' => $user,
-            'assignments' => $assignments,
-            'currentTotal' => $currentTotal,
-            'lockedAssignments' => $lockedAssignments,
-        ]);
+    public function edit(Request $request, User $user)
+    {
+        $month = $this->context($request, $user);
+        $assignments = $this->weights->assignments($user, Auth::user(), $month);
+        $budgets = $this->weights->budgets($user, Auth::user(), $month, $assignments);
+
+        return view('tasks.weight-reinput', ['targetUser' => $user, 'month' => $month, 'assignments' => $assignments, 'budgets' => $budgets,
+            'editable' => app(ReportTemplateService::class)->isMonthEditable(Auth::user(), $month)]);
     }
 
     public function update(Request $request, User $user)
     {
-        $this->authorizeAccess($user);
+        $month = $this->context($request, $user);
+        abort_unless(app(ReportTemplateService::class)->isMonthEditable(Auth::user(), $month), 403, 'Bulan lewat hanya dapat diubah Superadmin.');
+        $data = $request->validate(['weights' => 'required|array', 'weights.*' => 'required|numeric|decimal:0,2|min:0|max:100',
+            'targets' => 'nullable|array', 'targets.*' => 'nullable|numeric|min:0']);
+        $this->weights->save($user, Auth::user(), $month, $data['weights'], $data['targets'] ?? []);
 
-        $validated = $request->validate([
-            'weights' => 'required|array',
-            'weights.*' => 'required|numeric|min:0|max:100',
-            'targets' => 'nullable|array',
-            'targets.*' => 'nullable|numeric|min:0',
-        ]);
-
-        $result = $this->weightService->validateTotal($user, $validated['weights']);
-
-        if (! $result['valid']) {
-            return back()->withInput()->with('error', $result['message']);
-        }
-
-        DB::transaction(function () use ($validated, $user) {
-            $this->weightService->applyWeights($validated['weights']);
-            $this->weightService->applyTargets($user, $validated['targets'] ?? []);
-        });
-
-        return redirect()
-            ->route('tasks.weight-reinput', $user->id)
-            ->with('success', 'Bobot & target KPI berhasil disimpan — total pas 100%.');
-    }
-
-    /**
-     * Otorisasi: cuma orang yang punya hak assign ke $user ini (via
-     * TaskAssignmentPermissionService) atau superadmin yang boleh
-     * atur bobotnya. Ini mencegah orang random ubah bobot siapapun.
-     */
-    private function authorizeAccess(User $targetUser): void
-    {
-        $currentUser = Auth::user();
-
-        if ($currentUser->hasRole('superadmin')) {
-            return;
-        }
-
-        if (! $this->permissionService->canAssign($currentUser, $targetUser)) {
-            abort(403, 'Anda tidak memiliki hak untuk mengatur bobot KPI user ini.');
-        }
+        return redirect()->route('tasks.weight-reinput', ['user' => $user->id, 'month' => $month->format('Y-m')])->with('success', 'Bobot personal dan target tersimpan. Penerima lain tetap memakai bobotnya masing-masing.');
     }
 }

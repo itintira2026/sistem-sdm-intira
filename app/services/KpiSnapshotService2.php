@@ -69,6 +69,9 @@ class KpiSnapshotService2
                 $report = $this->presenter->build($role, $month, null);
 
                 foreach ($report['rows'] as $row) {
+                    if (isset($row['composition']) && $row['composition']['total'] === null) {
+                        throw new \DomainException('Komposisi, bobot atau data KPI belum lengkap untuk ' . $row['user']->name . '.');
+                    }
                     KpiResultSnapshot::create($this->mapper->toRecord($row) + [
                         'period_month' => $month->toDateString(),
                         'role'         => $role,

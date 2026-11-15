@@ -16,13 +16,8 @@ use Illuminate\Support\Facades\Auth;
  * role manajerial apapun boleh lihat) — filtering presisi per cabang/
  * divisi itu ranahnya Part E3 (drill-down/tim view).
  *
- * CATATAN EDIT: SENGAJA dibatasi cuma field "aman" (title, description,
- * unit, division_scope, reference_task_id). Field struktural
- * (tracking_mode, repeat_mode, period_start/end, has_weight) TIDAK BISA
- * diubah setelah tugas dibuat — karena task_assignees & task_entries
- * yang udah ke-generate bergantung ke nilai-nilai itu. Restore
- * soft-delete itu ranahnya Part G3 (Panel Koreksi Data Superadmin),
- * bukan di sini.
+ * Pengaturan inti hanya dapat diubah selama seluruh laporan masih kosong.
+ * Riwayat penerima dan penilaian tetap dipertahankan.
  */
 class TaskDetailController extends Controller
 {
@@ -87,6 +82,7 @@ class TaskDetailController extends Controller
             'task' => $task,
             'divisions' => Division::orderBy('name')->get(),
             'previousTasks' => Task::where('id', '!=', $task->id)->latest()->limit(20)->get(),
+            'coreLockReason' => app(\App\Services\TaskEditService::class)->lockReason($task),
         ]);
     }
 
@@ -94,16 +90,23 @@ class TaskDetailController extends Controller
     {
         $this->authorizeManage(Auth::user(), $task);
 
-        // SENGAJA cuma field "aman" — lihat catatan di docblock class.
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'unit' => 'nullable|string|max:50',
-            'division_scope' => 'nullable|exists:divisions,id',
+            'tracking_mode' => 'sometimes|required|in:numeric,checklist',
+            'unit_type' => 'sometimes|required|in:number,currency,percent',
+            'repeat_mode' => 'sometimes|required|in:once,daily_split,cumulative',
+            'input_by' => 'sometimes|required|in:self,supervisor',
+            'attachment_policy' => 'sometimes|required|in:none,optional,required',
+            'period_start' => 'sometimes|required|date',
+            'period_end' => 'sometimes|required|date|after_or_equal:'.($request->has('period_start') ? 'period_start' : ($task->period_start?->toDateString() ?? '1900-01-01')),
+            'division_scope' => 'required|exists:divisions,id' . ($task->division_scope ? '|in:' . $task->division_scope : ''),
+            'default_weight' => 'nullable|numeric|decimal:0,2|gt:0|max:100',
             'reference_task_id' => 'nullable|exists:tasks,id',
         ]);
 
-        $task->update($validated);
+        app(\App\Services\TaskEditService::class)->update($task, $validated);
 
         return redirect()->route('tasks.show', $task->id)->with('success', 'Tugas berhasil diperbarui.');
     }
@@ -116,6 +119,7 @@ class TaskDetailController extends Controller
             abort(403, 'Hanya pembuat tugas atau Superadmin yang bisa menghapus tugas ini.');
         }
 
+        if ($task->has_weight) app(\App\Services\KpiCompositionService::class)->assertEditable($task->period_end->copy()->startOfMonth());
         $task->delete(); // soft delete
 
         return redirect()->route('dashboard')->with('success', 'Tugas berhasil dihapus (soft delete).');

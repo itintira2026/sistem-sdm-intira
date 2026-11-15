@@ -11,6 +11,9 @@ class Task extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'input_by',
+        'attachment_policy',
+        'default_weight',
         'title',
         'description',
         'tracking_mode',

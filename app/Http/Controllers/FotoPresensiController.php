@@ -90,6 +90,11 @@ class FotoPresensiController extends Controller
             ];
         })->filter()->values();
 
+        if ($request->header('X-Live-Search') === '1') {
+            return response()->view('foto-presensi.partials.results', compact('fotos', 'tanggal', 'tipeFilter'))
+                ->header('X-Live-Search', '1')->header('Cache-Control', 'no-store, private');
+        }
+
         return view('foto-presensi.index', compact(
             'fotos',
             'branches',

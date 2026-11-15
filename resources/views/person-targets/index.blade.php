@@ -1,32 +1,26 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800">🎯 Target per Orang</h2>
+        <h2 class="text-xl font-semibold text-gray-800">Target &amp; Nilai KPI Hasil per Orang</h2>
         <p class="mt-1 text-sm text-gray-500">
-            Upload data hasil kerja dan target untuk {{ $kinds[$kind] }} yang menjadi tanggung jawab Anda.
+            Siapkan target dan nilai hasil kerja untuk {{ $kinds[$kind] }} yang menjadi tanggung jawab Anda.
         </p>
     </x-slot>
 
+    @php
+        $exportDivisions=$subjects->filter(fn($u)=>!empty($columns[$u->id]))->map(fn($u)=>$u->division?->name);
+        $divisionLabels=$exportDivisions->map(fn($name)=>$name ?: 'Tanpa divisi')->unique()->values();
+        $divisionLabel=$divisionLabels->count()>1 ? 'Lintas divisi' : ($divisionLabels->first() ?? 'Divisi penerima');
+        $contextLabel=$kinds[$kind].' / Per orang';
+        $firstSubject=$subjects->first();
+        $stepLinks=[1=>route('kpi-compositions.index',['role'=>$kind,'user_id'=>$firstSubject?->id,'month'=>$month->format('Y-m')]),2=>route('user-templates.index',['kind'=>$kind,'user_id'=>$firstSubject?->id,'month'=>$month->format('Y-m')]),3=>route('person-targets.index',['kind'=>$kind,'month'=>$month->format('Y-m')])];
+        $downloadName=\App\Support\KpiTemplateFilename::make($kind,$exportDivisions->all(),'user',$month);
+    @endphp
     <div class="py-8">
-        <div class="max-w-5xl mx-auto space-y-4 sm:px-6 lg:px-8">
-
-            @if (session('success'))
-                <div class="p-4 text-green-700 bg-green-100 rounded-lg">{{ session('success') }}</div>
-            @endif
-            @if (session('error'))
-                <div class="p-4 text-red-700 bg-red-100 rounded-lg">{{ session('error') }}</div>
-            @endif
-            @if ($errors->any())
-                <div class="p-4 text-red-700 bg-red-100 rounded-lg">
-                    <ul class="ml-4 list-disc">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
+        <div class="max-w-6xl mx-auto space-y-5 px-4 sm:px-6 lg:px-8">
+            @include('kpi-settings.alerts')
+            @include('kpi-settings.steps',['step'=>3])
             <form method="GET" action="{{ route('person-targets.index') }}"
-                class="flex flex-wrap items-end gap-3 p-4 bg-white rounded-lg shadow-sm">
+                class="flex flex-wrap items-end gap-3 p-4 bg-white border border-gray-200 rounded-xl">
                 @if (count($kinds) > 1)
                     <div>
                         <label class="block mb-1 text-xs font-medium text-gray-500">Jabatan</label>
@@ -47,21 +41,22 @@
                         onchange="this.form.submit()" class="px-3 py-2 text-sm border border-gray-300 rounded-lg">
                 </div>
             </form>
+            @include('kpi-settings.import-guide')
 
-            <div class="overflow-hidden bg-white rounded-lg shadow-sm">
+            <div class="overflow-hidden bg-white border border-gray-200 rounded-xl">
                 <div class="px-5 py-4 border-b border-gray-100">
                     <h3 class="font-semibold text-gray-800">Kelengkapan data</h3>
-                    <p class="text-xs text-gray-400 mt-0.5">
-                        Kolom dibentuk dari item template aktif tiap orang. Satuan sama dengan satuan input, contoh
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        Kolom mengikuti indikator pada template bulan ini untuk masing-masing orang. Satuan sama dengan satuan input, contoh
                         batas 10% ditulis 10.
                     </p>
                 </div>
-                <table class="w-full text-sm">
+                <div class="overflow-x-auto"><table class="w-full text-sm">
                     <thead class="text-xs text-gray-500 uppercase bg-gray-50">
                         <tr>
                             <th class="px-4 py-3 text-left">Nama</th>
-                            <th class="px-4 py-3 text-left">Terisi</th>
-                            <th class="px-4 py-3 text-left">Yang belum</th>
+                            <th class="px-4 py-3 text-left">Data terisi</th>
+                            <th class="px-4 py-3 text-left">Kolom yang perlu dilengkapi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -70,7 +65,7 @@
                             <tr>
                                 <td class="px-4 py-3">
                                     <p class="font-medium text-gray-800">{{ $s->name }}</p>
-                                    <p class="text-xs text-gray-400">{{ $s->username }} ·
+                                    <p class="text-xs text-gray-500">{{ $s->username }} ·
                                         {{ $s->division?->name ?? 'tanpa divisi' }}</p>
                                 </td>
                                 @if ($c)
@@ -82,7 +77,7 @@
                                         @endforeach
                                     </td>
                                 @else
-                                    <td class="px-4 py-3 text-xs text-gray-400" colspan="2">Tidak ada yang perlu
+                                    <td class="px-4 py-3 text-xs text-gray-500" colspan="2">Tidak ada yang perlu
                                         diupload di template bulan ini.</td>
                                 @endif
                             </tr>
@@ -93,36 +88,36 @@
                             </tr>
                         @endforelse
                     </tbody>
-                </table>
+                </table></div>
             </div>
 
             @if (!empty($headers))
-                <div class="p-5 bg-white rounded-lg shadow-sm">
+                <div class="p-5 bg-white border border-gray-200 rounded-xl">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <div>
-                            <h3 class="font-semibold text-gray-800">Upload</h3>
-                            <p class="text-xs text-gray-400">
+                            <h3 class="font-semibold text-gray-800">Unduh dan unggah data</h3>
+                            <p class="text-xs text-gray-500">
                                 File memuat kolom bulan ({{ $month->format('Y-m') }}) dan nilai yang sudah tersimpan.
                                 Sel kosong tidak mengubah apa pun. Mengisi kolom yang tidak berlaku untuk seseorang
                                 menolak baris itu.
                             </p>
                         </div>
                         <a href="{{ route('person-targets.template', ['kind' => $kind, 'month' => $month->format('Y-m')]) }}"
-                            class="px-4 py-2 text-sm text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200">📥 Unduh
-                            template</a>
+                            class="px-4 py-2 text-sm text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"> Unduh Template Target &amp; Nilai (.xlsx)</a>
                     </div>
 
+                    <p class="mb-4 text-xs text-gray-500 break-all">File unduhan: <strong>{{ $downloadName }}</strong></p>
                     @if ($editable)
                         <form method="POST" action="{{ route('person-targets.import') }}"
-                            enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
+                            enctype="multipart/form-data" x-data="{fileName: ''}" class="flex flex-wrap items-center gap-3">
                             @csrf
                             <input type="hidden" name="kind" value="{{ $kind }}">
                             <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
-                            <input type="file" name="file" accept=".xlsx,.xls,.csv" required
+                            <input type="file" name="file" accept=".xlsx,.xls,.csv" required @change="fileName=$event.target.files[0]?.name || ''"
                                 class="text-sm text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700">
                             <button type="submit"
-                                class="px-5 py-2 text-sm text-white bg-teal-600 rounded-lg hover:bg-teal-700">📤
-                                Upload</button>
+                                class="px-5 py-2 text-sm text-white bg-teal-600 rounded-lg hover:bg-teal-700">Unggah file</button>
+                            <p class="w-full text-xs text-gray-500">Excel (.xlsx/.xls) atau CSV, maksimal 5 MB. <span x-text="fileName"></span></p>
                         </form>
                     @else
                         <p class="text-sm font-semibold text-red-600">Bulan sudah lewat. Hanya superadmin yang bisa
@@ -132,10 +127,10 @@
             @endif
 
             @if (session('importResults') && count(session('importResults')) > 0)
-                <div class="p-5 bg-white rounded-lg shadow-sm">
-                    <h3 class="mb-3 font-semibold text-gray-700">⚠️ Baris yang gagal
+                <div class="p-5 bg-white border border-gray-200 rounded-xl">
+                    <h3 class="mb-3 font-semibold text-gray-700"> Baris yang perlu diperbaiki
                         ({{ count(session('importResults')) }})</h3>
-                    <table class="w-full text-sm">
+                    <div class="overflow-x-auto"><table class="w-full text-sm">
                         <tbody class="divide-y divide-gray-100">
                             @foreach (session('importResults') as $result)
                                 <tr>
@@ -145,7 +140,7 @@
                                 </tr>
                             @endforeach
                         </tbody>
-                    </table>
+                    </table></div>
                 </div>
             @endif
         </div>

@@ -62,7 +62,7 @@ class ReportTargetController extends Controller
 
         return Excel::download(
             new ReportTargetTemplateExport($headings, $rows),
-            "target_kpi_{$role}_{$level}_{$month->format('Y-m')}.xlsx"
+            \App\Support\KpiTemplateFilename::make($role, [config('daily_report_fo.score_divisions.'.$divisionKey, $divisionKey)], $level, $month)
         );
     }
 
@@ -70,6 +70,7 @@ class ReportTargetController extends Controller
     {
         $user = Auth::user();
         [$role, $month, $level, $divisionKey] = $this->context($request);
+        app(\App\Services\KpiCompositionService::class)->assertEditable($month);
 
         if (! $this->templates->isMonthEditable($user, $month)) {
             return $this->redirectBack($role, $month, $level, $divisionKey)

@@ -33,9 +33,9 @@
                     $rowClass = $achieved ? 'bg-green-50' : 'bg-red-50';
 
                     $badge = match ($entry->validation_status) {
-                        'approved' => ['✅ Disetujui', 'text-green-700 bg-green-100'],
-                        'rejected' => ['❌ Ditolak', 'text-red-700 bg-red-100'],
-                        'checked' => ['🔍 Dicek', 'text-blue-700 bg-blue-100'],
+                        'approved' => ['✅ Diterima', 'text-green-700 bg-green-100'],
+                        'rejected' => ['❌ Tidak diterima', 'text-red-700 bg-red-100'],
+                        'checked' => ['🔍 Menunggu penilaian', 'text-blue-700 bg-blue-100'],
                         'pending' => ['⏳ Pending', 'text-yellow-700 bg-yellow-100'],
                         default => ['—', 'text-gray-400 bg-gray-100'],
                     };
@@ -59,14 +59,7 @@
 
                     {{-- Baris kedua: lampiran / isi, full width, kecil --}}
                     @php
-                        $canFill =
-                            $showFillLink &&
-                            $assignee->user_id === auth()->id() &&
-                            !$assignee->isFinalized() &&
-                            in_array($entry->validation_status, ['pending', 'rejected', null]) &&
-                            ($entry->validation_status !== 'pending' ||
-                                $entry->entry_date === null ||
-                                $entry->entry_date->isToday());
+                        $canFill = $showFillLink && app(\App\Services\TaskEntryPolicy::class)->canFill(auth()->user(), $entry);
                     @endphp
                     <div class="w-full pt-1 mt-1 border-t border-gray-100 text-center">
                         @if ($canFill)
@@ -75,7 +68,7 @@
                         @elseif ($entry->attachments->isNotEmpty())
                             <span class="flex flex-wrap gap-2">
                                 @foreach ($entry->attachments as $att)
-                                    <a href="{{ Storage::url($att->file_path) }}" target="_blank"
+                                    <a href="{{ route('task-attachments.show', $att) }}" target="_blank"
                                         class="text-teal-600 hover:underline" title="{{ $att->file_name }}">
                                         📎 {{ $att->file_name }}
                                     </a>
@@ -96,17 +89,13 @@
         @forelse ($assignee->entries as $entry)
             @php
                 $badge = match ($entry->validation_status) {
-                    'approved' => ['✅ Disetujui', 'text-green-700 bg-green-100'],
-                    'rejected' => ['❌ Ditolak', 'text-red-700 bg-red-100'],
-                    'checked' => ['🔍 Dicek', 'text-blue-700 bg-blue-100'],
+                    'approved' => ['✅ Diterima', 'text-green-700 bg-green-100'],
+                    'rejected' => ['❌ Tidak diterima', 'text-red-700 bg-red-100'],
+                    'checked' => ['🔍 Menunggu penilaian', 'text-blue-700 bg-blue-100'],
                     'pending' => ['⏳ Pending', 'text-yellow-700 bg-yellow-100'],
                     default => ['—', 'text-gray-400 bg-gray-100'],
                 };
-                $canFill =
-                    $showFillLink &&
-                    $assignee->user_id === auth()->id() &&
-                    !$assignee->isFinalized() &&
-                    in_array($entry->validation_status, ['pending', 'rejected', null]);
+                $canFill = $showFillLink && app(\App\Services\TaskEntryPolicy::class)->canFill(auth()->user(), $entry);
             @endphp
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span class="text-gray-500">
@@ -124,7 +113,7 @@
                     </a>
                 @elseif ($entry->attachments->isNotEmpty())
                     @foreach ($entry->attachments as $att)
-                        <a href="{{ Storage::url($att->file_path) }}" target="_blank"
+                        <a href="{{ route('task-attachments.show', $att) }}" target="_blank"
                             class="text-teal-600 hover:underline" title="{{ $att->file_name }}">
                             📎 {{ $att->file_name }}
                         </a>

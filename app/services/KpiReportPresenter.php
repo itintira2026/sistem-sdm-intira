@@ -38,9 +38,6 @@ class KpiReportPresenter
             'stats'        => ['users' => 0, 'scored' => 0, 'average' => null, 'attention' => 0],
         ];
 
-        if (empty($result['specs'])) {
-            return $report;
-        }
 
         $branchNames = Branch::pluck('name', 'id');
         $report['divisionKeys'] = collect($result['specs'])->pluck('division')->unique()->values()->all();
@@ -88,7 +85,20 @@ class KpiReportPresenter
                 }
             }
 
-            $total = $this->fmt->total($r['total']);
+            $composition = $r['composition'] ?? null;
+            if ($composition !== null) {
+                $divisions = [];
+                foreach ($composition['divisions'] as $key => $score) {
+                    $divisions[$key] = $this->fmt->total($score === null ? \App\Services\Scoring\FieldScore::skipped('no_data') : new \App\Services\Scoring\FieldScore($score));
+                }
+            }
+            $totalScore = $composition === null ? $r['total'] : ($composition['total'] === null ? \App\Services\Scoring\FieldScore::skipped('no_data') : new \App\Services\Scoring\FieldScore($composition['total']));
+            $total = $this->fmt->total($totalScore);
+            if ($composition !== null && !$totalScore->isScored()) $total['label'] = 'Belum lengkap';
+            if ($composition !== null && $totalScore->isScored()) {
+                $total['percent'] = $totalScore->percent(3);
+                $total['label'] = $total['percent'] . '%';
+            }
             $excluded = $this->fmt->excludedCount($r['divisions']);
             $coverage = $this->incompleteCoverage($meta['coverage'] ?? []);
 
@@ -113,14 +123,17 @@ class KpiReportPresenter
                 'excluded'  => $excluded,
                 'coverage'  => $coverage,
                 'moves'     => $context[$user->id]['moves'] ?? [],
-                'notes'     => $context[$user->id]['notes'] ?? [],
+                'notes'     => array_merge($context[$user->id]['notes'] ?? [], !empty($composition['issue']) ? [$composition['issue']] : []),
+                'composition' => $composition,
+                'task_details' => $composition['task_details'] ?? ['mode' => 'legacy', 'divisions' => []],
             ];
 
-            if ($excluded > 0 || $coverage) {
+            if ($excluded > 0 || $coverage || !empty($composition['issue'])) {
                 $report['stats']['attention']++;
             }
         }
 
+        $report['divisionKeys'] = array_values(array_unique(array_merge($report['divisionKeys'], ...array_map(fn($r) => array_keys($r['divisions']), $report['rows']))));
         $report['stats']['users'] = count($report['rows']);
         $report['stats']['scored'] = count($totals);
         $report['stats']['average'] = $totals ? round(array_sum($totals) / count($totals), 1) : null;

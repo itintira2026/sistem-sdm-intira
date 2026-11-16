@@ -1,5 +1,6 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="text-xl font-semibold text-gray-900">Indikator KPI Hasil per Orang</h2><p class="mt-1 text-sm text-gray-500">Susun indikator dan bobot untuk orang yang dinilai dalam divisinya sendiri.</p></x-slot>
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="chart" /></span><div class="min-w-0 flex-1"><h2 class="text-xl font-semibold text-gray-900">Indikator KPI Hasil per Orang</h2><p class="mt-1 text-sm text-gray-500">Susun indikator dan bobot untuk orang yang dinilai dalam divisinya sendiri.</p></div></div></x-slot>
     @php
         $ctxSubject="user:{$subject->id}"; $ctxDivision=app(\App\Services\UserTemplateService::class)->scoreDivision($subject);
         $compositionSetting=app(\App\Services\KpiCompositionService::class)->settings($ctxSubject,$month)->get($ctxDivision);

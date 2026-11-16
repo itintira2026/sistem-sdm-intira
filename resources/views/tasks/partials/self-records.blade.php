@@ -1,7 +1,7 @@
                 {{-- TUGAS TAMBAHAN --}}
                 <div class="p-4 bg-white border border-gray-200 shadow-sm rounded-2xl sm:p-6">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-                        <h3 class="text-base font-semibold leading-6 text-gray-900">📝 Tugas Tambahan</h3>
+                        <x-kpi.section-heading title="Tugas Tambahan" icon="task" tone="neutral" />
 
                         <x-modal-sheet title="Catat Tugas Tambahan">
                             <x-slot:trigger>

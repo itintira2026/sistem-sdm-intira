@@ -1,10 +1,11 @@
 <x-app-layout>
-    <x-slot name="header">
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="book" /></span><div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-3">
             <div><h1 class="text-lg font-semibold text-gray-900">Panduan Sistem</h1><p class="text-sm text-gray-500">Langkah kerja sesuai peran Anda</p></div>
             @if ($roleLabel)<span class="px-3 py-1 text-sm font-medium text-teal-800 rounded-full bg-teal-50">{{ $roleLabel }}</span>@endif
         </div>
-    </x-slot>
+    </div></div></x-slot>
 
     <div class="px-4 py-6 mx-auto max-w-7xl sm:px-6">
         @if ($noAccess)

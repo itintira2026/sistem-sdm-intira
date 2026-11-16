@@ -6,7 +6,9 @@ $boardProgress = new class extends App\Services\TaskProgressService {
 };
 foreach (['fo'=>'fo', 'am'=>'manager', 'korwil'=>'korwil', 'staff'=>'staff'] as $key=>$rawRole) {
     $owner=$person(900, strtoupper($key).' Contoh', $rawRole);
+    if ($key === 'korwil') $owner->setRelation('roles',new Illuminate\Database\Eloquent\Collection([new Spatie\Permission\Models\Role(['name'=>'manager','guard_name'=>'web']),new Spatie\Permission\Models\Role(['name'=>'korwil','guard_name'=>'web'])]));
     Illuminate\Support\Facades\Auth::setUser($owner);
+    request()->setRouteResolver(fn()=>Illuminate\Support\Facades\Route::getRoutes()->getByName('tasks.my-tasks'));
     $makeBoardAssignment=function($id,$title,$mode,$start,$end,$rows=[],$input='self') use($owner,$division) {
         $task=(new App\Models\Task)->forceFill(['id'=>$id,'title'=>$title,'repeat_mode'=>$mode,'period_start'=>$start,'period_end'=>$end,
             'status'=>'active','has_weight'=>true,'input_by'=>$input,'tracking_mode'=>'numeric','unit_type'=>'number','unit'=>'dokumen','attachment_policy'=>'optional']);
@@ -37,10 +39,18 @@ foreach (['fo'=>'fo', 'am'=>'manager', 'korwil'=>'korwil', 'staff'=>'staff'] as 
     $board=(new App\Support\MyTaskBoard)->build($items,collect(['2026-11-12','2026-11-13','2026-11-14','2026-11-15','2026-11-16']), '2026-11-15','2026-11',$boardProgress);
     $pagination=fn($rows,$perPage,$pageName)=>new Illuminate\Pagination\LengthAwarePaginator($rows,$rows->count(),$perPage,1,['path'=>'/tasks/my-tasks','pageName'=>$pageName]);
     $month=Carbon\Carbon::parse('2026-11-01');
-    $write($key.'-task-board',view('tasks.my-tasks',[
+    $boardHtml=view('tasks.my-tasks',[
         'activeAssignees'=>$board['active'],'upcomingAssignees'=>$board['upcoming'], 'history'=>$pagination($board['history'],8,'selesai_page'),
         'selfRecordAssignees'=>$pagination(collect(),5,'self_record_page'), 'startOfMonth'=>$month,
         'prevMonth'=>$month->copy()->subMonth(),'nextMonth'=>$month->copy()->addMonth(), 'month'=>11,'year'=>2026,
+    ])->render();
+    $write($key.'-task-board',$boardHtml);
+    $write($key.'-shell',$boardHtml,true);
+    request()->setRouteResolver(fn()=>Illuminate\Support\Facades\Route::getRoutes()->getByName('tasks.my-kpi'));
+    $write($key.'-task-history', view('tasks.my-kpi', [
+        'tab'=>'history', 'history'=>$pagination($board['history'],8,'history_page'),
+        'startOfMonth'=>$month, 'prevMonth'=>$month->copy()->subMonth(), 'nextMonth'=>$month->copy()->addMonth(),
     ])->render());
 }
+request()->setRouteResolver(fn()=>null);
 Carbon\Carbon::setTestNow();

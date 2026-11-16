@@ -21,7 +21,7 @@
     @csrf @foreach($ctx as $k=>$v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
     @forelse($fields as $field) @include('kpi-settings.indicator')
     @empty<div class="p-8 bg-white border border-dashed border-gray-300 rounded-xl text-center"><p class="font-medium text-gray-800">Belum ada indikator yang tersedia</p><p class="mt-2 text-sm text-gray-500">Indikator mengikuti master dan divisi penilaian. Lengkapi indikator yang sesuai sebelum menyusun template ini.</p></div>@endforelse
-    <div class="sticky bottom-2 z-20 p-4 bg-white border border-gray-200 rounded-xl shadow-sm space-y-3" aria-live="polite">
+    <div class="kpi-mobile-flow kpi-form-actions sticky bottom-2 z-20 p-4 bg-white border border-gray-200 rounded-xl shadow-sm space-y-3" aria-live="polite">
         <div class="flex flex-wrap justify-between gap-4 items-center">
             <div class="grid grid-cols-3 gap-5 text-sm">
                 <div><p class="text-xs text-gray-500">Porsi Hasil</p><p class="font-semibold">{{ $resultBudget }}%</p></div>

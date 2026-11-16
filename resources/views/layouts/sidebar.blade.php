@@ -8,7 +8,7 @@
     desktopOpen: true,
     isMobile: window.innerWidth < 1024
 }" @resize.window="isMobile = window.innerWidth < 1024"
-    class="flex h-screen overflow-hidden bg-gray-100">
+    class="app-shell flex h-screen overflow-hidden bg-gray-100">
 
     <!-- Mobile Overlay -->
     <div x-show="sidebarOpen && isMobile" @click="sidebarOpen = false"
@@ -26,7 +26,7 @@
             'w-64': desktopOpen && !isMobile,
             'w-20': !desktopOpen && !isMobile
         }"
-        class="fixed inset-y-0 left-0 z-50 flex flex-col w-64 transition-all duration-300 bg-white border-r border-gray-200 lg:static lg:translate-x-0">
+        class="app-sidebar fixed inset-y-0 left-0 z-50 flex flex-col w-64 transition-all duration-300 bg-white border-r border-gray-200 lg:static lg:translate-x-0">
 
         <!-- Logo & Toggle -->
         <div class="flex items-center justify-between h-16 px-4 border-b border-gray-200 shrink-0">
@@ -351,9 +351,9 @@
     </aside>
 
     <!-- Main Content -->
-    <div class="flex flex-col flex-1 overflow-hidden">
+    <div class="app-content flex flex-col flex-1 overflow-hidden">
         <!-- Mobile Top Bar -->
-        <div class="flex items-center justify-between h-16 px-4 bg-white border-b border-gray-200 lg:hidden shrink-0">
+        <div class="app-mobile-bar flex items-center justify-between h-16 px-4 bg-white border-b border-gray-200 lg:hidden shrink-0">
             <button @click="sidebarOpen = true" class="p-2 text-gray-500 rounded-lg hover:bg-gray-100">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

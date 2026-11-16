@@ -1,5 +1,6 @@
 <x-app-layout>
-    <x-slot name="header">
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="task" /></span><div class="min-w-0 flex-1">
         <div class="flex items-center justify-between">
             <div>
                 <h2 class="text-xl font-semibold leading-tight text-gray-800">{{ $task->title }}</h2>
@@ -16,7 +17,7 @@
                 <div class="flex gap-2">
                     <a href="{{ route('tasks.edit', $task->id) }}"
                         class="px-4 py-2 text-sm text-white transition bg-yellow-500 rounded-lg hover:bg-yellow-600">
-                        ✏️ Edit
+                         Edit
                     </a>
                     <form action="{{ route('tasks.destroy', $task->id) }}" method="POST"
                         onsubmit="return confirm('Hapus tugas ini? (soft delete, masih bisa dipulihkan lewat Superadmin)')">
@@ -24,13 +25,13 @@
                         @method('DELETE')
                         <button type="submit"
                             class="px-4 py-2 text-sm text-white transition bg-red-500 rounded-lg hover:bg-red-600">
-                            🗑️ Hapus
+                             Hapus
                         </button>
                     </form>
                 </div>
             @endif
         </div>
-    </x-slot>
+    </div></div></x-slot>
 
     <div class="py-12">
         <div class="max-w-4xl mx-auto space-y-6 sm:px-6 lg:px-8">

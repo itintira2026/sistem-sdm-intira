@@ -1,5 +1,6 @@
 <x-app-layout>
-<x-slot name="header"><h2 class="text-xl font-semibold">Bobot Personal &amp; Target - {{ $targetUser->name }}</h2><p class="text-sm text-gray-500">Perubahan hanya berlaku untuk orang ini. Kadiv hanya dapat mengubah tugas divisinya.</p></x-slot>
+<x-slot name="visualTheme">kpi</x-slot>
+<x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="chart" /></span><div class="min-w-0 flex-1"><h2 class="text-xl font-semibold">Bobot Personal &amp; Target - {{ $targetUser->name }}</h2><p class="text-sm text-gray-500">Perubahan hanya berlaku untuk orang ini. Kadiv hanya dapat mengubah tugas divisinya.</p></div></div></x-slot>
 <div class="max-w-4xl mx-auto p-6 space-y-5">
 <form method="GET" class="flex flex-wrap gap-3 items-end">
     <label class="text-sm">Bulan<input type="month" name="month" value="{{ $month->format('Y-m') }}" required class="block border-gray-300 rounded-lg"></label><button class="px-4 py-2 bg-white border rounded-lg">Tampilkan</button>

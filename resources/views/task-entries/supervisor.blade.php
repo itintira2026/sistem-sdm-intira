@@ -1,5 +1,6 @@
 <x-app-layout>
-<x-slot name="header"><h2 class="text-xl font-semibold">Isi Penilaian Bawahan</h2><p class="text-sm text-gray-500">Nilai langsung dari daftar, lalu submit sekaligus. Tugas pribadi Anda tetap dikirim terpisah.</p></x-slot>
+<x-slot name="visualTheme">kpi</x-slot>
+<x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="task" /></span><div class="min-w-0 flex-1"><h2 class="text-xl font-semibold">Isi Penilaian Bawahan</h2><p class="text-sm text-gray-500">Nilai langsung dari daftar, lalu submit sekaligus. Tugas pribadi Anda tetap dikirim terpisah.</p></div></div></x-slot>
 @php
     $rowData = $entries->mapWithKeys(fn($e) => [(string)$e->id => ['name'=>strtolower($e->taskAssignee->user->name.' '.$e->taskAssignee->task->title),'branches'=>$e->taskAssignee->user->branches->pluck('id')->map(fn($id)=>(string)$id)->all(),'result'=>old('entries.'.$e->id.'.result','')]]);
 @endphp
@@ -50,7 +51,7 @@
     </div>
 @endforeach
 </div>
-<div class="sticky bottom-0 p-4 bg-white border rounded-lg flex flex-wrap justify-between items-center gap-3">
+<div class="kpi-mobile-flow kpi-form-actions sticky bottom-0 p-4 bg-white border rounded-lg flex flex-wrap justify-between items-center gap-3">
     <p class="text-sm"><strong x-text="selectedCount"></strong> dipilih (maksimal 100). Setelah submit, keputusan final.</p>
     <button :disabled="selectedCount===0 || selectedCount>100" class="px-4 py-2 bg-teal-600 text-white rounded-lg disabled:opacity-40">Submit <span x-text="selectedCount"></span> Penilaian</button>
 </div>

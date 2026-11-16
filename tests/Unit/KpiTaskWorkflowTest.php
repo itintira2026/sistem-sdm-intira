@@ -302,14 +302,16 @@ class KpiTaskWorkflowTest extends TestCase
         $private=$this->entry($other);$private->taskAssignee->task->update(['title'=>'Other private work']);
         $supervisor=$this->entry($fo,'supervisor');$supervisor->taskAssignee->task->update(['title'=>'Supervisor work']);
         $response=$this->actingAs($fo)->get(route('tasks.my-tasks'));
-        $response->assertOk()->assertSee('Akan Datang')->assertSee('Menunggu keputusan')->assertSee('Menunggu pengisian atasan')->assertDontSee('Other private work');
-        $response->assertViewHas('history',fn($rows)=>$rows->total()===1);
+        $response->assertOk()->assertSee('Akan Datang')->assertSee('Lihat Riwayat Tugas')->assertSee('Menunggu pengisian atasan')->assertDontSee('Other private work');
+        $response->assertDontSee('data-board-section="history"',false)->assertDontSee('Waiting report');
+        $this->get(route('tasks.my-kpi',['tab'=>'history']))->assertOk()->assertSee('Menunggu keputusan')
+            ->assertDontSee('Other private work')->assertViewHas('history',fn($rows)=>$rows->total()===1);
         $response->assertViewHas('activeAssignees',fn($rows)=>$rows->count()===1);
         $response->assertViewHas('upcomingAssignees',fn($rows)=>$rows->count()===1);
         $this->get(route('tasks.my-tasks',['month'=>10,'year'=>2026]))->assertOk()
-            ->assertViewHas('history',fn($rows)=>$rows->total()===0)
             ->assertViewHas('upcomingAssignees',fn($rows)=>$rows->count()===1)
             ->assertViewHas('activeAssignees',fn($rows)=>$rows->count()===1);
+        $this->get(route('tasks.my-kpi',['tab'=>'history','month'=>10,'year'=>2026]))->assertOk()->assertViewHas('history',fn($rows)=>$rows->total()===0);
     }
 
     public function test_creation_daily_range_uses_calendar_and_final_month_stays_locked(): void
@@ -332,14 +334,14 @@ class KpiTaskWorkflowTest extends TestCase
         $entry=TaskEntry::first();$entry->update(['value_checklist'=>false,'submitted_at'=>now()]);
         // SQLite's DATE cast writes a timestamp; normalize to native DATE values for the existing score query.
         foreach(TaskEntry::all() as $e)DB::table('task_entries')->where('id',$e->id)->update(['entry_date'=>$e->entry_date->toDateString()]);
-        $this->get(route('tasks.my-tasks'))->assertOk()->assertViewHas('activeAssignees',fn($rows)=>$rows->isEmpty())
-            ->assertViewHas('history',fn($rows)=>$rows->first()['counts']['Menunggu keputusan']===1);
+        $this->get(route('tasks.my-tasks'))->assertOk()->assertViewHas('activeAssignees',fn($rows)=>$rows->isEmpty());
+        $this->get(route('tasks.my-kpi',['tab'=>'history']))->assertOk()->assertViewHas('history',fn($rows)=>$rows->first()['counts']['Menunggu keputusan']===1);
         Carbon::setTestNow('2026-11-17 10:00');
         $am=$this->user('daily-board-am',['manager']);
         app(TaskValidationService::class)->approve($am,$entry->fresh(),'approved');
-        $this->get(route('tasks.my-tasks'))->assertOk()->assertViewHas('history',fn($rows)=>$rows->first()['percentage']===100.0);
+        $this->get(route('tasks.my-kpi',['tab'=>'history']))->assertOk()->assertViewHas('history',fn($rows)=>$rows->first()['percentage']===100.0);
         Carbon::setTestNow('2026-11-19 10:00');
-        $this->get(route('tasks.my-tasks'))->assertOk()->assertViewHas('history',fn($rows)=>$rows->first()['percentage']===50.0 && $rows->first()['counts']['Terlewat']===1);
+        $this->get(route('tasks.my-kpi',['tab'=>'history']))->assertOk()->assertViewHas('history',fn($rows)=>$rows->first()['percentage']===50.0 && $rows->first()['counts']['Terlewat']===1);
         $this->actingAs($admin);
         DB::table('kpi_result_snapshots')->insert(['period_month'=>'2026-11-01','role'=>'fo','user_id'=>$fo->id,'user_name'=>$fo->name,'username'=>$fo->username,'payload'=>'{}','finalized_at'=>now()]);
         $this->post(route('tasks.store'),$payload)->assertSessionHasErrors('month');
@@ -367,10 +369,71 @@ class KpiTaskWorkflowTest extends TestCase
             $entry->taskAssignee->task->update(['title'=>'Report '.$i]);
             $entry->update(['value_checklist'=>true,'submitted_at'=>now()]);
         }
-        $this->actingAs($fo)->get(route('tasks.my-tasks',['month'=>11,'year'=>2026]))->assertOk()
-            ->assertViewHas('history',fn($rows)=>$rows->total()===9 && $rows->count()===8 && $rows->getPageName()==='selesai_page');
-        $this->get(route('tasks.my-tasks',['month'=>11,'year'=>2026,'selesai_page'=>2]))->assertOk()
+        $this->actingAs($fo)->get(route('tasks.my-kpi',['tab'=>'history','month'=>11,'year'=>2026]))->assertOk()
+            ->assertViewHas('history',fn($rows)=>$rows->total()===9 && $rows->count()===8 && $rows->getPageName()==='history_page');
+        $this->get(route('tasks.my-kpi',['tab'=>'history','month'=>11,'year'=>2026,'history_page'=>2]))->assertOk()
             ->assertViewHas('history',fn($rows)=>$rows->count()===1 && $rows->currentPage()===2 && str_contains($rows->previousPageUrl(),'month=11'));
+    }
+
+    public function test_personal_history_filters_scope_and_safe_return_context(): void
+    {
+        $this->withoutVite();
+        $fo=$this->user('personal-history',['fo']); $other=$this->user('personal-private',['fo']);
+        $entry=$this->entry($fo,'self','numeric');
+        $foreign=$this->entry($other);
+        $this->actingAs($fo)->put(route('task-entries.update',$entry),['value_number'=>80,'return_context'=>'tasks'])
+            ->assertRedirect(route('tasks.my-tasks'))->assertSessionHas('entry_history_url');
+        $url=route('tasks.my-kpi',['tab'=>'history','month'=>11,'year'=>2026,'assignee'=>$entry->task_assignee_id]);
+        $this->get($url)->assertOk()->assertSee('Ubah Isian')->assertSee('value="history"',false)
+            ->assertViewHas('history',fn($rows)=>$rows->count()===1);
+        $this->get(route('tasks.my-kpi',['tab'=>'history','status'=>'approved']))->assertOk()->assertViewHas('history',fn($rows)=>$rows->isEmpty());
+        $this->get(route('tasks.my-kpi',['tab'=>'history','status'=>'pending','search'=>'Test task']))->assertOk()->assertViewHas('history',fn($rows)=>$rows->total()===1);
+        $this->get(route('tasks.my-kpi',['tab'=>'history','search'=>'no match']))->assertOk()->assertViewHas('history',fn($rows)=>$rows->isEmpty());
+        $this->get(route('tasks.my-kpi',['tab'=>'history','assignee'=>$foreign->task_assignee_id]))->assertNotFound();
+        $this->put(route('task-entries.update',$entry),['value_number'=>90,'return_context'=>'history'])
+            ->assertRedirect($url.'#assignment-'.$entry->task_assignee_id);
+        $this->put(route('task-entries.update',$entry),['value_number'=>95,'return_context'=>'https://example.test'])
+            ->assertSessionHasErrors('return_context');
+        $this->assertSame(90.0,(float)$entry->fresh()->value_number);
+        Carbon::setTestNow('2026-11-14 10:00');
+        $this->get($url)->assertOk()->assertDontSee('Ubah Isian');
+    }
+
+    public function test_personal_summary_uses_composition_without_legacy_recalculation(): void
+    {
+        $this->withoutVite();
+        $fo=$this->user('summary-live',['fo']);
+        KpiComposition::create(['subject_key'=>'role:fo','period_month'=>'2026-11-01','division'=>'finance','task_percent'=>40]);
+        $data=require base_path('docs/modul-pengguna/personal-summary-fixture.php');
+        $data['composition']['task_details']=$data['taskDetails'];
+        $this->mock(\App\Services\KpiResultService::class)->shouldReceive('forRole')->once()->andReturn(['rows'=>[$fo->id=>['composition'=>$data['composition']]]]);
+        $this->mock(\App\Services\KpiSnapshotService::class)->shouldNotReceive('getOrCalculateMonthly');
+        $this->actingAs($fo)->get(route('tasks.my-kpi'))->assertOk()->assertSee('86.000%')->assertSee('80.000%')->assertSee('90.000%')
+            ->assertSee('32.000 poin')->assertSee('54.000 poin')->assertDontSee('Isi sekarang')->assertViewHas('taskDetails',$data['taskDetails']);
+    }
+
+    public function test_personal_final_snapshot_never_replaced_by_live_details(): void
+    {
+        $this->withoutVite();
+        $fo=$this->user('summary-final',['fo']);
+        $composition=['total'=>.725,'task'=>.5,'result'=>.875,'task_weight'=>.4,'result_weight'=>.6];
+        $this->mock(\App\Services\KpiSnapshotService2::class)->shouldReceive('load')->andReturn(['rows'=>[['user'=>(object)['id'=>$fo->id],'composition'=>$composition]]]);
+        $this->mock(\App\Services\KpiResultService::class)->shouldNotReceive('forRole');
+        $this->mock(\App\Services\KpiSnapshotService::class)->shouldNotReceive('getOrCalculateMonthly');
+        $this->actingAs($fo)->get(route('tasks.my-kpi'))->assertOk()->assertSee('72.500%')
+            ->assertSee('Rincian tugas belum tersimpan pada finalisasi ini')->assertViewHas('isFinal',true);
+    }
+
+    public function test_personal_legacy_period_preserves_existing_task_snapshot(): void
+    {
+        $this->withoutVite();
+        $fo=$this->user('legacy-summary',['fo']);$entry=$this->entry($fo);
+        $this->mock(\App\Services\KpiSnapshotService::class, function ($mock) {
+            $mock->shouldReceive('getOrCalculateMonthly')->once()->andReturn(new \App\Models\UserMonthlyKpi(['total_percentage'=>20]));
+            $mock->shouldReceive('getOrCalculateAssignee')->once()->andReturn(80.0);
+        });
+        $this->mock(\App\Services\KpiResultService::class)->shouldNotReceive('forRole');
+        $this->actingAs($fo)->get(route('tasks.my-kpi'))->assertOk()->assertSee('20.000%')->assertSee('80.00%')->assertSee('8.00 poin')->assertSee('periode lama');
     }
 
     private function compositionOptions(string $html, string $name): array

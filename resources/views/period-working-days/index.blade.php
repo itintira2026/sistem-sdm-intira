@@ -1,15 +1,16 @@
 <x-app-layout>
-    <x-slot name="header">
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="calendar" /></span><div class="min-w-0 flex-1">
         <div>
             <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                🗓️ Set Hari Kerja
+                 Set Hari Kerja
             </h2>
             <p class="mt-1 text-sm text-gray-500">
                 Klik tanggal untuk tandai sebagai hari kerja. Klik lagi untuk batalkan — misalnya kalau ternyata
                 hari itu jadi libur mendadak.
             </p>
         </div>
-    </x-slot>
+    </div></div></x-slot>
 
     <div class="py-12" x-data="{
         selected: @js($workingDays),

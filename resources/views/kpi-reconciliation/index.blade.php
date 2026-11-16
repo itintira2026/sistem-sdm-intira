@@ -1,10 +1,11 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800">📊 Rekonsiliasi KPI</h2>
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="chart" /></span><div class="min-w-0 flex-1">
+        <h2 class="text-xl font-semibold text-gray-800"> Rekonsiliasi KPI</h2>
         <p class="mt-1 text-sm text-gray-500">
             Hasil KPI per bulan dari template yang sudah aktif. Halaman ini hanya informasi, tidak mengubah data.
         </p>
-    </x-slot>
+    </div></div></x-slot>
 
     @php
         $tones = [
@@ -168,7 +169,7 @@
 
                 {{-- Tabel --}}
                 <div class="overflow-hidden bg-white rounded-lg shadow-sm">
-                    <div class="overflow-x-auto">
+                    <div class="kpi-table-scroll overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead class="text-xs text-gray-500 uppercase border-b bg-gray-50">
                                 <tr>

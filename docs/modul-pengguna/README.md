@@ -1,6 +1,6 @@
 # Modul PDF pengguna
 
-Modul tersedia untuk **FO, Kadiv, AM, Korwil, Direktur, Staff, dan Superadmin**, versi 1.1. PDF A4 memakai logo aplikasi, alur per role, gambar tampilan dengan data contoh, daftar isi bertaut, dan nomor halaman. Langkah utama ada di depan; contoh pengaturan dan arti pilihan lanjutan dikelompokkan setelahnya. Modul Superadmin berfokus pada operasional KPI.
+Modul tersedia untuk **FO, Kadiv, AM, Korwil, Direktur, Staff, dan Superadmin**, versi 1.3. PDF A4 memakai logo aplikasi, alur per role, gambar tampilan dengan data contoh, daftar isi bertaut, dan nomor halaman. Langkah utama ada di depan; contoh pengaturan dan arti pilihan lanjutan dikelompokkan setelahnya. Modul Superadmin berfokus pada operasional KPI.
 
 ## Penggunaan di aplikasi
 
@@ -34,7 +34,7 @@ Gunakan PHP yang sesuai `composer.lock` (lingkungan pengembangan ini memakai PHP
 ```powershell
 # Gambar yang sudah disimpan digunakan kembali.
 php artisan guide-modules:build
-php artisan guide-modules:build --role=fo --module-version=1.1
+php artisan guide-modules:build --role=fo --module-version=1.3
 php artisan guide-modules:build --role=am --role=korwil --role=direktur
 php artisan guide-modules:build --role=staff --role=superadmin
 ```
@@ -59,7 +59,7 @@ Pemeriksaan PDF opsional di mesin pengembangan:
 
 ```powershell
 python -m pip install --target storage/framework/testing/pdf-tools pypdfium2 pypdf
-python docs/modul-pengguna/verify-pdfs.py --version=1.1
+python docs/modul-pengguna/verify-pdfs.py --version=1.3
 python docs/modul-pengguna/verify-pdfs.py --role=am --role=korwil --role=direktur
 python docs/modul-pengguna/verify-pdfs.py --role=staff --role=superadmin
 ```
@@ -72,13 +72,13 @@ Sebelum menjalankan migrasi, gunakan prosedur backup database seperti biasa. Unt
 
 ```powershell
 php artisan migrate --path=database/migrations/2026_11_15_000001_create_guide_modules_table.php --force
-php artisan guide-modules:build --module-version=1.1 --publish
+php artisan guide-modules:build --module-version=1.3 --publish
 ```
 
 Tanpa `--role`, perintah membangun/menerbitkan semua modul yang sumbernya tersedia. Untuk melengkapi AM/Korwil/Direktur tanpa mengganti PDF FO/Kadiv yang sudah direview:
 
 ```powershell
-php artisan guide-modules:build --role=am --role=korwil --role=direktur --module-version=1.1 --publish
+php artisan guide-modules:build --role=am --role=korwil --role=direktur --module-version=1.3 --publish
 ```
 
 Perintah publikasi memakai layanan penggantian yang sama dengan UI. Pengunggah awal tercatat **Sistem**; unggahan UI mencatat akun Superadmin. Di server, PDF hasil pemeriksaan juga bisa diterbitkan lewat UI tanpa menjalankan generator. Pastikan batas PHP `upload_max_filesize`, `post_max_size`, dan batas request web server cukup untuk PDF 20 MB beserta overhead formulir.
@@ -86,7 +86,7 @@ Perintah publikasi memakai layanan penggantian yang sama dengan UI. Pengunggah a
 Untuk menerbitkan hanya modul Staff/Superadmin tanpa membangun atau mengganti lima modul yang sudah diperiksa:
 
 ```powershell
-php artisan guide-modules:build --role=staff --role=superadmin --module-version=1.1 --publish
+php artisan guide-modules:build --role=staff --role=superadmin --module-version=1.3 --publish
 ```
 
 Kedua slot sudah tersedia pada migrasi perpustakaan modul; tidak memerlukan migrasi tambahan. Alur penyiapan akun dan pengelolaan PDF juga tersedia pada sumber panduan daring; regenerasi Markdown harus tetap sesuai `SystemGuide::markdown()`.
@@ -121,3 +121,23 @@ Tugas Saya menampilkan Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas. Laporan
 Semua tujuh PDF diperbarui menjadi versi 1.1. Tidak ada migrasi atau seeder baru untuk perubahan tanggal/papan tugas ini. Data tugas lama, form edit beserta pengunciannya, rumus KPI, dan kebijakan keputusan tetap dipertahankan.
 
 Pemeriksaan browser untuk perubahan ini: `node docs/modul-pengguna/capture-browser.mjs --roles --verify-tasks` (setelah build dan fixture). Data contoh tambahan berada di `capture-task-board-fixtures.php`; pemeriksaan form/papan berada di `task-browser-checks.mjs`.
+
+
+## Perubahan versi 1.2: penyelarasan visual
+
+Modul Tugas & KPI memakai tema terang, teal, dan warna status yang konsisten. Tampilan diperbarui pada Tugas Saya, form dan penilaian tugas, bobot/komposisi, KPI Hasil, target/nilai, pemantauan/rekonsiliasi, kalender, serta panduan. Sidebar dan modal bersama mendapat perapian visual. Perhitungan, hak akses, nama input, payload, jadwal, dan keputusan tetap mengikuti versi 1.1.
+
+Gambar contoh dan tujuh PDF diperbarui menjadi v1.2. Versi terdahulu dalam output tetap menjadi salinan penyuntingan; aplikasi mengunduh satu versi aktif per role melalui penyimpanan privat.
+
+Pemeriksaan responsif: `node docs/modul-pengguna/capture-browser.mjs --visual-review`. Pemeriksaan mencakup 14 contoh halaman dan empat shell role, masing-masing pada 360/390/768/1280/1440 px. Memeriksa overflow, ukuran kontrol, drawer, dan kestabilan nama input selama interaksi. Hasil gambar tersimpan di folder testing yang diabaikan Git. `--verify-tasks` juga menguji modal pada tinggi viewport 480 px untuk simulasi ruang layar yang berkurang saat mengetik.
+
+Tema berada di `resources/css/kpi-ui.css` dan diaktifkan lewat slot `visualTheme` pada halaman terkait. Komponen presentasional berada di `resources/views/components/kpi/`. Tidak ada migrasi atau seeder tambahan.
+
+
+## Perubahan versi 1.3: pekerjaan, riwayat, dan penilaian
+
+Tugas Saya berfokus pada pekerjaan aktif/mendatang. Tugas Tambahan beserta riwayat dan pengelolaannya tetap di halaman ini; navigasi bulan hanya berlaku untuk Tugas Tambahan. Tautan Lihat Riwayat Tugas membuka KPI Saya.
+
+KPI Saya memiliki Ringkasan KPI dan Riwayat Tugas. Pemilihan bulan berlaku untuk kedua tab. Riwayat mendukung pencarian judul, filter keputusan, detail harian, alasan, lampiran, dan koreksi sesuai izin. Nilai komposisi berasal dari layanan yang sama; periode final mengikuti snapshot, termasuk bila rincian snapshot lama belum tersedia. Tidak ada migrasi, seeder, atau perubahan rumus penilaian.
+
+Screenshot tugas dan riwayat FO/AM/Korwil/Staff serta ringkasan KPI diperbarui. Ketujuh modul diterbitkan sebagai v1.3 setelah pemeriksaan; publikasi lokal tidak berarti deployment ke server.

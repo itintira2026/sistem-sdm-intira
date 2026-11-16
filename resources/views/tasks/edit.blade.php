@@ -1,15 +1,16 @@
 <x-app-layout>
-    <x-slot name="header">
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="task" /></span><div class="min-w-0 flex-1">
         <div class="flex items-center justify-between">
             <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                ✏️ Edit Tugas — {{ $task->title }}
+                 Edit Tugas — {{ $task->title }}
             </h2>
             <a href="{{ route('tasks.show', $task->id) }}"
                 class="px-4 py-2 text-white transition bg-gray-500 rounded-lg hover:bg-gray-600">
                 Batal
             </a>
         </div>
-    </x-slot>
+    </div></div></x-slot>
 
     <div class="py-12">
         <div class="max-w-4xl px-4 mx-auto sm:px-6 lg:px-8">

@@ -7,7 +7,7 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Artisan::command('guide-modules:build {--role=* : fo, kadiv, am, korwil, direktur, staff, superadmin; kosong untuk semua} {--module-version=1.1} {--publish : Terbitkan hasil ke perpustakaan modul lokal}', function () {
+Artisan::command('guide-modules:build {--role=* : fo, kadiv, am, korwil, direktur, staff, superadmin; kosong untuk semua} {--module-version=1.3} {--publish : Terbitkan hasil ke perpustakaan modul lokal}', function () {
     $version = $this->option('module-version');
     if (! preg_match('/\A[A-Za-z0-9][A-Za-z0-9._-]{0,23}\z/', $version)) {
         $this->error('Versi tidak valid.');

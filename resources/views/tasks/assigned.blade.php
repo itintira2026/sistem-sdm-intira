@@ -1,11 +1,12 @@
 <x-app-layout>
-    <x-slot name="header">
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="task" /></span><div class="min-w-0 flex-1">
         <div class="flex items-center justify-between">
-            <h2 class="text-xl font-semibold text-gray-800">👥 Tugas & Bobot Personal</h2>
+            <h2 class="text-xl font-semibold text-gray-800"> Tugas & Bobot Personal</h2>
             <a href="{{ route('tasks.create') }}"
                 class="px-4 py-2 text-sm text-white bg-teal-500 rounded-lg hover:bg-teal-600">+ Bikin Tugas KPI</a>
         </div>
-    </x-slot>
+    </div></div></x-slot>
 
     <div class="py-12">
         <div class="max-w-4xl mx-auto space-y-8 sm:px-6 lg:px-8">

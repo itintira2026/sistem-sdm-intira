@@ -37,7 +37,7 @@ final class GuidePdfDocument
         $images = $role === 'fo' ? [
             'isi-entry' => ['file' => 'fill-task', 'title' => 'Mengisi capaian sendiri', 'cues' => ['Isi capaian sesuai pekerjaan. Contoh Kumulatif: total 8 dari target 10.', 'Tambahkan bukti sesuai ketentuan. Lampiran tugas menerima semua jenis file, maksimal 100 MB.', 'Periksa lalu Kirim Isian. Sesudah dikirim, tunggu keputusan AM.']],
             'laporan-fo' => ['file' => 'fo-report', 'title' => 'Memulai Laporan FO', 'cues' => ['Pilih shift pagi jika sesuai jadwal Anda.', 'Atau pilih shift siang. Jam dan slot mengikuti pilihan yang tersedia.', 'Konfirmasi shift, lalu buka slot yang sedang tersedia. Setelah laporan pertama dibuat, shift tidak dapat diubah.']],
-            'kpi-saya' => ['file' => 'my-kpi', 'title' => 'Membaca nilai dan rincian', 'cues' => ['Nilai total contoh 86%. Angka ini memakai data lengkap; bukan jaminan nilai setiap pengguna.', 'Lihat rincian bobot untuk menelusuri capaian Tugas.', 'Buka judul tugas untuk memeriksa target dan status. Contoh baris Kumulatif: capaian 80%, bobot 24, kontribusi dalam divisi 19,2.']],
+            'kpi-saya' => ['file' => 'my-kpi', 'title' => 'Membaca nilai dan rincian', 'cues' => ['Nilai total contoh 86%. Angka ini memakai data lengkap; bukan jaminan nilai setiap pengguna.', 'Tab Ringkasan KPI menjelaskan nilai, komponen, dan rincian bobot. Tab Riwayat Tugas menampilkan laporan serta keputusan.', 'Buka rincian divisi untuk memeriksa bobot dan capaian. Poin dalam divisi berbeda dengan kontribusi pada KPI akhir. Tugas Tambahan tetap di Tugas Saya.']],
         ] : [
             'komposisi' => ['file' => 'composition', 'title' => 'Komposisi dalam satu divisi', 'cues' => ['Pilih jabatan dan bulan yang akan dinilai.', 'Masukkan porsi Tugas 40. Hasil otomatis 60; total dalam divisi 100%.', 'Simpan komposisi. Setelah itu, bagi bobot Tugas 24+16 dan Hasil 36+24.']],
             'indikator-hasil' => ['file' => 'result-settings', 'title' => 'Pengaturan indikator dan batas pembanding', 'cues' => ['Bobot asli indikator contoh 24, bagian dari porsi Hasil 60.', 'Pilih metode sesuai kebutuhan; contoh Ambang bertahap.', 'Batas 10 dengan bentuk Persen dari field lain dan pembanding Pendapatan berarti 10% dari nilai mentah Pendapatan.']],
@@ -118,15 +118,15 @@ final class GuidePdfDocument
             unset($step);
             $extraImages = [];
             if ($slug === 'isi-entry' && in_array($role, ['fo', 'am', 'korwil', 'staff'], true)) {
-                $extraImages[] = ['file' => $role.'-task-board', 'title' => 'Tugas sekarang, mendatang, dan riwayat', 'cues' => [
+                $extraImages[] = ['file' => $role.'-task-board', 'title' => 'Tugas sekarang dan mendatang', 'cues' => [
                     'Perlu Dikerjakan: isian yang belum dilaporkan saat ini. Diisi atasan berarti Anda menunggu pengisian atasan.',
                     'Akan Datang: jadwal terdekat, belum dapat diisi. Sekali baru hanya diisi pada Tanggal Tugas.',
-                    'Navigasi bulan hanya mengubah Riwayat Tugas dan Tugas Tambahan. Tugas sekarang serta mendatang selalu mengikuti tanggal hari ini.',
+                    'Tugas Saya untuk pengerjaan. Navigasi bulan hanya mengubah Tugas Tambahan; Lihat Riwayat Tugas membuka tab Riwayat di KPI Saya.',
                 ]];
             }
             if ($slug === 'isi-entry' && in_array($role, ['fo', 'am', 'korwil', 'staff'], true)) {
                 $extraImages[] = ['file' => $role.'-task-history', 'title' => 'Membaca status dan rincian laporan', 'cues' => [
-                    'Laporan langsung masuk Riwayat Tugas, meski periode belum selesai. Statusnya Menunggu keputusan, Diterima, atau Tidak diterima; baca alasan serta lampirannya.',
+                    'Laporan langsung masuk KPI Saya → tab Riwayat Tugas pada bulan terkait, meski periode belum selesai. Statusnya Menunggu keputusan, Diterima, atau Tidak diterima; baca alasan serta lampirannya.',
                     'Buka Detail Harian untuk status per tanggal. Terlewat berarti jadwal lampau tanpa laporan. Hari ini dan jadwal mendatang tidak ditandai Terlewat.',
                     'Ubah Isian hanya tersedia pada hari pengisian yang sama selama belum diputuskan dan jadwal masih memungkinkan. Isian final atau dibekukan hanya dapat dilihat.',
                 ]];
@@ -193,7 +193,7 @@ final class GuidePdfDocument
             }
             if ($slug === 'isi-entry' && in_array($role, ['fo', 'am', 'korwil', 'staff'], true)) {
                 $extraImages[] = ['file' => $role.'-task-history', 'title' => 'Membaca status dan rincian laporan', 'cues' => [
-                    'Laporan langsung masuk Riwayat Tugas, meski periode belum selesai. Statusnya Menunggu keputusan, Diterima, atau Tidak diterima; baca alasan serta lampirannya.',
+                    'Laporan langsung masuk KPI Saya → tab Riwayat Tugas pada bulan terkait, meski periode belum selesai. Statusnya Menunggu keputusan, Diterima, atau Tidak diterima; baca alasan serta lampirannya.',
                     'Buka Detail Harian untuk status per tanggal. Terlewat berarti jadwal lampau tanpa laporan. Hari ini dan jadwal mendatang tidak ditandai Terlewat.',
                     'Ubah Isian hanya tersedia pada hari pengisian yang sama selama belum diputuskan dan jadwal masih memungkinkan. Isian final atau dibekukan hanya dapat dilihat.',
                 ]];
@@ -235,7 +235,7 @@ final class GuidePdfDocument
             }
             if ($slug === 'isi-entry' && in_array($role, ['fo', 'am', 'korwil', 'staff'], true)) {
                 $extraImages[] = ['file' => $role.'-task-history', 'title' => 'Membaca status dan rincian laporan', 'cues' => [
-                    'Laporan langsung masuk Riwayat Tugas, meski periode belum selesai. Statusnya Menunggu keputusan, Diterima, atau Tidak diterima; baca alasan serta lampirannya.',
+                    'Laporan langsung masuk KPI Saya → tab Riwayat Tugas pada bulan terkait, meski periode belum selesai. Statusnya Menunggu keputusan, Diterima, atau Tidak diterima; baca alasan serta lampirannya.',
                     'Buka Detail Harian untuk status per tanggal. Terlewat berarti jadwal lampau tanpa laporan. Hari ini dan jadwal mendatang tidak ditandai Terlewat.',
                     'Ubah Isian hanya tersedia pada hari pengisian yang sama selama belum diputuskan dan jadwal masih memungkinkan. Isian final atau dibekukan hanya dapat dilihat.',
                 ]];

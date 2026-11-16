@@ -1,5 +1,6 @@
 <x-app-layout>
-<x-slot name="header"><h2 class="text-xl font-semibold text-gray-900">Komposisi KPI Tugas &amp; Hasil</h2><p class="mt-1 text-sm text-gray-500">Tentukan pembagian penilaian dalam divisi sebelum mengatur indikator dan target.</p></x-slot>
+<x-slot name="visualTheme">kpi</x-slot>
+<x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="chart" /></span><div class="min-w-0 flex-1"><h2 class="text-xl font-semibold text-gray-900">Komposisi KPI Tugas &amp; Hasil</h2><p class="mt-1 text-sm text-gray-500">Tentukan pembagian penilaian dalam divisi sebelum mengatur indikator dan target.</p></div></div></x-slot>
 @php
     $personMode=in_array($role,['staff','kadiv'],true);
     $emptyState=$personMode && !$person;

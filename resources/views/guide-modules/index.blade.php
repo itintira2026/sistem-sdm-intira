@@ -1,5 +1,6 @@
 <x-app-layout>
-    <x-slot name="header"><h1 class="text-lg font-semibold text-gray-900">Kelola Modul Panduan</h1><p class="mt-1 text-sm text-gray-500">Terbitkan atau ganti PDF untuk masing-masing peran.</p></x-slot>
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="book" /></span><div class="min-w-0 flex-1"><h1 class="text-lg font-semibold text-gray-900">Kelola Modul Panduan</h1><p class="mt-1 text-sm text-gray-500">Terbitkan atau ganti PDF untuk masing-masing peran.</p></div></div></x-slot>
     <div class="max-w-6xl px-4 py-6 mx-auto space-y-5 sm:px-6">
         @if(session('success'))<p class="p-4 text-sm text-green-800 border border-green-100 rounded-xl bg-green-50" role="status">{{ session('success') }}</p>@endif
         @if($errors->any())<div class="p-4 text-sm text-red-800 border border-red-100 rounded-xl bg-red-50" role="alert"><ul class="pl-5 space-y-1 list-disc">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif

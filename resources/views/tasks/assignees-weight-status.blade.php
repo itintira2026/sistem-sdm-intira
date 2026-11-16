@@ -1,9 +1,10 @@
 <x-app-layout>
-    <x-slot name="header">
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="task" /></span><div class="min-w-0 flex-1">
         <h2 class="text-xl font-semibold leading-tight text-gray-800">
-            ⚖️ Atur Bobot KPI — {{ $task->title }}
+             Atur Bobot KPI — {{ $task->title }}
         </h2>
-    </x-slot>
+    </div></div></x-slot>
 
     <div class="py-12">
         <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">

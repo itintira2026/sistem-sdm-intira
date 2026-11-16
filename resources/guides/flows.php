@@ -7,7 +7,7 @@ $ref = fn ($topic, $blocks = null) => compact('topic', 'blocks');
 $flow = fn ($title, $summary, $group, $before, $steps, $outcomes, $problems = [], $references = [], $next = []) => compact('title', 'summary', 'group', 'before', 'steps', 'outcomes', 'problems', 'references', 'next');
 
 $taskProblems = [
-    $problem('Tugas tidak muncul', 'Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan.'),
+    $problem('Tugas tidak muncul', 'Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan.'),
     $problem('Tombol isi/edit tidak tersedia', 'Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima.'),
     $problem('Nilai masih 0', 'Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab.'),
 ];
@@ -20,14 +20,14 @@ $resultProblems = [
 $flows = [
     'isi-entry' => $flow('Mengisi Tugas Saya', 'Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.', 'pribadi',
         ['Periksa tanggal/periode tugas dan siapa pengisinya.', 'Siapkan bukti jika lampiran diwajibkan.'], [
-            $step('Buka tugas', 'Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan hanya mengubah Riwayat Tugas dan Tugas Tambahan.', 'isi-entry'),
+            $step('Buka tugas', 'Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.', 'isi-entry'),
             $step('Periksa pengisi dan jadwal', 'Baca pengisi, target, tanggal, dan kebutuhan lampiran.', null, [
                 'Diisi penerima sendiri: lanjutkan mengisi hasil.',
                 'Diisi atasan: Anda memantau hasil; atasan yang mengisi. Riwayat tetap milik Anda.',
                 'Harian: isi pada hari kerja yang dijadwalkan. Sekali baru: isi hanya pada Tanggal Tugas. Kumulatif: isi selama rentang tugas. Tugas lama tetap mengikuti periode yang tersimpan.',
             ]),
             $step('Isi hasil dan kirim', 'Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahkan bukti yang diminta, lalu simpan.'),
-            $step('Pantau keputusan :penilai', 'Sesudah dikirim, laporan langsung muncul di Riwayat Tugas dengan status Menunggu keputusan :penilai. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.', null, [
+            $step('Pantau keputusan :penilai', 'Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan :penilai. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.', null, [
                 'Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.',
                 'Diisi atasan: pengiriman atasan langsung menjadi keputusan final.',
             ]),
@@ -63,8 +63,8 @@ $flows = [
 
     'kpi-saya' => $flow('Melihat nilai KPI dan mencari penyebab 0', 'Periksa status tugas, target, hari kerja, dan bagian Hasil sebelum menyimpulkan nilai.', 'pribadi',
         ['Gunakan bulan yang sama dengan periode penilaian.'], [
-            $step('Buka KPI Saya', 'Pilih bulan, lalu lihat rincian tugas dan capaiannya.', 'kpi-saya'),
-            $step('Periksa keputusan tugas', 'Pastikan isian sudah dikirim dan lihat keputusan penilai. Belum diterima belum menjadi capaian tugas.'),
+            $step('Buka KPI Saya', 'Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil, serta rincian penilaian per divisi. Periode final mengikuti snapshot tersimpan.', 'kpi-saya'),
+            $step('Periksa keputusan tugas', 'Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.'),
             $step('Periksa target dan mode', 'Untuk angka, bandingkan hasil dengan target. Periksa apakah tugas sekali, harian, atau kumulatif.', null, [
                 'Sekali: target 10, diterima 8 → belum tercapai (0%).',
                 'Kumulatif: target 10, diterima 8 → 80%.',
@@ -201,7 +201,7 @@ foreach ($taskCases as $slug => [$title, $summary, $tracking, $repeat, $input, $
             $step('Pilih penerima', 'Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.'),
             $step('Simpan dan periksa distribusi', 'Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.', 'atur-bobot'),
             $step('Pantau pengisian dan capaian', $example, null, ['Diisi sendiri: penerima mengirim, atasan berwenang memutuskan.', 'Diisi atasan: atasan mengisi dan mengirim keputusan langsung final.']),
-        ], ['Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.', $example],
+        ], ['Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.', $example],
         array_merge($taskProblems, [$problem('Jumlah bobot tidak sesuai', 'Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian.')]),
         [$ref('setting-tugas'), $ref('membuat-tugas', [2])], ['atur-bobot', 'kpi-tim']);
     if ($slug === 'tugas-kumulatif') {

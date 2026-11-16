@@ -3,8 +3,10 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
-import {verifyCreation,verifyBoard} from './task-browser-checks.mjs';
-const root=process.cwd(), library=process.argv.includes('--library'), output=path.join(root,library?'storage/framework/testing/module-ui-review':'docs/modul-pengguna/gambar');
+import {verifyCreation,verifyBoard,verifyHistory} from './task-browser-checks.mjs';
+import {verifyVisual} from './visual-browser-checks.mjs';
+const review=process.argv.includes('--visual-review');
+const root=process.cwd(), library=process.argv.includes('--library'), output=path.join(root,review?'storage/framework/testing/visual-review':library?'storage/framework/testing/module-ui-review':'docs/modul-pengguna/gambar');
 await fs.mkdir(output,{recursive:true});
 const server=http.createServer(async(req,res)=>{
   try {
@@ -30,7 +32,7 @@ try {
   await send('Page.enable');await send('Runtime.enable');await send('Emulation.setDeviceMetricsOverride',{width:1000,height:850,deviceScaleFactor:1,mobile:false});
   const roleShots=[
     ...['fo','am','korwil','staff'].map(role=>({name:role+'-task-board',selector:'[data-task-board]',viewportWidth:1100,endSelector:'nav',cues:['[data-board-section="active"] h3','[data-board-section="upcoming"] h3','nav div p'],height:1800})),
-    ...['fo','am','korwil','staff'].map(role=>({name:role+'-task-history',source:role+'-task-board',selector:'[data-board-section="history"]',viewportWidth:1100,cues:['h3','summary','button'],height:1300})),
+    ...['fo','am','korwil','staff'].map(role=>({name:role+'-task-history',selector:'[data-my-kpi]',viewportWidth:1100,cues:['[aria-current="page"]','h3','summary'],height:1800})),
     {name:'create-task-period',source:'create-task',selector:'[data-task-period]',cues:['input[name="kpi_month"]','input[name="repeat_mode"]','input[name="task_date"]'],height:1050},
     ...['am','korwil','director'].map(role=>({name:role+'-approval',selector:'main form',cues:['input[name="entry_ids[]"]','input[name="result"]','button[type="submit"]'],height:800})),
     ...['am','korwil'].flatMap(role=>[
@@ -44,7 +46,7 @@ try {
     {name:'director-result-detail',source:'director-results',selector:'[data-field-row]',cues:['input[name="items[7][weight]"]','select[name="items[7][formula]"]','input[name="items[7][limit]"]'],height:1100},
     {name:'staff-fill',selector:'body > div',cues:['input[name="value_number"]','input[type="file"]','button'],height:850},
     {name:'staff-daily',selector:'main',cues:['#countdown','input[name="file_72[]"]','button[type="submit"]'],height:1100},
-    {name:'staff-kpi',selector:'main',cues:['.text-4xl','div.space-y-2 > p','a[target="_blank"]'],height:950},
+    {name:'staff-kpi',selector:'main',cues:['[aria-current="page"]','.text-4xl','[data-kpi-task-details]'],height:1400},
     {name:'admin-user',selector:'main form',viewportWidth:1100,cues:['input[name="name"]','select[name="role"]','button[type="submit"]'],height:1300},
     {name:'admin-calendar',selector:'main',cues:['span.font-semibold','button[data-capture-date="16"]','span[x-text="selected.length"]'],height:1050},
     {name:'admin-composition',selector:'main',cues:['select[name="division"]','input[name="task_percent"]','form[method="POST"] button'],height:900},
@@ -52,12 +54,14 @@ try {
     {name:'admin-finalization',selector:'main',cues:['input[type="month"]','select[name="role"]','form[action$="/finalize"] button'],height:1100},
     {name:'admin-modules',selector:'#module-superadmin',cues:['h2','input[name="version"]','button'],height:950},
   ];
-  const shots=process.argv.includes('--roles')?roleShots:library ? [{name:'guide-library',selector:'main',cues:[]},{name:'admin-library',selector:'main',cues:[]}] : [
+  const reviewSources=['fo-task-board','fo-task-history','am-task-history','korwil-task-history','staff-task-history','create-task','composition','result-settings','director-results','am-supervisor','am-approval','my-kpi','guide-library','admin-library','admin-calendar','admin-correction','admin-finalization','staff-kpi'];
+  const reviewShots=[...reviewSources,...['fo','am','korwil','staff'].map(r=>r+'-shell')].flatMap(source=>[360,390,768,1280,1440].map(viewportWidth=>({name:source+'-review-'+viewportWidth,source,selector:source.endsWith('-shell')?'.app-shell':'main',shell:source.endsWith('-shell'),cues:[],height:1400,viewportWidth})));
+  const shots=review?reviewShots:process.argv.includes('--roles')?roleShots:library ? [{name:'guide-library',selector:'main',cues:[]},{name:'admin-library',selector:'main',cues:[]}] : [
     {name:'composition',selector:'main',cues:['select[name="role"]','input[name="task_percent"]','form[method="POST"] button']},
     {name:'create-task',selector:'main form',cues:['input[name="title"]','select[name="tracking_mode"]','select[name="input_by"]']},
     {name:'result-settings',selector:'[data-field-row]',cues:['input[name="items[7][weight]"]','select[name="items[7][formula]"]','input[name="items[7][limit]"]']},
     {name:'fill-task',selector:'body > div',cues:['input[name="value_number"]','input[type="file"]','button']},
-    {name:'my-kpi',selector:'main',cues:['.text-4xl','h3','a[target="_blank"]']},
+    {name:'my-kpi',selector:'main',cues:['[aria-current="page"]','.text-4xl','h3'],height:1400},
     {name:'fo-report',selector:'.fixed.inset-0 > div',cues:['input[value="pagi"]','input[value="siang"]','form button']},
   ];
   if(process.argv.includes('--verify-tasks')) shots.push({name:'create-task-mobile',source:'create-task',selector:'[data-task-period]',cues:[],viewportWidth:390,height:1100},{name:'fo-task-board-mobile',source:'fo-task-board',selector:'[data-task-board]',cues:[],viewportWidth:390,height:2100});
@@ -68,10 +72,17 @@ try {
     await send('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/fixture/${shot.source||shot.name}`});
     for(let n=0;n<60;n++){if(await evaluate('document.readyState === "complete" && !!window.Alpine'))break;await new Promise(r=>setTimeout(r,100));}
     if(!await evaluate(`document.readyState==='complete' && !!window.Alpine && [...document.querySelectorAll('link[rel="stylesheet"]')].every(l=>l.sheet)`)) throw Error('Assets not loaded: regenerate capture-fixtures.php after npm build.');
+    if(!review || !shot.shell)
     await evaluate(`document.querySelectorAll('details').forEach(d=>d.open=true);document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',e=>e.preventDefault()));document.querySelectorAll('.sticky').forEach(e=>e.style.position='static');let el=document.querySelector('main');while(el){el.style.overflow='visible';el.style.height='auto';el.style.maxHeight='none';el=el.parentElement;}`);
+    if(review) console.log('PASS visual',shot.name,await evaluate('('+verifyVisual.toString()+')('+JSON.stringify({shell:!!shot.shell})+')'));
     if(process.argv.includes('--verify-tasks') && ['create-task-period','create-task-mobile'].includes(shot.name)) console.log('PASS creation',await evaluate('('+verifyCreation.toString()+')()'));
-    if(process.argv.includes('--verify-tasks') && shot.name.includes('task-board')) console.log('PASS board',await evaluate('('+verifyBoard.toString()+')()'));
-    if(shot.name==='director-results')await evaluate(`document.querySelectorAll('details').forEach(d=>d.open=false)`);
+    if(process.argv.includes('--verify-tasks') && shot.name.includes('task-history')) console.log('PASS history',await evaluate('('+verifyHistory.toString()+')()'));
+    if(process.argv.includes('--verify-tasks') && shot.name.includes('task-board')) {
+      if(shot.viewportWidth===390) await send('Emulation.setDeviceMetricsOverride',{width:390,height:480,deviceScaleFactor:1,mobile:false});
+      console.log('PASS board',await evaluate('('+verifyBoard.toString()+')()'));
+      if(shot.viewportWidth===390) await send('Emulation.setDeviceMetricsOverride',{width:390,height:850,deviceScaleFactor:1,mobile:false});
+    }
+    if(['director-results','my-kpi','staff-kpi'].includes(shot.name))await evaluate(`document.querySelectorAll('details').forEach(d=>d.open=false)`);
     if(library){
       const checks=await evaluate(`({width:document.documentElement.scrollWidth,viewport:innerWidth,downloads:document.querySelectorAll('a[href*="/modul/fo/download"]').length,forms:[...document.querySelectorAll('form')].filter(f=>f.querySelector('input[type="file"]')).length})`);
       if(checks.width>checks.viewport+1 || checks.downloads!==1 || checks.forms!==(shot.name==='admin-library'?9:0)) throw Error('Module UI regression '+JSON.stringify(checks));
@@ -84,7 +95,7 @@ try {
     if(shot.name==='admin-calendar')await evaluate(`const day=[...document.querySelectorAll('main button')].find(b=>b.textContent.trim()==='16');if(!day)throw Error('Day 16 absent');day.dataset.captureDate='16';`);
     if(shot.name.endsWith('-supervisor'))await evaluate(`(async()=>{const node=document.querySelector('main [x-data]');Alpine.$data(node).rows['1'].result='approved';Alpine.$data(node).rows['2'].result='rejected';document.querySelector('[name="entries[2][reason]"]').value='Pekerjaan belum sesuai ketentuan contoh';await new Promise(r=>requestAnimationFrame(r));})()`);
     if(shot.name.endsWith('-approval'))await evaluate(`const node=document.querySelector('main [x-data]');Alpine.$data(node).selected=['1','2'];`);
-    const info=await evaluate(`(()=>{const panel=document.querySelector(${JSON.stringify(shot.selector)})||document.querySelector('main')||document.body;const selectors=${JSON.stringify(shot.cues)};selectors.forEach((s,i)=>{const el=panel.querySelector(s);if(!el)throw Error('Missing screenshot cue '+s);const cue=document.createElement('span');cue.className='module-cue';cue.textContent=i+1;if(el.matches('button[data-capture-date]')){el.style.position='relative';cue.style.cssText='position:absolute;left:2px;top:2px;margin:0;font-size:12px;width:18px;height:18px;line-height:18px';el.appendChild(cue);}else{el.parentNode.insertBefore(cue,el);}});const r=panel.getBoundingClientRect();const end=${JSON.stringify(shot.endSelector||null)};const height=end?panel.querySelector(end).getBoundingClientRect().bottom-r.top:r.height;return {x:Math.max(0,r.x),y:Math.max(0,r.y+scrollY),width:Math.min(r.width,${shot.viewportWidth||1000}),height:Math.min(height,shotHeight())};function shotHeight(){return ${shot.height|| (shot.name==='result-settings'?1100:shot.name==='create-task'?920:740)}}})()`);
+    const info=await evaluate(`(()=>{const panel=document.querySelector(${JSON.stringify(shot.selector)})||document.querySelector('main')||document.body;const selectors=${JSON.stringify(shot.cues)};selectors.forEach((s,i)=>{const el=panel.querySelector(s);if(!el)throw Error('Missing screenshot cue '+s);const cue=document.createElement('span');cue.className='module-cue';cue.textContent=i+1;if(el.matches('button[data-capture-date]')){el.style.position='relative';cue.style.cssText='position:absolute;left:2px;top:2px;margin:0;font-size:12px;width:18px;height:18px;line-height:18px';el.appendChild(cue);}else if(el.closest('.kpi-personal-tabs')){el.prepend(cue);}else{el.parentNode.insertBefore(cue,el);}});const r=panel.getBoundingClientRect();const end=${JSON.stringify(shot.endSelector||null)};const height=end?panel.querySelector(end).getBoundingClientRect().bottom-r.top:r.height;return {x:Math.max(0,r.x),y:Math.max(0,r.y+scrollY),width:Math.min(r.width,${shot.viewportWidth||1000}),height:Math.min(height,shotHeight())};function shotHeight(){return ${shot.height|| (shot.name==='result-settings'?1100:shot.name==='create-task'?920:740)}}})()`);
     const image=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{...info,scale:1}});
     await fs.writeFile(path.join(output,shot.name+'.png'),Buffer.from(image.data,'base64'));console.log(shot.name,info);
   }

@@ -21,13 +21,14 @@ $kadiv = $person(201, 'Kadiv Finance Contoh', 'kadiv');
 $out = storage_path('framework/testing/module-fixtures');
 Illuminate\Support\Facades\File::ensureDirectoryExists($out);
 $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true);
-$write = function ($name, $html) use ($out, $manifest) {
+$write = function ($name, $html, $showShell = false) use ($out, $manifest) {
     $html = preg_replace('~<script[^>]+src="https?://[^\"]+"[^>]*></script>~', '', $html);
     $html = preg_replace('~<link[^>]+href="https?://[^\"]+"[^>]*>~', '', $html);
     $html = preg_replace('~https?://[^/\"\s]+/(build/|assets/)~', '/$1', $html);
     $assets = '<link rel="stylesheet" href="/build/'.$manifest['resources/css/app.css']['file'].'"><script type="module" src="/build/'.$manifest['resources/js/app.js']['file'].'"></script>';
     // Capture only the content panel; the source controls and text are unchanged.
-    $html = str_replace('</head>', $assets.'<style>aside,nav{display:none!important}[data-task-board] nav{display:flex!important}main{margin:0!important;width:100%!important;height:auto!important;overflow:visible!important}body{overflow:auto!important}.module-cue{display:inline-block;background:#0f766e;color:white;font:700 16px sans-serif;border-radius:50%;width:25px;height:25px;text-align:center;line-height:25px;margin-right:7px}</style></head>', $html);
+    $html = str_replace('</head>', $assets.'<style>.app-sidebar{display:none!important}main{margin:0!important;width:100%!important;height:auto!important;overflow:visible!important}body{overflow:auto!important}.module-cue{display:inline-block;background:#0f766e;color:white;font:700 16px sans-serif;border-radius:50%;width:25px;height:25px;text-align:center;line-height:25px;margin-right:7px}</style></head>', $html);
+    if ($showShell) $html = preg_replace('~<style>\.app-sidebar.*?</style>~s', '', $html);
     file_put_contents($out.'/'.$name.'.html', $html);
 };
 Illuminate\Support\Facades\Auth::setUser($kadiv);
@@ -44,16 +45,17 @@ $assignee = (new App\Models\TaskAssignee)->forceFill(['id'=>1,'user_id'=>101,'in
 $assignee->setRelation('user',$fo)->setRelation('task',$task)->setRelation('entries',collect());
 $entry = (new App\Models\TaskEntry)->forceFill(['id'=>1,'entry_date'=>'2026-11-15','value_number'=>8]);
 $entry->setRelation('taskAssignee',$assignee)->setRelation('attachments',collect());
-$write('fill-task', '<!doctype html><html><head><meta charset="utf-8"></head><body><div style="max-width:800px;margin:32px auto;padding:30px;border:1px solid #ddd;border-radius:12px"><h1 style="font-size:24px;font-weight:bold;margin-bottom:20px">Isi Tugas: Kunjungan Nasabah Contoh</h1>'.view('components.entry-fill-form',['entry'=>$entry])->render().'</div></body></html>');
+$write('fill-task', '<!doctype html><html><head><meta charset="utf-8"></head><body class="kpi-ui"><div class="kpi-standalone" style="max-width:800px;margin:32px auto;padding:30px;border:1px solid #ddd;border-radius:12px"><h1 style="font-size:24px;font-weight:bold;margin-bottom:20px">Isi Tugas: Kunjungan Nasabah Contoh</h1>'.view('components.entry-fill-form',['entry'=>$entry])->render().'</div></body></html>');
 $month=Carbon\Carbon::parse('2026-11-01');
 $entry->validation_status='approved'; $entry->value_number=8;
 $assignee->setRelation('entries',collect([$entry]));
-$write('my-kpi', view('tasks.my-kpi', ['startOfMonth'=>$month,'prevMonth'=>$month->copy()->subMonth(),'nextMonth'=>$month->copy()->addMonth(),'monthlyKpi'=>null,'breakdown'=>collect([['task'=>$task,'assignee'=>$assignee,'weight'=>24,'percentage'=>80,'contribution'=>19.2]]),'composition'=>['total'=>.86,'task'=>.32,'result'=>.54,'task_weight'=>.4,'result_weight'=>.6]])->render());
+$personalSummary = require __DIR__.'/personal-summary-fixture.php';
+$write('my-kpi', view('tasks.my-kpi', $personalSummary + ['startOfMonth'=>$month,'prevMonth'=>$month->copy()->subMonth(),'nextMonth'=>$month->copy()->addMonth(),'monthlyKpi'=>null,'breakdown'=>collect([['task'=>$task,'assignee'=>$assignee,'weight'=>24,'percentage'=>80,'contribution'=>19.2]]),'composition'=>['total'=>.86,'task'=>.8,'result'=>.9,'task_weight'=>.4,'result_weight'=>.6]])->render());
 $write('fo-report', view('daily-reports-fo.index', ['branch'=>$branch,'branchTime'=>Carbon\Carbon::parse('2026-11-15 09:00'),'needShiftSelection'=>true])->render());
 $cards=[];
 foreach(App\Support\GuideModuleRoles::LABELS as $key=>$label) {
     $available=in_array($key,App\Support\GuidePdfDocument::ROLES,true);
-    $module=(new App\Models\GuideModule)->forceFill(['role'=>$key,'version'=>$available?'1.1':null,'file_size'=>400000,'published_at'=>now()]);
+    $module=(new App\Models\GuideModule)->forceFill(['role'=>$key,'version'=>$available?'1.3':null,'file_size'=>400000,'published_at'=>now()]);
     $module->setRelation('uploader',null);
     $cards[]=['role'=>$key,'label'=>$label,'available'=>$available,'module'=>$module];
 }

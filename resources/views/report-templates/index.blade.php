@@ -1,5 +1,6 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="text-xl font-semibold text-gray-900">Indikator KPI Hasil per Role</h2><p class="mt-1 text-sm text-gray-500">Pilih indikator, bagikan bobot asli, lalu aktifkan untuk periode penilaian.</p></x-slot>
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="chart" /></span><div class="min-w-0 flex-1"><h2 class="text-xl font-semibold text-gray-900">Indikator KPI Hasil per Role</h2><p class="mt-1 text-sm text-gray-500">Pilih indikator, bagikan bobot asli, lalu aktifkan untuk periode penilaian.</p></div></div></x-slot>
     @php
         $ctxSubject="role:{$role}"; $ctxDivision=$divisionKey;
         $compositionSetting=app(\App\Services\KpiCompositionService::class)->settings($ctxSubject,$month)->get($ctxDivision);

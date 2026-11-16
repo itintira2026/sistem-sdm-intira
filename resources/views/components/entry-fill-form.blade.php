@@ -1,4 +1,4 @@
-@props(['entry'])
+@props(['entry', 'returnContext' => null])
 @php
     $task = $entry->taskAssignee->task;
     $supervisor = ($task->input_by ?? 'self') === 'supervisor';
@@ -19,6 +19,7 @@
     }
 }">
     @csrf @method('PUT')
+    @if(in_array($returnContext, ['tasks','history'], true))<input type="hidden" name="return_context" value="{{ $returnContext }}">@endif
     <p class="text-sm text-gray-600">Pemilik capaian: <strong>{{ $entry->taskAssignee->user->name }}</strong> {{ $entry->entry_date?->format('d/m/Y') }}</p>
     @if($task->tracking_mode === 'numeric')
         <label class="block text-sm">Capaian {{ $task->unit }}<input class="block w-full border-gray-300 rounded-lg" type="number" name="value_number" x-model="numericValue" min="0" step="0.01" value="{{ old('value_number',$entry->value_number) }}" required></label>

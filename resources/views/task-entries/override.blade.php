@@ -1,7 +1,8 @@
 <x-app-layout>
-    <x-slot name="header">
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="task" /></span><div class="min-w-0 flex-1">
         <h2 class="text-xl font-semibold leading-tight text-gray-800">
-            🛠️ Koreksi Entry (Superadmin) — {{ $entry->taskAssignee->task->title }}
+             Koreksi Entry (Superadmin) — {{ $entry->taskAssignee->task->title }}
         </h2>
         <p class="mt-1 text-sm text-gray-500">
             {{ $entry->taskAssignee->user->name }}
@@ -9,7 +10,7 @@
                 · {{ $entry->entry_date->format('d M Y') }}
             @endif
         </p>
-    </x-slot>
+    </div></div></x-slot>
 
     <div class="py-12">
         <div class="max-w-xl mx-auto sm:px-6 lg:px-8">

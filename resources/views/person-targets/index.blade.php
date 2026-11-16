@@ -1,10 +1,11 @@
 <x-app-layout>
-    <x-slot name="header">
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="chart" /></span><div class="min-w-0 flex-1">
         <h2 class="text-xl font-semibold text-gray-800">Target &amp; Nilai KPI Hasil per Orang</h2>
         <p class="mt-1 text-sm text-gray-500">
             Siapkan target dan nilai hasil kerja untuk {{ $kinds[$kind] }} yang menjadi tanggung jawab Anda.
         </p>
-    </x-slot>
+    </div></div></x-slot>
 
     @php
         $exportDivisions=$subjects->filter(fn($u)=>!empty($columns[$u->id]))->map(fn($u)=>$u->division?->name);
@@ -51,7 +52,7 @@
                         batas 10% ditulis 10.
                     </p>
                 </div>
-                <div class="overflow-x-auto"><table class="w-full text-sm">
+                <div class="kpi-table-scroll overflow-x-auto"><table class="w-full text-sm">
                     <thead class="text-xs text-gray-500 uppercase bg-gray-50">
                         <tr>
                             <th class="px-4 py-3 text-left">Nama</th>
@@ -130,7 +131,7 @@
                 <div class="p-5 bg-white border border-gray-200 rounded-xl">
                     <h3 class="mb-3 font-semibold text-gray-700"> Baris yang perlu diperbaiki
                         ({{ count(session('importResults')) }})</h3>
-                    <div class="overflow-x-auto"><table class="w-full text-sm">
+                    <div class="kpi-table-scroll overflow-x-auto"><table class="w-full text-sm">
                         <tbody class="divide-y divide-gray-100">
                             @foreach (session('importResults') as $result)
                                 <tr>

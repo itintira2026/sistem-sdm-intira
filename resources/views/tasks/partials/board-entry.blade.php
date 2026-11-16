@@ -1,8 +1,9 @@
 @php($entry = $record['entry'])
-<div class="py-3 space-y-2 text-xs">
+@php($tone = match($record['status']) { 'Diterima' => 'success', 'Tidak diterima' => 'danger', 'Menunggu keputusan' => 'warning', default => 'neutral' })
+<div class="kpi-history-entry kpi-history-entry--{{ $tone }} py-3 space-y-2 text-xs">
     <div class="flex flex-wrap justify-between gap-2">
         <span class="text-gray-500">{{ implode(' – ', array_map(fn($d) => \Carbon\Carbon::parse($d)->format('d M Y'), explode(' / ', $record['date']))) }}</span>
-        <span class="font-semibold {{ match($record['status']) { 'Diterima' => 'text-green-700', 'Tidak diterima' => 'text-red-700', default => 'text-amber-800' } }}">{{ $record['status'] }}</span>
+        <x-kpi.badge :tone="$tone" :icon="match($tone) { 'success' => 'check', 'danger' => 'close', 'warning' => 'clock', default => 'history' }">{{ $record['status'] }}</x-kpi.badge>
     </div>
     @if($entry?->hasSubmittedValue())<p class="text-gray-700">Isian: {{ $row['task']->tracking_mode === 'checklist' ? ($entry->value_checklist ? 'Selesai' : 'Tidak selesai') : $row['task']->formatValue($entry->value_number) }}</p>@endif
     @if($entry?->rejected_reason)<p class="text-red-700">Alasan: {{ $entry->rejected_reason }}</p>@endif

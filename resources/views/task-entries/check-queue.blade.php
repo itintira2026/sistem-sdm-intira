@@ -1,10 +1,11 @@
 <x-app-layout>
-    <x-slot name="header">
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="task" /></span><div class="min-w-0 flex-1">
         <h2 class="text-2xl font-bold leading-tight tracking-tight text-gray-900">
-            🔍 Perlu Saya Cek
+             Perlu Saya Cek
         </h2>
         <p class="mt-2 text-sm leading-relaxed text-gray-500">Entry Tugas KPI yang menunggu dicek oleh Anda.</p>
-    </x-slot>
+    </div></div></x-slot>
 
     <div class="py-6 sm:py-10">
         <div class="max-w-5xl px-4 mx-auto sm:px-6 lg:px-8">

@@ -17,7 +17,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan hanya mengubah Riwayat Tugas dan Tugas Tambahan.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -33,7 +33,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan AM
 
-Sesudah dikirim, laporan langsung muncul di Riwayat Tugas dengan status Menunggu keputusan AM. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan AM. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -55,7 +55,7 @@ Setelah Diterima, periksa target serta mode tugas. Checklist diterima menjadi te
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 
@@ -69,11 +69,11 @@ Periksa status tugas, target, hari kerja, dan bagian Hasil sebelum menyimpulkan 
 
 #### 1. Buka KPI Saya
 
-Pilih bulan, lalu lihat rincian tugas dan capaiannya.
+Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil, serta rincian penilaian per divisi. Periode final mengikuti snapshot tersimpan.
 
 #### 2. Periksa keputusan tugas
 
-Pastikan isian sudah dikirim dan lihat keputusan penilai. Belum diterima belum menjadi capaian tugas.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
 
 #### 3. Periksa target dan mode
 
@@ -189,7 +189,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan hanya mengubah Riwayat Tugas dan Tugas Tambahan.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -205,7 +205,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan Korwil
 
-Sesudah dikirim, laporan langsung muncul di Riwayat Tugas dengan status Menunggu keputusan Korwil. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Korwil. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -227,7 +227,7 @@ Setelah Diterima, periksa target serta mode tugas. Checklist diterima menjadi te
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 
@@ -323,11 +323,11 @@ Periksa status tugas, target, hari kerja, dan bagian Hasil sebelum menyimpulkan 
 
 #### 1. Buka KPI Saya
 
-Pilih bulan, lalu lihat rincian tugas dan capaiannya.
+Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil, serta rincian penilaian per divisi. Periode final mengikuti snapshot tersimpan.
 
 #### 2. Periksa keputusan tugas
 
-Pastikan isian sudah dikirim dan lihat keputusan penilai. Belum diterima belum menjadi capaian tugas.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
 
 #### 3. Periksa target dan mode
 
@@ -549,7 +549,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan hanya mengubah Riwayat Tugas dan Tugas Tambahan.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -565,7 +565,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan Kadiv
 
-Sesudah dikirim, laporan langsung muncul di Riwayat Tugas dengan status Menunggu keputusan Kadiv. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Kadiv. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -587,7 +587,7 @@ Setelah Diterima, periksa target serta mode tugas. Checklist diterima menjadi te
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 
@@ -601,11 +601,11 @@ Periksa status tugas, target, hari kerja, dan bagian Hasil sebelum menyimpulkan 
 
 #### 1. Buka KPI Saya
 
-Pilih bulan, lalu lihat rincian tugas dan capaiannya.
+Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil, serta rincian penilaian per divisi. Periode final mengikuti snapshot tersimpan.
 
 #### 2. Periksa keputusan tugas
 
-Pastikan isian sudah dikirim dan lihat keputusan penilai. Belum diterima belum menjadi capaian tugas.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
 
 #### 3. Periksa target dan mode
 
@@ -818,7 +818,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan hanya mengubah Riwayat Tugas dan Tugas Tambahan.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -834,7 +834,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan Kadiv divisi tugas/pimpinan
 
-Sesudah dikirim, laporan langsung muncul di Riwayat Tugas dengan status Menunggu keputusan Kadiv divisi tugas/pimpinan. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Kadiv divisi tugas/pimpinan. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -856,7 +856,7 @@ Setelah Diterima, periksa target serta mode tugas. Checklist diterima menjadi te
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 
@@ -952,11 +952,11 @@ Periksa status tugas, target, hari kerja, dan bagian Hasil sebelum menyimpulkan 
 
 #### 1. Buka KPI Saya
 
-Pilih bulan, lalu lihat rincian tugas dan capaiannya.
+Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil, serta rincian penilaian per divisi. Periode final mengikuti snapshot tersimpan.
 
 #### 2. Periksa keputusan tugas
 
-Pastikan isian sudah dikirim dan lihat keputusan penilai. Belum diterima belum menjadi capaian tugas.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
 
 #### 3. Periksa target dan mode
 
@@ -1178,7 +1178,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan hanya mengubah Riwayat Tugas dan Tugas Tambahan.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -1194,7 +1194,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan Ketua/Direktur
 
-Sesudah dikirim, laporan langsung muncul di Riwayat Tugas dengan status Menunggu keputusan Ketua/Direktur. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Ketua/Direktur. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -1216,7 +1216,7 @@ Setelah Diterima, periksa target serta mode tugas. Checklist diterima menjadi te
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 
@@ -1312,11 +1312,11 @@ Periksa status tugas, target, hari kerja, dan bagian Hasil sebelum menyimpulkan 
 
 #### 1. Buka KPI Saya
 
-Pilih bulan, lalu lihat rincian tugas dan capaiannya.
+Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil, serta rincian penilaian per divisi. Periode final mengikuti snapshot tersimpan.
 
 #### 2. Periksa keputusan tugas
 
-Pastikan isian sudah dikirim dan lihat keputusan penilai. Belum diterima belum menjadi capaian tugas.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
 
 #### 3. Periksa target dan mode
 
@@ -1645,14 +1645,14 @@ Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -1715,14 +1715,14 @@ Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerja
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerjaan selesai/tidak, gunakan Checklist + Sekali.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -1785,14 +1785,14 @@ Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu h
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu hari tidak menutup hari lain.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -1857,14 +1857,14 @@ Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambah
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambahan transaksi.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -1927,14 +1927,14 @@ AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap 
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap milik FO.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -2935,14 +2935,14 @@ Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -3005,14 +3005,14 @@ Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerja
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerjaan selesai/tidak, gunakan Checklist + Sekali.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -3075,14 +3075,14 @@ Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu h
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu hari tidak menutup hari lain.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -3147,14 +3147,14 @@ Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambah
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambahan transaksi.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -3217,14 +3217,14 @@ AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap 
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap milik FO.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -3572,14 +3572,14 @@ Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -3642,14 +3642,14 @@ Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerja
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerjaan selesai/tidak, gunakan Checklist + Sekali.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -3712,14 +3712,14 @@ Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu h
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu hari tidak menutup hari lain.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -3784,14 +3784,14 @@ Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambah
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambahan transaksi.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -3854,14 +3854,14 @@ AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap 
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap milik FO.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -4594,7 +4594,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan hanya mengubah Riwayat Tugas dan Tugas Tambahan.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -4610,7 +4610,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan atasan yang berwenang
 
-Sesudah dikirim, laporan langsung muncul di Riwayat Tugas dengan status Menunggu keputusan atasan yang berwenang. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan atasan yang berwenang. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -4632,7 +4632,7 @@ Setelah Diterima, periksa target serta mode tugas. Checklist diterima menjadi te
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 
@@ -4728,11 +4728,11 @@ Periksa status tugas, target, hari kerja, dan bagian Hasil sebelum menyimpulkan 
 
 #### 1. Buka KPI Saya
 
-Pilih bulan, lalu lihat rincian tugas dan capaiannya.
+Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil, serta rincian penilaian per divisi. Periode final mengikuti snapshot tersimpan.
 
 #### 2. Periksa keputusan tugas
 
-Pastikan isian sudah dikirim dan lihat keputusan penilai. Belum diterima belum menjadi capaian tugas.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
 
 #### 3. Periksa target dan mode
 
@@ -5102,14 +5102,14 @@ Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -5172,14 +5172,14 @@ Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerja
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerjaan selesai/tidak, gunakan Checklist + Sekali.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -5242,14 +5242,14 @@ Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu h
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu hari tidak menutup hari lain.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -5314,14 +5314,14 @@ Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambah
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambahan transaksi.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -5384,14 +5384,14 @@ AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap 
 
 **Setelah selesai**
 
-- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di Riwayat Tugas.
+- Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.
 - AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap milik FO.
 
 **Jika ada masalah**
 
 | Kondisi | Yang perlu dilakukan |
 | --- | --- |
-| Tugas tidak muncul | Periksa Perlu Dikerjakan, Akan Datang, dan Riwayat Tugas (pilih Bulan KPI yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
+| Tugas tidak muncul | Periksa Perlu Dikerjakan dan Akan Datang di Tugas Saya; laporan tersimpan berada di KPI Saya → Riwayat Tugas (pilih bulan yang benar). Periksa penugasan penerima. Hubungi pembuat tugas jika Anda belum ditugaskan. |
 | Tombol isi/edit tidak tersedia | Periksa pengisi tugas, tanggal, status keputusan, dan penguncian. Tugas yang diisi atasan tidak diisi penerima. |
 | Nilai masih 0 | Periksa apakah sudah diisi, sudah diterima, dan target tercapai. Buka alur Melihat nilai KPI untuk membedakan setiap penyebab. |
 | Jumlah bobot tidak sesuai | Periksa anggaran Tugas pada komposisi dan bobot tugas lain penerima. Jangan mengubah komposisi hanya untuk menutup kesalahan pembagian. |
@@ -6339,9 +6339,9 @@ Panduan mengikuti role login. Cabang, divisi, periode, dan status data tetap mem
 
 #### Langkah pengisian
 
-1. Buka Perlu Dikerjakan untuk isian saat ini atau Akan Datang untuk jadwal berikutnya. Periksa target, jadwal, pengisi, dan kebutuhan lampiran. Pilihan bulan berlaku untuk Riwayat Tugas dan Tugas Tambahan.
+1. Buka Perlu Dikerjakan untuk isian saat ini atau Akan Datang untuk jadwal berikutnya. Periksa target, jadwal, pengisi, dan kebutuhan lampiran. Pilihan bulan di Tugas Saya hanya berlaku untuk Tugas Tambahan. Riwayat tugas berbobot berada di KPI Saya pada bulan yang dipilih.
 2. Jika diisi sendiri, masukkan angka/checklist sesuai kenyataan serta lampiran bila diminta.
-3. Simpan. Isian langsung muncul di Riwayat Tugas, berstatus Menunggu keputusan; menyimpan belum berarti memperoleh nilai. Detail Harian mengelompokkan laporan per tanggal. Terlewat berarti jadwal lampau tanpa laporan, bukan hari ini atau masa depan.
+3. Simpan. Isian langsung muncul di KPI Saya → tab Riwayat Tugas, berstatus Menunggu keputusan; menyimpan belum berarti memperoleh nilai. Detail Harian mengelompokkan laporan per tanggal. Terlewat berarti jadwal lampau tanpa laporan, bukan hari ini atau masa depan.
 4. Pantau Diterima/Tidak diterima dan alasan penilai. Jika diisi atasan, tunggu pengisian atasan; nilainya tetap milik Anda.
 
 #### Kapan boleh mengisi atau mengoreksi?
@@ -6806,11 +6806,11 @@ Periksa identitas dan bulan. Kolom tidak muncul dapat berarti tidak diperlukan, 
 
 #### Membaca rincian
 
-Pilih bulan penilaian. Periksa tugas, bobot, hari/isian tercapai, dan keputusan penilai.
+Pilih bulan penilaian. Ringkasan KPI menampilkan total, komponen Tugas dan Hasil, serta rincian bobot per divisi.
 
-Persentase harian dapat berubah seiring bertambahnya hari kerja. Isian belum diterima belum menjadi capaian.
+Riwayat Tugas menampilkan laporan dan keputusan. Gunakan pencarian judul atau filter status; buka Detail Harian untuk alasan dan lampiran. Koreksi mengikuti izin yang sudah berlaku.
 
-Nilai tugas saja berbeda dari KPI gabungan. Rekonsiliasi KPI Tugas & Hasil menampilkan bagian Hasil, komposisi, dan kontribusi divisi.
+Persentase harian dapat berubah seiring bertambahnya hari kerja. Menunggu keputusan belum berarti gagal. Rincian nilai dan status laporan memiliki tujuan berbeda; Tugas Tambahan tetap di Tugas Saya.
 
 #### Belum lengkap dan riwayat
 

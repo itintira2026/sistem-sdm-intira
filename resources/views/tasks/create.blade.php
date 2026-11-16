@@ -1,12 +1,13 @@
 <x-app-layout>
+<x-slot name="visualTheme">kpi</x-slot>
 
-    <x-slot name="header">
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="task" /></span><div class="min-w-0 flex-1">
 
         <div class="flex items-center justify-between gap-4">
 
             <h2 class="text-lg font-semibold tracking-tight sm:text-xl text-slate-800">
 
-                ➕ Bikin Tugas KPI
+                 Bikin Tugas KPI
 
             </h2>
 
@@ -19,7 +20,7 @@
 
         </div>
 
-    </x-slot>
+    </div></div></x-slot>
 
     <div class="min-h-screen py-6 sm:py-8 lg:py-10 bg-slate-50">
 

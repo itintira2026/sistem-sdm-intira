@@ -1,5 +1,6 @@
 <x-app-layout>
-    <x-slot name="header">
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="chart" /></span><div class="min-w-0 flex-1">
         <div class="flex items-center justify-between">
             <h2 class="text-xl font-semibold leading-tight text-gray-800">
                 {{ $targetUser->name }}
@@ -9,7 +10,7 @@
                 ← Kembali
             </a>
         </div>
-    </x-slot>
+    </div></div></x-slot>
 
     <div class="py-8 sm:py-12">
         <div class="max-w-5xl px-4 mx-auto sm:px-6 lg:px-8">

@@ -141,3 +141,9 @@ Tugas Saya berfokus pada pekerjaan aktif/mendatang. Tugas Tambahan beserta riway
 KPI Saya memiliki Ringkasan KPI dan Riwayat Tugas. Pemilihan bulan berlaku untuk kedua tab. Riwayat mendukung pencarian judul, filter keputusan, detail harian, alasan, lampiran, dan koreksi sesuai izin. Nilai komposisi berasal dari layanan yang sama; periode final mengikuti snapshot, termasuk bila rincian snapshot lama belum tersedia. Tidak ada migrasi, seeder, atau perubahan rumus penilaian.
 
 Screenshot tugas dan riwayat FO/AM/Korwil/Staff serta ringkasan KPI diperbarui. Ketujuh modul diterbitkan sebagai v1.3 setelah pemeriksaan; publikasi lokal tidak berarti deployment ke server.
+
+## Pemeriksaan editor Hasil dan status template
+
+Arsip/pulihkan katalog dan pengaman status aktif diperiksa dengan `node docs/modul-pengguna/capture-browser.mjs --verify-catalog --visual-review` pada mobile/desktop. Metadata urutan pilihan turut diperiksa oleh `--verify-templates`. Catatan migrasi tambahan katalog tersedia di [kpi-katalog-deploy.md](../kpi-katalog-deploy.md); PDF aktif tidak diganti otomatis.
+
+`node docs/modul-pengguna/capture-browser.mjs --verify-templates --visual-review` menguji editor Blade asli pada mobile dan desktop dengan indikator aktif terkunci, draf, dan indikator yang belum digunakan. Setelah build dan regenerasi fixture, pemeriksaan memastikan total bobot berubah saat input diubah, indikator yang tidak digunakan tidak ikut dihitung, dan perubahan yang belum disimpan menahan aktivasi. Fixture juga memuat form Tambah Indikator Direktur dengan divisi mengikuti Kadiv. Semua data sintetis; hasil gambar berada di folder testing yang diabaikan Git. Perintah ini tidak mengunggah data atau mengganti PDF aktif.

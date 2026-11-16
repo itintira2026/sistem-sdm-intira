@@ -3,7 +3,7 @@ export async function verifyVisual({ shell = false } = {}) {
     const assert=(ok,label)=>{if(!ok)throw Error(label);};
     const tick=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     assert(document.body.classList.contains('kpi-ui'),'KPI visual theme missing');
-    assert(document.documentElement.scrollWidth<=innerWidth+1,'Horizontal page overflow');
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'Horizontal page overflow '+JSON.stringify([...document.querySelectorAll('main input,main select,main form,main section')].filter(el=>el.getClientRects().length && el.getBoundingClientRect().right>innerWidth+1).slice(0,6).map(el=>({name:el.name||el.tagName,width:Math.round(el.getBoundingClientRect().width)}))));
     const before=[...document.forms].map(form=>[...new FormData(form).keys()]);
     const overflow=[...document.querySelectorAll('main input,main select,main textarea,main article,main section')].filter(el=>{
         if(!el.getClientRects().length || el.closest('[x-cloak]') || el.closest('.overflow-x-auto,.kpi-table-scroll'))return false;

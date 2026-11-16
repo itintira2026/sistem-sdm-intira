@@ -317,6 +317,7 @@ class MasterDataController extends Controller
             'category_id' => (int) $request->input('category_id') ?: null,
             'source'      => in_array($request->input('source'), ['form', 'upload', 'daily'], true) ? $request->input('source') : null,
             'status'      => in_array($request->input('status'), ['active', 'inactive'], true) ? $request->input('status') : null,
+            'catalog'     => in_array($request->input('catalog'), ['available', 'archived', 'all'], true) ? $request->input('catalog') : 'available',
             'data'        => in_array($request->input('data'), ['ada', 'belum'], true) ? $request->input('data') : null,
             'division'    => $isSuper ? ($request->input('division') ?: null) : null,
             'sort'        => in_array($request->input('sort'), ['name', 'active', 'newest'], true) ? $request->input('sort') : 'default',
@@ -324,6 +325,12 @@ class MasterDataController extends Controller
 
         $query = ReportField::with(['category', 'ownerDivision'])
             ->withCount(['details', 'targets', 'dailyEntries', 'dailyAttachments', 'templateItems']);
+
+        if ($flt['catalog'] === 'available') {
+            $query->whereNull('archived_at');
+        } elseif ($flt['catalog'] === 'archived') {
+            $query->whereNotNull('archived_at');
+        }
 
         if (! $isSuper) {
             $query->where(fn($q) => $q->where('owner_division_id', $divisionId)->orWhereNull('owner_division_id'));
@@ -485,10 +492,11 @@ class MasterDataController extends Controller
             return back()->withInput()->with('error', 'Tipe Lampiran hanya boleh dengan Sumber Nilai "Diisi di laporan harian".');
         }
 
-        $hasData = $field->details()->exists()
-            || ReportTarget::where('field_id', $field->id)->exists()
-            || RoleDailyReportEntry::where('field_id', $field->id)->exists()
-            || RoleDailyReportAttachment::where('field_id', $field->id)->exists();
+        $hasData = $field->hasRelatedData();
+
+        if ($field->is_active && ! $request->boolean('is_active') && ($hasData || $field->templateItems()->exists())) {
+            return back()->withInput()->with('error', 'Indikator tidak bisa dinonaktifkan karena sudah dipakai di template atau memiliki data. Gunakan Arsipkan dari katalog agar template dan penilaian yang sudah ada tetap berjalan.');
+        }
 
         if (
             $hasData
@@ -501,7 +509,7 @@ class MasterDataController extends Controller
             return back()->withInput()->with(
                 'error',
                 'Kode, tipe input, level, cara kumpul, dan sumber nilai tidak bisa diubah karena field ini sudah punya data. '
-                    . 'Nonaktifkan field ini dan buat field baru.'
+                    . 'Arsipkan dari katalog dan buat indikator baru untuk kebutuhan berikutnya.'
             );
         }
 
@@ -511,7 +519,7 @@ class MasterDataController extends Controller
             'category_id'       => $validated['category_id'],
             'input_type'        => $validated['input_type'],
             'is_required'       => $request->has('is_required'),
-            'is_active'         => $request->has('is_active'),
+            'is_active'         => $request->boolean('is_active'),
             'order'             => $validated['order'] ?? $field->order,
             'help_text'         => $validated['help_text'] ?? null,
             'level'             => $validated['level'] ?? $field->level,
@@ -544,23 +552,43 @@ class MasterDataController extends Controller
         }
 
         if (ReportTemplateItem::where('field_id', $field->id)->exists()) {
-            return back()->with('error', 'Field tidak bisa dihapus karena dipakai di template laporan. Nonaktifkan saja.');
+            return back()->with('error', 'Field tidak bisa dihapus karena dipakai di template laporan. Gunakan Arsipkan dari katalog.');
         }
 
         if (ReportTarget::where('field_id', $field->id)->exists()) {
-            return back()->with('error', 'Field tidak bisa dihapus karena sudah punya target. Nonaktifkan saja.');
+            return back()->with('error', 'Field tidak bisa dihapus karena sudah punya target. Gunakan Arsipkan dari katalog.');
         }
 
         if (
             RoleDailyReportEntry::where('field_id', $field->id)->exists()
             || RoleDailyReportAttachment::where('field_id', $field->id)->exists()
         ) {
-            return back()->with('error', 'Field tidak bisa dihapus karena sudah dipakai di laporan harian. Nonaktifkan saja.');
+            return back()->with('error', 'Field tidak bisa dihapus karena sudah dipakai di laporan harian. Gunakan Arsipkan dari katalog.');
         }
 
         $field->delete();
 
         return back()->with('success', 'Field berhasil dihapus.');
+    }
+
+    public function fieldsArchive(ReportField $field)
+    {
+        abort_unless($this->canManageField($field), 403, 'Field ini bukan milik divisi Anda.');
+        if (! $field->archived_at) {
+            $field->update(['archived_at' => now()]);
+        }
+
+        return back()->with('success', 'Indikator diarsipkan dari katalog. Template yang sudah memakai indikator ini, data, dan penilaiannya tetap berjalan.');
+    }
+
+    public function fieldsRestore(ReportField $field)
+    {
+        abort_unless($this->canManageField($field), 403, 'Field ini bukan milik divisi Anda.');
+        $field->update(['archived_at' => null]);
+
+        return back()->with('success', $field->is_active
+            ? 'Indikator dipulihkan ke katalog. Tidak otomatis ditambahkan ke template.'
+            : 'Arsip dibuka. Indikator masih nonaktif; aktifkan dahulu agar dapat dipilih pada template baru.');
     }
 
     // =========================================================
@@ -628,24 +656,6 @@ class MasterDataController extends Controller
     /** Kategori dari pilihan user, atau kategori "KPI {Divisi}" yang dibuat otomatis dari divisi pemilik. */
     private function resolveCategoryId(?int $categoryId, ?int $ownerId): ?int
     {
-        if ($categoryId) {
-            return $categoryId;
-        }
-
-        $division = $ownerId ? Division::find($ownerId) : null;
-
-        if (! $division) {
-            return null;
-        }
-
-        return ReportCategory::firstOrCreate(
-            ['code' => 'kpi_' . $division->code],
-            [
-                'name'        => 'KPI ' . $division->name,
-                'description' => 'Isian dan KPI divisi ' . $division->name,
-                'order'       => 90,
-                'is_active'   => true,
-            ]
-        )->id;
+        return \App\Support\ReportFieldCategory::resolve($categoryId, $ownerId);
     }
 }

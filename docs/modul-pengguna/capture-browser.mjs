@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
-import {verifyCreation,verifyBoard,verifyHistory} from './task-browser-checks.mjs';
+import {verifyCreation,verifyBoard,verifyHistory,verifyResultEditor,verifyCatalog} from './task-browser-checks.mjs';
 import {verifyVisual} from './visual-browser-checks.mjs';
 const review=process.argv.includes('--visual-review');
 const root=process.cwd(), library=process.argv.includes('--library'), output=path.join(root,review?'storage/framework/testing/visual-review':library?'storage/framework/testing/module-ui-review':'docs/modul-pengguna/gambar');
@@ -65,6 +65,14 @@ try {
     {name:'fo-report',selector:'.fixed.inset-0 > div',cues:['input[value="pagi"]','input[value="siang"]','form button']},
   ];
   if(process.argv.includes('--verify-tasks')) shots.push({name:'create-task-mobile',source:'create-task',selector:'[data-task-period]',cues:[],viewportWidth:390,height:1100},{name:'fo-task-board-mobile',source:'fo-task-board',selector:'[data-task-board]',cues:[],viewportWidth:390,height:2100});
+  if(process.argv.includes('--verify-templates')) {
+    shots.length=0;
+    for(const source of ['director-template','director-template-ready']) for(const viewportWidth of [390,1366]) shots.push({name:source+'-'+viewportWidth,source,selector:'main',cues:[],viewportWidth,height:1800});
+  }
+  if(process.argv.includes('--verify-catalog')) {
+    shots.length=0;
+    for(const viewportWidth of [390,1366]) shots.push({name:'catalog-fields-'+viewportWidth,source:'catalog-fields',selector:'main',cues:[],viewportWidth,height:1800});
+  }
   const only=process.argv.find(a=>a.startsWith('--only='))?.slice(7).split(',');
   for(const shot of shots.filter(s=>!only||only.includes(s.name))){
     if(!library)await send('Emulation.setDeviceMetricsOverride',{width:shot.viewportWidth||1000,height:850,deviceScaleFactor:1,mobile:false});
@@ -74,7 +82,9 @@ try {
     if(!await evaluate(`document.readyState==='complete' && !!window.Alpine && [...document.querySelectorAll('link[rel="stylesheet"]')].every(l=>l.sheet)`)) throw Error('Assets not loaded: regenerate capture-fixtures.php after npm build.');
     if(!review || !shot.shell)
     await evaluate(`document.querySelectorAll('details').forEach(d=>d.open=true);document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',e=>e.preventDefault()));document.querySelectorAll('.sticky').forEach(e=>e.style.position='static');let el=document.querySelector('main');while(el){el.style.overflow='visible';el.style.height='auto';el.style.maxHeight='none';el=el.parentElement;}`);
-    if(review) console.log('PASS visual',shot.name,await evaluate('('+verifyVisual.toString()+')('+JSON.stringify({shell:!!shot.shell})+')'));
+    if(review && !process.argv.includes('--verify-catalog')) console.log('PASS visual',shot.name,await evaluate('('+verifyVisual.toString()+')('+JSON.stringify({shell:!!shot.shell})+')'));
+    if(process.argv.includes('--verify-templates')) console.log('PASS editor',await evaluate('('+verifyResultEditor.toString()+')()'));
+    if(process.argv.includes('--verify-catalog')) console.log('PASS catalog',await evaluate('('+verifyCatalog.toString()+')()'));
     if(process.argv.includes('--verify-tasks') && ['create-task-period','create-task-mobile'].includes(shot.name)) console.log('PASS creation',await evaluate('('+verifyCreation.toString()+')()'));
     if(process.argv.includes('--verify-tasks') && shot.name.includes('task-history')) console.log('PASS history',await evaluate('('+verifyHistory.toString()+')()'));
     if(process.argv.includes('--verify-tasks') && shot.name.includes('task-board')) {

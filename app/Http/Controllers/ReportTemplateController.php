@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ReportField;
 use App\Models\ReportTemplateItem;
 use App\Services\ReportTemplateService;
+use App\Support\TemplateCatalog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,24 +22,24 @@ class ReportTemplateController extends Controller
         $user = Auth::user();
         [$role, $month, $divisionKey] = $this->context($request);
 
-        $fields = $this->divisionFields($divisionKey);
         $items = ReportTemplateItem::forSubject("role:{$role}")->forMonth($month)
             ->get()->keyBy('field_id');
+        $fields = TemplateCatalog::ordered($this->divisionFields($divisionKey, $items->keys()->all()), $items);
 
-        $divisionItems = $items->filter(fn($i) => $fields->has($i->field_id));
+        $divisionItems = $items->filter(fn ($i) => $fields->has($i->field_id));
 
         return view('report-templates.index', [
-            'roles'         => self::ROLES,
-            'role'          => $role,
-            'month'         => $month,
-            'divisionKey'   => $divisionKey,
-            'divisions'     => config('daily_report_fo.score_divisions'),
-            'fields'        => $fields,
-            'items'         => $items,
-            'editable'      => $this->service->isMonthEditable($user, $month),
-            'isSuperadmin'  => $user->hasRole('superadmin'),
-            'draftCount'    => $divisionItems->whereNull('activated_at')->count(),
-            'activeCount'   => $divisionItems->whereNotNull('activated_at')->count(),
+            'roles' => self::ROLES,
+            'role' => $role,
+            'month' => $month,
+            'divisionKey' => $divisionKey,
+            'divisions' => config('daily_report_fo.score_divisions'),
+            'fields' => $fields,
+            'items' => $items,
+            'editable' => $this->service->isMonthEditable($user, $month),
+            'isSuperadmin' => $user->hasRole('superadmin'),
+            'draftCount' => $divisionItems->whereNull('activated_at')->count(),
+            'activeCount' => $divisionItems->whereNotNull('activated_at')->count(),
         ]);
     }
 
@@ -53,12 +54,14 @@ class ReportTemplateController extends Controller
         }
 
         $subjectKey = "role:{$role}";
-        $fields = $this->divisionFields($divisionKey);
         $existing = ReportTemplateItem::forSubject($subjectKey)->forMonth($month)->get()->keyBy('field_id');
+        $fields = $this->divisionFields($divisionKey, $existing->keys()->all());
         $input = $request->input('items', []);
+        TemplateCatalog::assertAvailable($input, $existing);
+        $priorities = TemplateCatalog::priorities($request, $fields, $existing);
 
         $formulas = array_keys(config('daily_report_fo.formulas', []));
-        $pick = fn($value, array $allowed) => in_array($value, $allowed, true) ? $value : null;
+        $pick = fn ($value, array $allowed) => in_array($value, $allowed, true) ? $value : null;
 
         // Pass 1: susun rencana dan kumpulkan error, belum menulis apa pun
         $plan = [];
@@ -75,6 +78,7 @@ class ReportTemplateController extends Controller
 
             if (empty($row['use'])) {
                 $plan[] = ['delete', $item, $field, null];
+
                 continue;
             }
 
@@ -84,6 +88,7 @@ class ReportTemplateController extends Controller
             if ($isKpi && isset($row['weight']) && $row['weight'] !== '') {
                 if (! is_numeric($row['weight']) || $row['weight'] < 0 || $row['weight'] > 100) {
                     $errors[] = "{$field->name}: bobot harus angka 0 sampai 100.";
+
                     continue;
                 }
 
@@ -95,6 +100,7 @@ class ReportTemplateController extends Controller
             if (isset($row['limit']) && $row['limit'] !== '') {
                 if (! is_numeric($row['limit']) || $row['limit'] < 0) {
                     $errors[] = "{$field->name}: batas harus angka 0 atau lebih.";
+
                     continue;
                 }
 
@@ -107,6 +113,7 @@ class ReportTemplateController extends Controller
             if ($limitMode === 'percent_of') {
                 if ($limitValue !== null && ! $baseId) {
                     $errors[] = "{$field->name}: pilih field pembanding untuk batas persen.";
+
                     continue;
                 }
 
@@ -115,6 +122,7 @@ class ReportTemplateController extends Controller
 
                 if ($baseId && ! $baseUsed) {
                     $errors[] = "{$field->name}: field pembanding harus dipakai di template ini juga (centang Pakai).";
+
                     continue;
                 }
             } else {
@@ -125,6 +133,7 @@ class ReportTemplateController extends Controller
 
             if (in_array($field->input_source, ['upload', 'daily'], true) && $effectiveFormula === 'cap_actual') {
                 $errors[] = "{$field->name}: field berumber upload tidak bisa memakai rumus batasi-realisasi.";
+
                 continue;
             }
 
@@ -132,11 +141,13 @@ class ReportTemplateController extends Controller
 
             if ($field->input_source === 'daily' && $rollupValue !== 'self') {
                 $errors[] = "{$field->name}: isian laporan harian hanya bisa memakai cakupan Data sendiri.";
+
                 continue;
             }
 
             if ($isKpi && $effectiveFormula === 'green_count') {
                 $errors[] = "{$field->name}: rumus Hitung cabang hijau belum didukung. Pakai Rasio, dengan jumlah cabang hijau sebagai angkanya.";
+
                 continue;
             }
 
@@ -146,6 +157,7 @@ class ReportTemplateController extends Controller
                 && $limitValue === null
             ) {
                 $errors[] = "{$field->name}: cakupan bawahan wajib punya batas (tidak ada upload untuk cakupan ini).";
+
                 continue;
             }
 
@@ -154,31 +166,34 @@ class ReportTemplateController extends Controller
             if ($autoSource === 'attendance') {
                 if (! in_array($role, ['manager', 'korwil'], true)) {
                     $errors[] = "{$field->name}: sumber otomatis kepatuhan hanya untuk template AM dan Korwil.";
+
                     continue;
                 }
 
                 if (! $isKpi || $effectiveFormula !== 'ratio' || $rollupValue !== 'self' || $field->input_type !== 'number') {
                     $errors[] = "{$field->name}: kepatuhan otomatis hanya untuk item KPI bertipe angka dengan rumus Rasio dan cakupan Data sendiri.";
+
                     continue;
                 }
             }
 
             $data = [
-                'is_kpi'       => $isKpi,
-                'weight'       => $weight,
-                'limit_value'         => $limitValue,
-                'limit_mode'          => $limitMode,
+                'is_kpi' => $isKpi,
+                'weight' => $weight,
+                'limit_value' => $limitValue,
+                'limit_mode' => $limitMode,
                 'limit_base_field_id' => $baseId,
-                'rollup'              => $pick($row['rollup'] ?? null, ['self', 'managed', 'all']) ?? 'self',
+                'rollup' => $pick($row['rollup'] ?? null, ['self', 'managed', 'all']) ?? 'self',
                 'auto_source' => $autoSource,
-                'formula'      => $pick($row['formula'] ?? null, $formulas),
-                'level'        => $pick($row['level'] ?? null, ['user', 'branch']),
+                'formula' => $pick($row['formula'] ?? null, $formulas),
+                'level' => $pick($row['level'] ?? null, ['user', 'branch']),
                 'collect_mode' => $pick($row['collect_mode'] ?? null, ['sum', 'latest']),
-                'direction'    => $pick($row['direction'] ?? null, ['higher_better', 'lower_better']),
+                'direction' => $pick($row['direction'] ?? null, ['higher_better', 'lower_better']),
             ];
 
             if ($data['is_kpi'] && ! ($data['formula'] ?? $field->formula)) {
                 $errors[] = "{$field->name}: field KPI wajib punya rumus (isi di master field atau pilih rumus di sini).";
+
                 continue;
             }
 
@@ -190,25 +205,31 @@ class ReportTemplateController extends Controller
         }
 
         // Pass 2: tulis
-        DB::transaction(function () use ($plan, $subjectKey, $month, $user) {
+        DB::transaction(function () use ($plan, $subjectKey, $month, $user, $priorities) {
             foreach ($plan as [$action, $item, $field, $data]) {
+                if ($action === 'save' && isset($priorities[$field->id])) {
+                    $data['selection_priority'] = $priorities[$field->id];
+                }
                 if ($action === 'delete') {
                     $item?->delete();
                 } elseif ($item) {
                     $item->update($data);
                 } else {
                     ReportTemplateItem::create($data + [
-                        'subject_key'  => $subjectKey,
+                        'subject_key' => $subjectKey,
                         'period_month' => $month->toDateString(),
-                        'field_id'     => $field->id,
-                        'created_by'   => $user->id,
+                        'field_id' => $field->id,
+                        'created_by' => $user->id,
                     ]);
                 }
             }
         });
 
+        $saved = ReportTemplateItem::forSubject($subjectKey)->forMonth($month)->whereIn('field_id', $fields->keys())->get();
+        $composition = app(\App\Services\KpiCompositionService::class)->settings($subjectKey, $month)->get($divisionKey);
+
         return $this->redirectBack($role, $month, $divisionKey)
-            ->with('success', 'Draf template tersimpan. Klik Aktifkan agar berlaku.');
+            ->with(\App\Support\KpiTemplateStatus::feedback($saved, $composition ? (float) $composition->task_percent : null));
     }
 
     public function activate(Request $request)
@@ -221,7 +242,8 @@ class ReportTemplateController extends Controller
                 ->with('error', 'Template bulan yang sudah lewat tidak bisa diaktifkan.');
         }
 
-        $fieldIds = $this->divisionFields($divisionKey)->keys();
+        $existingIds = ReportTemplateItem::forSubject("role:{$role}")->forMonth($month)->pluck('field_id')->all();
+        $fieldIds = $this->divisionFields($divisionKey, $existingIds)->keys();
 
         $kpiItems = ReportTemplateItem::forSubject("role:{$role}")->forMonth($month)
             ->whereIn('field_id', $fieldIds)->where('is_kpi', true)->get();
@@ -273,32 +295,32 @@ class ReportTemplateController extends Controller
         }
 
         $subjectKey = "role:{$role}";
-        $fields = $this->divisionFields($divisionKey);
+        $previous = ReportTemplateItem::forSubject($subjectKey)->forMonth($month->copy()->subMonth())->with('field')->get();
+        $fields = $this->divisionFields($divisionKey, $previous->pluck('field_id')->all());
         $existingIds = ReportTemplateItem::forSubject($subjectKey)->forMonth($month)->pluck('field_id');
 
-        $source = ReportTemplateItem::forSubject($subjectKey)->forMonth($month->copy()->subMonth())
-            ->whereIn('field_id', $fields->keys())
-            ->whereNotIn('field_id', $existingIds)
-            ->get();
+        $candidates = $previous->whereIn('field_id', $fields->keys())->whereNotIn('field_id', $existingIds);
+        $source = TemplateCatalog::copyable($candidates, $existingIds);
 
         foreach ($source as $item) {
             ReportTemplateItem::create([
-                'subject_key'    => $subjectKey,
-                'period_month'   => $month->toDateString(),
-                'field_id'       => $item->field_id,
-                'is_kpi'         => $item->is_kpi,
-                'weight'         => $item->weight,
-                'limit_value'         => $item->limit_value,
-                'limit_mode'          => $item->limit_mode,
+                'subject_key' => $subjectKey,
+                'period_month' => $month->toDateString(),
+                'field_id' => $item->field_id,
+                'is_kpi' => $item->is_kpi,
+                'weight' => $item->weight,
+                'limit_value' => $item->limit_value,
+                'limit_mode' => $item->limit_mode,
                 'limit_base_field_id' => $item->limit_base_field_id,
-                'rollup'              => $item->rollup,
+                'rollup' => $item->rollup,
                 'auto_source' => $item->auto_source,
-                'level'          => $item->level,
-                'collect_mode'   => $item->collect_mode,
-                'formula'        => $item->formula,
-                'direction'      => $item->direction,
+                'level' => $item->level,
+                'collect_mode' => $item->collect_mode,
+                'formula' => $item->formula,
+                'direction' => $item->direction,
                 'score_division' => $item->score_division,
-                'created_by'     => $user->id,
+                'created_by' => $user->id,
+                'selection_priority' => $item->selection_priority,
             ]);
         }
 
@@ -307,7 +329,8 @@ class ReportTemplateController extends Controller
             : "{$source->count()} item disalin sebagai draf. Periksa lalu klik Aktifkan.";
 
         return $this->redirectBack($role, $month, $divisionKey)
-            ->with($source->isEmpty() ? 'error' : 'success', $message);
+            ->with($source->isEmpty() ? 'error' : 'success', $message)
+            ->with('warning', TemplateCatalog::copyWarning($candidates->count() - $source->count()));
     }
 
     public function reopen(Request $request)
@@ -316,8 +339,9 @@ class ReportTemplateController extends Controller
 
         [$role, $month, $divisionKey] = $this->context($request);
 
+        $existingIds = ReportTemplateItem::forSubject("role:{$role}")->forMonth($month)->pluck('field_id')->all();
         $count = ReportTemplateItem::forSubject("role:{$role}")->forMonth($month)
-            ->whereIn('field_id', $this->divisionFields($divisionKey)->keys())
+            ->whereIn('field_id', $this->divisionFields($divisionKey, $existingIds)->keys())
             ->whereNotNull('activated_at')
             ->update(['activated_at' => null, 'activated_by' => null]);
 
@@ -347,24 +371,27 @@ class ReportTemplateController extends Controller
             abort_unless($divisionKey, 403, 'Divisi Anda tidak memiliki bagian template.');
         }
 
-        if (!$request->isMethod('GET')) app(\App\Services\KpiCompositionService::class)->assertEditable($month);
+        if (! $request->isMethod('GET')) {
+            app(\App\Services\KpiCompositionService::class)->assertEditable($month);
+        }
+
         return [$role, $month, $divisionKey];
     }
 
     /** Field aktif yang termasuk divisi ini, dikunci dengan id. */
-    private function divisionFields(string $divisionKey)
+    private function divisionFields(string $divisionKey, array $includeFieldIds = [])
     {
-        return ReportField::active()->ordered()->with('category')->get()
+        return ReportField::active()->inCatalog($includeFieldIds)->ordered()->with('category')->get()
             // ->filter(fn($f) => $this->service->fieldDivision($f) === $divisionKey)
-            ->filter(fn($f) => $this->service->belongsToDivision($f, $divisionKey))
+            ->filter(fn ($f) => $this->service->belongsToDivision($f, $divisionKey))
             ->keyBy('id');
     }
 
     private function redirectBack(string $role, Carbon $month, string $divisionKey)
     {
         return redirect()->route('report-templates.index', [
-            'role'     => $role,
-            'month'    => $month->format('Y-m'),
+            'role' => $role,
+            'month' => $month->format('Y-m'),
             'division' => $divisionKey,
         ]);
     }

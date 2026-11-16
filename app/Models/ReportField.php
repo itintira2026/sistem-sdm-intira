@@ -27,12 +27,14 @@ class ReportField extends Model
         'score_division',
         'input_source',
         'owner_division_id',
+        'archived_at',
     ];
 
     protected $casts = [
         'is_required' => 'boolean',
         'is_active' => 'boolean',
         'validation_rules' => 'array',
+        'archived_at' => 'datetime',
     ];
 
     // Relationship
@@ -56,6 +58,23 @@ class ReportField extends Model
     public function scopeOrdered($query)
     {
         return $query->orderBy('order', 'asc');
+    }
+
+    /** Catalog visibility only; never use this scope in scoring/data-entry loaders. */
+    public function scopeInCatalog($query, array $existingFieldIds = [])
+    {
+        return $query->where(function ($query) use ($existingFieldIds) {
+            $query->whereNull('archived_at');
+            if ($existingFieldIds) {
+                $query->orWhereIn('id', $existingFieldIds);
+            }
+        });
+    }
+
+    public function hasRelatedData(): bool
+    {
+        return $this->details()->exists() || $this->targets()->exists()
+            || $this->dailyEntries()->exists() || $this->dailyAttachments()->exists();
     }
 
     public function scopeForForm($query)

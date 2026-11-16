@@ -77,3 +77,56 @@ export async function verifyHistory() {
     assert(document.documentElement.scrollWidth<=innerWidth+1,'History overflows viewport');
     return {history:true,statuses:true,filters:true,width:innerWidth};
 }
+
+export async function verifyResultEditor() {
+    const assert=(value,label)=>{if(!value)throw Error(label);};
+    const tick=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const root=document.querySelector('[data-result-editor]');
+    const data=Alpine.$data(root);await tick();
+    const rowOrder=[...root.querySelectorAll('[data-field-row]')].map(row=>row.id).join(',');
+    const ready=location.pathname.endsWith('-ready');
+    const activate=root.querySelector('[data-activate-template]');
+    assert(data.summary.total===(ready?90:70),'Initial total must include locked and draft indicators');
+    assert(activate.disabled===!ready,'Saved activation availability');
+    assert(root.querySelector('[data-weight-summary]').getBoundingClientRect().top<root.querySelector('[data-field-row]').getBoundingClientRect().top,'Counter must precede indicators');
+    assert(root.querySelector('[data-template-state]').textContent.includes('Aktif dengan tambahan draf'),'Mixed status visible');
+    const weight=root.querySelector('[name="items[602][weight]"]');weight.value='50';weight.dispatchEvent(new Event('input',{bubbles:true}));await tick();
+    assert(data.summary.total===90 && data.summary.valid,'Nested input must update the total for all rows');
+    assert(data.dirty && activate.disabled,'Unsaved edits must block activation');
+    const unused=root.querySelector('#indicator-603');
+    unused.querySelector('.kpi-cb').checked=true;unused.querySelector('.kpi-cb').dispatchEvent(new Event('change',{bubbles:true}));
+    const unusedWeight=unused.querySelector('[data-indicator-weight]');unusedWeight.value='99';unusedWeight.dispatchEvent(new Event('input',{bubbles:true}));await tick();
+    assert(data.summary.total===90,'Unused KPI checkbox must not consume budget');
+    const use=unused.querySelector('[data-indicator-use]');use.checked=true;use.dispatchEvent(new Event('change',{bubbles:true}));await tick();
+    assert(data.summary.total===189 && data.summary.remaining===-99 && !data.summary.valid,'Excess budget must be live');
+    assert(JSON.stringify(data.selectionOrder)===JSON.stringify(['603']),'Positive clicks tracked once per indicator');
+    const payload=new FormData(root.querySelector('[data-template-save]'));
+    assert(payload.getAll('selection_order[]').join(',')==='603','Saved payload preserves selection order');
+    assert([...root.querySelectorAll('[data-field-row]')].map(row=>row.id).join(',')===rowOrder,'No row movement while editing');
+    use.checked=false;use.dispatchEvent(new Event('change',{bubbles:true}));weight.value='';weight.dispatchEvent(new Event('input',{bubbles:true}));await tick();
+    assert(data.summary.total===40 && !data.summary.valid,'Missing weight must remain incomplete');
+    assert(root.querySelector('[name="items[601][weight]"]').disabled,'Active indicator must remain locked');
+    const form=document.querySelector('[data-create-indicator] form');assert(form && !form.querySelector('[name="owner_division_id"]'),'Director creation must follow subject division');
+    assert(form.querySelector('[name="new_indicator[input_source]"]').value==='upload','Default source is upload');
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'Editor horizontal overflow');
+    return {width:innerWidth,locked:true,liveTotal:true,unused:true,dirtyGuard:true,status:true};
+}
+
+export async function verifyCatalog() {
+    const assert=(value,label)=>{if(!value)throw Error(label);};
+    assert(document.querySelector('[name="catalog"]').value==='all','Catalog filter state');
+    assert(document.querySelector('form[action$="/archive"]'),'Archive action');
+    assert(document.querySelector('form[action$="/restore"]'),'Restore action');
+    const row=document.querySelector('tbody tr');
+    row.querySelector('button[onclick]').click();
+    const form=document.querySelector('#fieldForm');
+    const active=document.querySelector('#fInputActive');
+    assert(active.checked && active.disabled,'Referenced active field cannot be deactivated');
+    assert(new FormData(form).get('is_active')==='1','Locked active status must survive normal edit submission');
+    assert(!document.querySelector('#activeLockNote').classList.contains('hidden'),'Explain why status is locked');
+    resetFieldForm();
+    assert(!active.disabled && active.checked,'New field active state editable');
+    assert(new FormData(form).getAll('is_active').join(',')==='1','Reset must not duplicate hidden active state');
+    assert(document.documentElement.scrollWidth<=innerWidth+1,'Catalog horizontal overflow');
+    return {width:innerWidth,archive:true,restore:true,activeLock:true,normalEdit:true,reset:true};
+}

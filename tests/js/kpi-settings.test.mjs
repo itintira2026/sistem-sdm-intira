@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeResultWeights, resultIndicator } from '../../resources/js/kpi-settings.js';
+import { summarizeResultWeights, resultIndicator, resultEditor } from '../../resources/js/kpi-settings.js';
 
 test('summary uses original weights and the selected result budget', () => {
     const rows = [45,27,18].map(weight => ({kpi:true,weight:String(weight)}));
@@ -31,4 +31,31 @@ test('unsupported options remain visible and are explained honestly', () => {
     assert.equal(row.unsupported,true);
     row.formula='ratio'; assert.equal(row.unsupported,false);
     row.collect='latest'; assert.equal(row.unsupported,true);
+});
+
+test('unused indicators do not consume budget and zero allocation is valid', () => {
+    const result=summarizeResultWeights([{used:true,kpi:true,weight:40},{used:true,kpi:true,weight:50},{used:false,kpi:true,weight:99}],90,true);
+    assert.equal(result.total,90);assert.equal(result.valid,true);
+    assert.equal(summarizeResultWeights([{used:true,kpi:true,weight:''}],90,true).valid,false);
+    assert.equal(summarizeResultWeights([],0,true).valid,true);
+    assert.equal(summarizeResultWeights([{kpi:true,weight:''}],100,false).valid,true);
+    assert.equal(summarizeResultWeights([{kpi:true,weight:50},{kpi:true,weight:''}],100,false).valid,false);
+});
+
+test('editor records positive selection clicks in order without moving rows while editing', () => {
+    const editor = resultEditor({budget:100,hasComposition:true});
+    editor.refresh = () => {};
+    const event = (id, {checked=true, disabled=false, type='change', selection=true}={}) => ({
+        type, target: {checked, disabled, matches:()=>selection, closest:()=>({dataset:{fieldId:id}})},
+    });
+    editor.changed(event('3'));
+    editor.changed(event('4'));
+    editor.changed(event('3'));
+    assert.deepEqual(editor.selectionOrder,['4','3']);
+    editor.changed(event('2',{checked:false}));
+    editor.changed(event('1',{disabled:true}));
+    editor.changed(event('2',{type:'input'}));
+    editor.changed(event('2',{selection:false}));
+    assert.deepEqual(editor.selectionOrder,['4','3']);
+    assert.equal(editor.dirty,true);
 });

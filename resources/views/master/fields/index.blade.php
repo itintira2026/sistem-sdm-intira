@@ -19,6 +19,7 @@
             $flt['category_id'] ||
             $flt['source'] ||
             $flt['status'] ||
+            $flt['catalog'] !== 'available' ||
             $flt['data'] ||
             $flt['division'] ||
             $flt['sort'] !== 'default';
@@ -26,6 +27,9 @@
 
     <div class="py-8">
         <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
+            <div class="p-4 mb-4 text-sm text-teal-900 bg-teal-50 border border-teal-100 rounded-lg">
+                <strong>Indikator sudah tidak relevan?</strong> Gunakan <strong>Arsipkan dari katalog</strong> agar tidak ditawarkan untuk template baru. Template yang sudah memakai indikator ini tetap berjalan, termasuk isian dan penilaiannya. Arsip dapat dipulihkan. Nonaktifkan hanya untuk indikator yang belum dipakai dan belum memiliki data.
+            </div>
 
             @if (session('success'))
                 <div class="p-4 mb-4 text-green-700 bg-green-100 rounded-lg">{{ session('success') }}</div>
@@ -104,6 +108,14 @@
                                 </select>
                             </div>
                             <div>
+                                <label class="block mb-1 text-xs font-medium text-gray-500">Katalog</label>
+                                <select name="catalog" onchange="this.form.submit()" class="{{ $inp }}">
+                                    <option value="available" @selected($flt['catalog'] === 'available')>Tersedia</option>
+                                    <option value="archived" @selected($flt['catalog'] === 'archived')>Diarsipkan</option>
+                                    <option value="all" @selected($flt['catalog'] === 'all')>Semua</option>
+                                </select>
+                            </div>
+                            <div>
                                 <label class="block mb-1 text-xs font-medium text-gray-500">Data</label>
                                 <select name="data" onchange="this.form.submit()" class="{{ $inp }}">
                                     <option value="">Semua</option>
@@ -156,6 +168,7 @@
                                         <tr class="hover:bg-gray-50">
                                             <td class="px-4 py-3">
                                                 <p class="font-medium text-gray-800">{{ $field->name }}</p>
+                                                @if($field->archived_at)<span class="inline-block mt-1 px-2 py-0.5 text-xs text-amber-800 bg-amber-50 rounded">Diarsipkan dari katalog</span>@endif
                                                 <code class="text-xs text-gray-400">{{ $field->code }}</code>
                                                 @if ($field->help_text)
                                                     <p class="text-xs italic text-gray-400 mt-0.5">
@@ -212,10 +225,15 @@
                                             </td>
                                             <td class="px-4 py-3 text-center">
                                                 @if ($field->can_manage)
-                                                    <div class="flex justify-center gap-2">
+                                                    <div class="flex flex-wrap justify-center gap-2">
                                                         <button type="button"
                                                             onclick="openEditField({{ $field->toJson() }})"
                                                             class="px-2 py-1 text-xs text-blue-700 rounded bg-blue-50 hover:bg-blue-100">Edit</button>
+                                                        <form method="POST" action="{{ route($field->archived_at ? 'master.fields.restore' : 'master.fields.archive', $field) }}"
+                                                            onsubmit="return confirm('{{ $field->archived_at ? 'Pulihkan indikator ke katalog? Status aktif tidak berubah dan tidak otomatis masuk ke template.' : 'Arsipkan dari katalog? Template yang sudah memakai indikator ini, data, dan penilaiannya tetap berjalan.' }}')">
+                                                            @csrf
+                                                            <button type="submit" class="px-2 py-1 text-xs text-amber-800 rounded bg-amber-50 hover:bg-amber-100">{{ $field->archived_at ? 'Pulihkan' : 'Arsipkan dari katalog' }}</button>
+                                                        </form>
                                                         @if ($field->deletable)
                                                             <form method="POST"
                                                                 action="{{ route('master.fields.destroy', $field->id) }}"
@@ -226,7 +244,7 @@
                                                             </form>
                                                         @else
                                                             <button type="button" disabled
-                                                                title="{{ $field->locked ? 'Sudah punya data. Nonaktifkan saja.' : 'Dipakai di template. Nonaktifkan saja.' }}"
+                                                                title="Sudah dipakai atau memiliki data. Gunakan Arsipkan dari katalog."
                                                                 class="px-2 py-1 text-xs text-gray-400 bg-gray-100 rounded cursor-not-allowed">Hapus</button>
                                                         @endif
                                                     </div>
@@ -260,7 +278,7 @@
                                 <div id="lockNote" class="hidden p-2 text-xs text-red-700 rounded bg-red-50">
                                     🔒 Field ini sudah punya data. Kode, tipe, level, cara kumpul, dan sumber nilai
                                     tidak bisa diubah.
-                                    Nonaktifkan field ini dan buat field baru kalau perlu.
+                                    Arsipkan dari katalog dan buat indikator baru untuk kebutuhan berikutnya.
                                 </div>
 
                                 <div>
@@ -419,9 +437,11 @@
                                     <label class="flex items-center gap-2 text-sm text-gray-700">
                                         <input type="checkbox" name="is_active" id="fInputActive" value="1"
                                             checked class="w-4 h-4 text-teal-600 border-gray-300 rounded">
+                                        <input type="hidden" name="is_active" id="fActiveKeep" value="1" disabled>
                                         Aktif
                                     </label>
                                 </div>
+                                <p id="activeLockNote" class="hidden text-xs text-amber-800">Status aktif dikunci karena indikator sudah dipakai atau memiliki data. Gunakan Arsipkan dari katalog untuk menyembunyikannya dari pilihan baru.</p>
                             </div>
 
                             <div class="flex gap-2 mt-5">
@@ -486,6 +506,7 @@
             document.getElementById('fInputOrder').value = field.order ?? 0;
             document.getElementById('fInputRequired').checked = field.is_required == 1;
             document.getElementById('fInputActive').checked = field.is_active == 1;
+            setActiveLock(field.is_active && (field.locked || field.used_in_template));
 
             setIfPresent('fInputOwner', field.owner_division_id ?? 'umum');
             setIfPresent('fInputDivision', field.score_division ?? '');
@@ -504,12 +525,18 @@
             document.getElementById('fieldMethodField').innerHTML = '';
             document.getElementById('fieldForm').reset();
             document.getElementById('fInputActive').checked = true;
+            setActiveLock(false);
 
             setLock(false);
             showFormulaHelp();
         }
 
         document.getElementById('fInputFormula').addEventListener('change', showFormulaHelp);
+        function setActiveLock(locked) {
+            document.getElementById('fInputActive').disabled = !!locked;
+            document.getElementById('fActiveKeep').disabled = !locked;
+            document.getElementById('activeLockNote').classList.toggle('hidden', !locked);
+        }
         document.addEventListener('DOMContentLoaded', showFormulaHelp);
     </script>
 </x-app-layout>

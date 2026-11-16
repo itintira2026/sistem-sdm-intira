@@ -15,11 +15,12 @@
         'auto_source'=>['Sumber otomatis','Kepatuhan otomatis hanya berlaku untuk indikator angka dengan metode rasio.']];
     if(!$personMode) $advanced=['level'=>['Tingkat data','Tentukan apakah target disiapkan per orang atau per cabang.']]+$advanced;
 @endphp
-<article data-field-row class="bg-white border border-gray-200 rounded-xl overflow-hidden" x-data="kpiResultIndicator(@js($indicatorOptions))">
+<article id="indicator-{{ $field->id }}" data-field-row data-field-id="{{ $field->id }}" class="bg-white border border-gray-200 rounded-xl overflow-hidden {{ session('new_indicator_id')==$field->id ? 'ring-2 ring-teal-500' : '' }}" x-data="kpiResultIndicator(@js($indicatorOptions))">
     <div class="px-5 py-4 flex flex-wrap justify-between items-start gap-2 border-b border-gray-100">
         <div><h3 class="font-semibold text-gray-900">{{ $field->name }}</h3><p class="mt-1 text-xs text-gray-500"><span x-text="sourceLabel"></span> · {{ $field->category?->name ?? 'Tanpa kategori' }}</p></div>
         <span class="px-2 py-1 text-xs rounded-md {{ $locked ? 'text-green-800 bg-green-50' : 'text-gray-600 bg-gray-100' }}">{{ $locked ? 'Aktif · terkunci' : ($item ? 'Draf' : 'Belum digunakan') }}</span>
     </div>
+    @if($field->archived_at)<p class="px-5 pt-3 text-xs text-amber-800"><strong>Diarsipkan dari katalog.</strong> Tetap digunakan pada template ini. Tidak ditawarkan untuk pilihan baru atau salin bulan berikutnya.</p>@endif
     <div class="p-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4 items-start">
         <label class="flex items-start gap-2 text-sm">@include('kpi-settings.control',['control'=>'use'])<span>Gunakan indikator<span class="block mt-1 text-xs text-gray-500">Masukkan ke template periode ini.</span></span></label>
         <label class="flex items-start gap-2 text-sm">@include('kpi-settings.control',['control'=>'kpi'])<span>Masuk penilaian KPI<span class="block mt-1 text-xs text-gray-500">Berkontribusi pada nilai. Aktifkan juga “Gunakan indikator”.</span></span></label>

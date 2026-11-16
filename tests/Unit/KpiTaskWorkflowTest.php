@@ -436,6 +436,342 @@ class KpiTaskWorkflowTest extends TestCase
         $this->actingAs($fo)->get(route('tasks.my-kpi'))->assertOk()->assertSee('20.000%')->assertSee('80.00%')->assertSee('8.00 poin')->assertSee('periode lama');
     }
 
+    private function resultEditorSchema(): void
+    {
+        Schema::create('report_categories',function(Blueprint $t){$t->id();$t->string('name');$t->string('code')->unique();$t->text('description')->nullable();$t->integer('order')->default(0);$t->boolean('is_active')->default(true);$t->timestamps();});
+        Schema::create('report_fields',function(Blueprint $t){
+            $t->id();$t->unsignedBigInteger('category_id');$t->unsignedBigInteger('owner_division_id')->nullable();$t->string('name');$t->string('code')->unique();
+            $t->string('input_type')->default('number');$t->string('input_source')->default('upload');$t->string('formula')->nullable();$t->string('direction')->default('higher_better');
+            $t->string('collect_mode')->default('sum');$t->string('level')->default('user');$t->string('score_division')->nullable();$t->json('validation_rules')->nullable();
+            $t->boolean('is_required')->default(false);$t->boolean('is_active')->default(true);$t->integer('order')->default(0);$t->text('help_text')->nullable();$t->string('placeholder')->nullable();$t->timestamps();
+        });
+        Schema::create('report_template_items',function(Blueprint $t){
+            $t->id();$t->string('subject_key');$t->date('period_month');$t->unsignedBigInteger('field_id');$t->boolean('is_kpi')->default(false);$t->decimal('weight',5,2)->nullable();
+            foreach(['formula','direction','level','collect_mode','score_division','auto_source'] as $name)$t->string($name)->nullable();
+            $t->string('rollup')->default('self');$t->string('limit_mode')->default('absolute');$t->unsignedBigInteger('limit_base_field_id')->nullable();$t->decimal('limit_value',15,2)->nullable();
+            $t->unsignedBigInteger('created_by')->nullable();$t->unsignedBigInteger('activated_by')->nullable();$t->timestamp('activated_at')->nullable();$t->timestamps();
+        });
+        Schema::create('report_targets',function(Blueprint $t){$t->id();$t->date('period_month');$t->unsignedBigInteger('field_id');$t->string('subject_type');$t->unsignedBigInteger('subject_id');$t->decimal('target',15,2)->nullable();$t->decimal('actual',15,2)->nullable();$t->timestamps();});
+        foreach (['daily_report_fo_details', 'role_daily_report_entries', 'role_daily_report_attachments'] as $table) {
+            Schema::create($table, function (Blueprint $t) { $t->id(); $t->unsignedBigInteger('field_id'); $t->timestamps(); });
+        }
+        (require database_path('migrations/2026_11_17_000001_add_catalog_archive_and_template_selection_priority.php'))->up();
+        // Match MySQL DATE storage; SQLite otherwise retains Eloquent's midnight timestamp.
+        DB::statement("CREATE TRIGGER template_date_storage AFTER INSERT ON report_template_items BEGIN UPDATE report_template_items SET period_month=substr(NEW.period_month,1,10) WHERE id=NEW.id; END");
+    }
+
+    public function test_director_creates_field_for_selected_kadiv_without_activating_it(): void
+    {
+        $this->withoutVite();$this->resultEditorSchema();
+        $director=$this->user('field-director',['direktur_utama']);$kadiv=$this->user('field-kadiv',['kadiv']);
+        $division=Division::create(['code'=>'finance','name'=>'Finance']);$kadiv->update(['division_id'=>$division->id]);
+        $payload=['user_id'=>$kadiv->id,'month'=>'2026-11','kind'=>'kadiv','owner_division_id'=>999,'new_indicator'=>['name'=>'Rekap keuangan','input_type'=>'number','input_source'=>'upload']];
+        $this->actingAs($director)->post(route('user-templates.fields.store'),$payload)->assertRedirect()->assertSessionHasNoErrors();
+        $field=\App\Models\ReportField::firstOrFail();
+        $this->assertSame($division->id,(int)$field->owner_division_id);$this->assertSame('kpi_finance',$field->category->code);
+        $this->assertSame(0,\App\Models\ReportTemplateItem::count());
+        $this->get(route('user-templates.index',['user_id'=>$kadiv->id,'month'=>'2026-11']))->assertOk()->assertSee('Rekap keuangan')->assertSee('Belum digunakan')->assertSee('data-create-indicator',false);
+        $this->actingAs($kadiv)->post(route('user-templates.fields.store'),$payload)->assertForbidden();
+        $this->actingAs($director)->get(route('master.fields.index'))->assertForbidden();
+        $staff=$this->user('field-staff',['staff']);$staff->update(['division_id'=>$division->id]);
+        $this->post(route('user-templates.fields.store'),array_replace($payload,['user_id'=>$staff->id]))->assertForbidden();
+        $this->post(route('user-templates.fields.store'),array_replace($payload,['month'=>'2026-10']))->assertForbidden();
+        $this->assertSame(1,\App\Models\ReportField::count());
+    }
+
+    public function test_draft_weight_feedback_and_activation_status_are_explicit(): void
+    {
+        $this->withoutVite();$this->resultEditorSchema();
+        $director=$this->user('draft-director',['direktur_bisnis']);$kadiv=$this->user('draft-kadiv',['kadiv']);
+        $division=Division::create(['code'=>'penjualan','name'=>'Penjualan']);$kadiv->update(['division_id'=>$division->id]);
+        $category=\App\Models\ReportCategory::create(['code'=>'kpi_penjualan','name'=>'Penjualan']);
+        $field=\App\Models\ReportField::create(['category_id'=>$category->id,'owner_division_id'=>$division->id,'name'=>'Penjualan bulanan','code'=>'sales_example','input_type'=>'number','input_source'=>'upload','formula'=>'ratio','is_active'=>true]);
+        KpiComposition::create(['subject_key'=>'user:'.$kadiv->id,'period_month'=>'2026-11-01','division'=>'penjualan','task_percent'=>10]);
+        $context=['user_id'=>$kadiv->id,'month'=>'2026-11','kind'=>'kadiv'];
+        $payload=$context+['items'=>[$field->id=>['use'=>1,'kpi'=>1,'weight'=>80,'formula'=>'ratio']]];
+        $this->actingAs($director)->post(route('user-templates.save'),$payload)->assertSessionHasNoErrors()->assertSessionHas('warning',fn($text)=>str_contains($text,'10,00%'));
+        $this->get(route('user-templates.index',$context))->assertOk()->assertSee('Draf — belum aktif')->assertSee('data-weight-summary',false);
+        $this->get(route('person-targets.index',['kind'=>'kadiv','month'=>'2026-11']))->assertOk()->assertSee('Draf — belum aktif');
+        $this->post(route('user-templates.activate'),$context)->assertSessionHas('error');
+        $this->assertNull(\App\Models\ReportTemplateItem::first()->activated_at);
+        $payload['items'][$field->id]['weight']=90;
+        $this->post(route('user-templates.save'),$payload)->assertSessionHasNoErrors();
+        $this->post(route('user-templates.activate'),$context)->assertSessionHas('success');
+        $this->assertNotNull(\App\Models\ReportTemplateItem::first()->activated_at);
+        $this->get(route('person-targets.index',['kind'=>'kadiv','month'=>'2026-11']))->assertOk()->assertSee('Indikator aktif digunakan dalam penilaian.');
+    }
+
+    public function test_inline_indicator_respects_division_source_and_final_period(): void
+    {
+        $this->withoutVite();$this->resultEditorSchema();
+        $director=$this->user('field-operations-director',['direktur_operasional']);$kadiv=$this->user('field-no-division',['kadiv']);
+        $payload=['user_id'=>$kadiv->id,'month'=>'2026-11','kind'=>'kadiv','new_indicator'=>['name'=>'Bukti operasional','input_type'=>'file','input_source'=>'upload']];
+        $this->actingAs($director)->post(route('user-templates.fields.store'),$payload)->assertForbidden();
+        $division=Division::create(['code'=>'operasional','name'=>'Operasional']);$kadiv->update(['division_id'=>$division->id]);
+        $this->post(route('user-templates.fields.store'),$payload)->assertSessionHasErrors('new_indicator.input_source');
+        $this->assertSame(0,\App\Models\ReportField::count());
+        $payload['new_indicator']['input_source']='daily';
+        $this->post(route('user-templates.fields.store'),$payload)->assertSessionHasNoErrors();
+        $this->assertSame(['kind'=>'any'],\App\Models\ReportField::first()->validation_rules);
+        DB::table('kpi_result_snapshots')->insert(['period_month'=>'2026-11-01','role'=>'kadiv','user_id'=>$kadiv->id,'user_name'=>$kadiv->name,'username'=>$kadiv->username,'payload'=>'{}','finalized_at'=>now()]);
+        $this->post(route('user-templates.fields.store'),$payload)->assertSessionHasErrors('month');
+        $this->get(route('user-templates.index',['user_id'=>$kadiv->id,'month'=>'2026-11']))->assertOk()->assertDontSee('data-create-indicator',false);
+        $this->assertSame(1,\App\Models\ReportField::count());
+    }
+
+    public function test_role_draft_feedback_only_counts_the_selected_division(): void
+    {
+        $this->withoutVite();$this->resultEditorSchema();
+        $kadiv=$this->user('role-weight-kadiv',['kadiv']);
+        $finance=Division::create(['code'=>'finance','name'=>'Finance']);$hr=Division::create(['code'=>'hr','name'=>'HR']);$kadiv->update(['division_id'=>$finance->id]);
+        $category=\App\Models\ReportCategory::create(['code'=>'keuangan','name'=>'Keuangan']);
+        $make=fn($division,$code)=>\App\Models\ReportField::create(['category_id'=>$category->id,'owner_division_id'=>$division->id,'name'=>$code,'code'=>$code,'input_type'=>'number','input_source'=>'upload','formula'=>'ratio','is_active'=>true]);
+        $field=$make($finance,'role_finance');$other=$make($hr,'role_hr');
+        $hrItem=\App\Models\ReportTemplateItem::create(['subject_key'=>'role:fo','period_month'=>'2026-11-01','field_id'=>$other->id,'is_kpi'=>true,'weight'=>100,'activated_at'=>now()]);
+        KpiComposition::create(['subject_key'=>'role:fo','period_month'=>'2026-11-01','division'=>'finance','task_percent'=>40]);
+        $context=['role'=>'fo','division'=>'finance','month'=>'2026-11'];
+        $payload=$context+['items'=>[$field->id=>['use'=>1,'kpi'=>1,'weight'=>50,'formula'=>'ratio']]];
+        $this->actingAs($kadiv)->post(route('report-templates.save'),$payload)->assertSessionHasNoErrors()->assertSessionHas('warning',fn($text)=>str_contains($text,'10,00%'));
+        $this->get(route('report-templates.index',$context))->assertOk()->assertSee('Draf — belum aktif');
+        $payload['items'][$field->id]['weight']=60;
+        $this->post(route('report-templates.save'),$payload)->assertSessionHasNoErrors();
+        $this->post(route('report-templates.activate'),$context)->assertSessionHas('success');
+        $this->assertSame(100.0,$hrItem->fresh()->weight);
+        $this->assertNotNull(\App\Models\ReportTemplateItem::where('field_id',$field->id)->first()->activated_at);
+    }
+
+    /** A real template/editor context shared by the catalog regression cases. */
+    private function catalogFixture(): array
+    {
+        $this->withoutVite();
+        $this->resultEditorSchema();
+        $division = Division::create(['code' => 'finance', 'name' => 'Finance']);
+        $kadiv = $this->user('catalog-kadiv', ['kadiv']);
+        $kadiv->update(['division_id' => $division->id]);
+        $director = $this->user('catalog-director', ['direktur_utama']);
+        $category = \App\Models\ReportCategory::create(['code' => 'kpi_finance', 'name' => 'Finance']);
+        $fields = collect(['A', 'B', 'C', 'D'])->mapWithKeys(function ($name, $order) use ($division, $category) {
+            $field = \App\Models\ReportField::create([
+                'name' => 'Indikator '.$name, 'code' => 'catalog_'.$name, 'order' => $order,
+                'category_id' => $category->id, 'owner_division_id' => $division->id,
+                'input_type' => 'number', 'input_source' => 'upload', 'formula' => 'ratio', 'is_active' => true,
+            ]);
+            return [$name => $field];
+        });
+
+        return [$director, $kadiv, $fields, ['kind' => 'kadiv', 'user_id' => $kadiv->id, 'month' => '2026-11']];
+    }
+
+    private function catalogItem($field, string $subject, array $data = [])
+    {
+        return \App\Models\ReportTemplateItem::create($data + [
+            'subject_key' => $subject, 'period_month' => '2026-11-01', 'field_id' => $field->id,
+            'is_kpi' => true, 'weight' => 100, 'formula' => 'ratio', 'rollup' => 'self',
+        ]);
+    }
+
+    public function test_archive_keeps_existing_scores_upload_columns_and_snapshot_but_hides_new_choices(): void
+    {
+        [$director, $kadiv, $fields, $ctx] = $this->catalogFixture();
+        $field = $fields['A'];
+        $this->catalogItem($field, 'user:'.$kadiv->id, ['activated_at' => now()]);
+        $this->catalogItem($field, 'role:fo', ['activated_at' => now()]);
+        DB::table('report_targets')->insert(['field_id' => $field->id, 'period_month' => '2026-11-01', 'subject_type' => 'user', 'subject_id' => $kadiv->id, 'target' => 100, 'actual' => 75]);
+        DB::table('kpi_result_snapshots')->insert(['period_month' => '2026-10-01', 'role' => 'kadiv', 'user_id' => $kadiv->id, 'user_name' => $kadiv->name, 'username' => $kadiv->username, 'payload' => '{"score":0.75}', 'finalized_at' => now()]);
+        $snapshot = DB::table('kpi_result_snapshots')->first();
+        $results = app(\App\Services\KpiResultService::class);
+        $before = $results->forPersons('kadiv', Carbon::parse('2026-11-01'))['rows'];
+        $this->assertNotEmpty($before);
+        $roleSpecs = $results->specs('fo', Carbon::parse('2026-11-01'));
+        $columns = fn () => app(\App\Services\PersonTargetService::class)->columnsByUser(
+            app(\App\Services\PersonTargetService::class)->itemsByUser(collect([$kadiv]), Carbon::parse('2026-11-01'))
+        );
+        $beforeColumns = $columns();
+        $this->assertNotEmpty($beforeColumns);
+        $this->actingAs($kadiv)->post(route('master.fields.archive', $field))->assertSessionHas('success');
+        $this->assertTrue($field->fresh()->is_active);
+        $this->assertNotNull($field->fresh()->archived_at);
+        $this->assertEquals($before, $results->forPersons('kadiv', Carbon::parse('2026-11-01'))['rows']);
+        $this->assertSame($roleSpecs, $results->specs('fo', Carbon::parse('2026-11-01')));
+        $this->assertSame($beforeColumns, $columns());
+        $this->assertEquals($snapshot, DB::table('kpi_result_snapshots')->first());
+        $this->actingAs($director)->get(route('user-templates.index', $ctx))->assertOk()->assertSee('Indikator A')->assertSee('Diarsipkan dari katalog');
+        $this->get(route('user-templates.index', array_replace($ctx, ['month' => '2026-12'])))->assertOk()->assertDontSee('Indikator A');
+        $roleCtx = ['role' => 'fo', 'division' => 'finance', 'month' => '2026-11'];
+        $this->actingAs($kadiv)->get(route('report-templates.index', $roleCtx))->assertOk()->assertSee('Indikator A')->assertSee('Diarsipkan dari katalog');
+        $this->get(route('report-templates.index', array_replace($roleCtx, ['month' => '2026-12'])))->assertOk()->assertDontSee('Indikator A');
+        $this->get(route('master.fields.index'))->assertOk()->assertDontSee('catalog_A');
+        $this->get(route('master.fields.index', ['catalog' => 'archived']))->assertOk()->assertSee('catalog_A')->assertSee('Pulihkan');
+        $this->post(route('master.fields.restore', $field))->assertSessionHas('success');
+        $this->assertNull($field->fresh()->archived_at);
+        $this->assertTrue($field->fresh()->is_active);
+        $this->assertSame(2, \App\Models\ReportTemplateItem::count());
+    }
+
+    public function test_archive_permissions_inactive_guard_and_related_data_protection(): void
+    {
+        [$director, $kadiv, $fields] = $this->catalogFixture();
+        $field = $fields['A'];
+        $other = $this->user('catalog-other', ['kadiv']);
+        $other->update(['division_id' => Division::create(['code' => 'hr', 'name' => 'HR'])->id]);
+        $fo = $this->user('catalog-fo', ['fo']);
+        foreach ([$director, $other, $fo] as $actor) {
+            $this->actingAs($actor)->post(route('master.fields.archive', $field))->assertForbidden();
+            $this->post(route('master.fields.restore', $field))->assertForbidden();
+        }
+        $this->catalogItem($field, 'user:'.$kadiv->id);
+        $payload = fn ($f) => ['name' => $f->name, 'code' => $f->code, 'category_id' => $f->category_id, 'input_type' => 'number', 'input_source' => 'upload', 'formula' => 'ratio', 'is_active' => 0];
+        $this->actingAs($kadiv)->put(route('master.fields.update', $field), $payload($field))->assertSessionHas('error');
+        $this->assertTrue($field->fresh()->is_active);
+        $this->delete(route('master.fields.destroy', $field))->assertSessionHas('error');
+        $this->assertModelExists($field);
+        foreach (['daily_report_fo_details', 'role_daily_report_entries', 'role_daily_report_attachments', 'report_targets'] as $table) {
+            $f = $fields['B'];
+            $record = ['field_id' => $f->id];
+            if ($table === 'report_targets') $record += ['period_month' => '2026-11-01', 'subject_type' => 'user', 'subject_id' => $kadiv->id];
+            DB::table($table)->insert($record);
+            $this->put(route('master.fields.update', $f), $payload($f))->assertSessionHas('error');
+            $this->assertTrue($f->fresh()->is_active);
+            DB::table($table)->delete();
+        }
+        $this->put(route('master.fields.update', $fields['C']), $payload($fields['C']))->assertSessionHas('success');
+        $this->assertFalse($fields['C']->fresh()->is_active);
+        $super = $this->user('catalog-super', ['superadmin']);
+        $this->actingAs($super)->post(route('master.fields.archive', $field))->assertSessionHas('success');
+        $this->post(route('master.fields.restore', $field))->assertSessionHas('success');
+    }
+
+    public function test_stale_archived_selection_is_rejected_and_existing_draft_can_activate(): void
+    {
+        [$director, $kadiv, $fields, $ctx] = $this->catalogFixture();
+        $field = $fields['A'];
+        $this->actingAs($kadiv)->post(route('master.fields.archive', $field));
+        $row = ['use' => 1, 'kpi' => 1, 'weight' => 100, 'formula' => 'ratio'];
+        $this->actingAs($director)->post(route('user-templates.save'), $ctx + ['items' => [$field->id => $row]])->assertSessionHasErrors('items');
+        $roleCtx = ['role' => 'fo', 'division' => 'finance', 'month' => '2026-11'];
+        $this->actingAs($kadiv)->post(route('report-templates.save'), $roleCtx + ['items' => [$field->id => $row]])->assertSessionHasErrors('items');
+        $this->assertSame(0, \App\Models\ReportTemplateItem::count());
+        $item = $this->catalogItem($field, 'user:'.$kadiv->id);
+        $roleItem = $this->catalogItem($field, 'role:fo');
+        $this->actingAs($director)->post(route('user-templates.save'), $ctx + ['items' => [$field->id => $row]])->assertSessionHasNoErrors();
+        $this->post(route('user-templates.activate'), $ctx)->assertSessionHas('success');
+        $this->actingAs($kadiv)->post(route('report-templates.save'), $roleCtx + ['items' => [$field->id => $row]])->assertSessionHasNoErrors();
+        $this->post(route('report-templates.activate'), $roleCtx)->assertSessionHas('success');
+        $this->assertNotNull($item->fresh()->activated_at);
+        $this->assertNotNull($roleItem->fresh()->activated_at);
+        $super = $this->user('catalog-reopen', ['superadmin']);
+        $this->actingAs($super)->post(route('report-templates.reopen'), $roleCtx)->assertSessionHas('success');
+        $this->assertNull($roleItem->fresh()->activated_at);
+    }
+
+    public function test_copy_skips_archived_and_dependent_fields_for_person_and_role_templates(): void
+    {
+        [$director, $kadiv, $fields, $ctx] = $this->catalogFixture();
+        foreach (['user:'.$kadiv->id, 'role:fo'] as $subject) {
+            $this->catalogItem($fields['A'], $subject, ['selection_priority' => 4]);
+            $this->catalogItem($fields['B'], $subject, ['is_kpi' => false]);
+            $this->catalogItem($fields['C'], $subject, ['limit_mode' => 'percent_of', 'limit_base_field_id' => $fields['B']->id, 'limit_value' => 10]);
+        }
+        $this->actingAs($kadiv)->post(route('master.fields.archive', $fields['B']));
+        $next = array_replace($ctx, ['month' => '2026-12']);
+        $this->actingAs($director)->post(route('user-templates.copy'), $next)->assertSessionHas('success')->assertSessionHas('warning', fn ($text) => str_starts_with($text, '2 item'));
+        $roleCtx = ['role' => 'fo', 'division' => 'finance', 'month' => '2026-12'];
+        $this->actingAs($kadiv)->post(route('report-templates.copy'), $roleCtx)->assertSessionHas('success')->assertSessionHas('warning');
+        $copied = \App\Models\ReportTemplateItem::forMonth(Carbon::parse('2026-12-01'))->get();
+        $this->assertCount(2, $copied);
+        foreach ($copied as $item) {
+            $this->assertSame($fields['A']->id, $item->field_id);
+            $this->assertSame(4, $item->selection_priority);
+            $this->assertNull($item->activated_at);
+        }
+        $this->assertSame(6, \App\Models\ReportTemplateItem::forMonth(Carbon::parse('2026-11-01'))->count());
+    }
+
+    public function test_newly_checked_items_sort_within_groups_after_save_without_weight_edit_reordering(): void
+    {
+        [$director, $kadiv, $fields, $ctx] = $this->catalogFixture();
+        $getOrder = fn ($context) => $this->get(route('user-templates.index', $context))->assertOk()->viewData('fields')->keys()->all();
+        $ids = $fields->map->id;
+        $this->actingAs($director);
+        $this->assertSame($ids->values()->all(), $getOrder($ctx));
+        $items = [$ids['C'] => ['use' => 1, 'kpi' => 1, 'weight' => 50, 'formula' => 'ratio']];
+        $this->post(route('user-templates.save'), $ctx + ['items' => $items, 'selection_order' => [$ids['C']]])->assertSessionHasNoErrors();
+        $this->assertSame([$ids['C'], $ids['A'], $ids['B'], $ids['D']], $getOrder($ctx));
+        $items[$ids['D']] = ['use' => 1, 'kpi' => 1, 'weight' => 50, 'formula' => 'ratio'];
+        $this->post(route('user-templates.save'), $ctx + ['items' => $items, 'selection_order' => [$ids['D']]])->assertSessionHasNoErrors();
+        $order = [$ids['D'], $ids['C'], $ids['A'], $ids['B']];
+        $this->assertSame($order, $getOrder($ctx));
+        $items[$ids['C']]['weight'] = 40;
+        $items[$ids['D']]['weight'] = 60;
+        $this->post(route('user-templates.save'), $ctx + ['items' => $items])->assertSessionHasNoErrors();
+        $this->assertSame($order, $getOrder($ctx));
+        $invalid = $items;
+        $invalid[$ids['C']]['weight'] = 101;
+        $this->post(route('user-templates.save'), $ctx + ['items' => $invalid, 'selection_order' => [$ids['C']]])->assertSessionHasErrors();
+        $this->assertSame($order, $getOrder($ctx));
+        $this->post(route('user-templates.activate'), $ctx)->assertSessionHas('success');
+        $this->assertSame($order, $getOrder($ctx));
+        $items[$ids['A']] = ['use' => 1];
+        $items[$ids['B']] = ['use' => 1];
+        $this->post(route('user-templates.save'), $ctx + ['items' => $items, 'selection_order' => [$ids['A'], $ids['B']]])->assertSessionHasNoErrors();
+        $this->assertSame([$ids['D'], $ids['C'], $ids['B'], $ids['A']], $getOrder($ctx));
+        $items[$ids['A']]['kpi'] = 1;
+        $items[$ids['A']]['formula'] = 'ratio';
+        $this->post(route('user-templates.save'), $ctx + ['items' => $items, 'selection_order' => [$ids['A']]])->assertSessionHasNoErrors();
+        $this->assertSame([$ids['A'], $ids['D'], $ids['C'], $ids['B']], $getOrder($ctx));
+        $items[$ids['A']]['use'] = 0;
+        $this->post(route('user-templates.save'), $ctx + ['items' => $items, 'selection_order' => [$ids['A']]])->assertSessionHasNoErrors();
+        $this->assertSame([$ids['D'], $ids['C'], $ids['B'], $ids['A']], $getOrder($ctx));
+        $this->assertSame($ids->values()->all(), $getOrder(array_replace($ctx, ['month' => '2026-12'])));
+        $other = $this->user('catalog-second', ['kadiv']); $other->update(['division_id' => $kadiv->division_id]);
+        $this->assertSame($ids->values()->all(), $getOrder(array_replace($ctx, ['user_id' => $other->id])));
+        $this->assertSame([0, 1, 2, 3], \App\Models\ReportField::orderBy('id')->pluck('order')->all());
+    }
+
+    public function test_role_ordering_is_scoped_and_invalid_priority_metadata_cannot_write(): void
+    {
+        [$director, $kadiv, $fields, $ctx] = $this->catalogFixture();
+        $roleCtx = ['role' => 'fo', 'division' => 'finance', 'month' => '2026-11'];
+        $ids = $fields->map->id;
+        $items = [$ids['B'] => ['use' => 1, 'kpi' => 1, 'formula' => 'ratio'], $ids['D'] => ['use' => 1, 'kpi' => 1, 'formula' => 'ratio']];
+        $this->actingAs($kadiv)->post(route('report-templates.save'), $roleCtx + ['items' => $items, 'selection_order' => [$ids['B'], $ids['D']]])->assertSessionHasNoErrors();
+        $this->assertSame([$ids['D'], $ids['B'], $ids['A'], $ids['C']], $this->get(route('report-templates.index', $roleCtx))->assertOk()->viewData('fields')->keys()->all());
+        $this->assertSame($ids->values()->all(), $this->get(route('report-templates.index', array_replace($roleCtx, ['role' => 'manager'])))->assertOk()->viewData('fields')->keys()->all());
+        $bad = ['items' => $items, 'selection_order' => [99999]];
+        $before = \App\Models\ReportTemplateItem::all()->toArray();
+        $this->post(route('report-templates.save'), $roleCtx + $bad)->assertSessionHasErrors('selection_order');
+        $this->actingAs($director)->post(route('user-templates.save'), $ctx + $bad)->assertSessionHasErrors('selection_order');
+        $foreignDivision = Division::create(['code' => 'hr', 'name' => 'HR']);
+        $foreign = \App\Models\ReportField::create(['name' => 'HR only', 'code' => 'catalog_foreign', 'category_id' => $fields['A']->category_id,
+            'owner_division_id' => $foreignDivision->id, 'input_type' => 'number', 'input_source' => 'upload', 'is_active' => true]);
+        $bad['selection_order'] = [$foreign->id];
+        $this->actingAs($kadiv)->post(route('report-templates.save'), $roleCtx + $bad)->assertSessionHasErrors('selection_order');
+        $this->actingAs($director)->post(route('user-templates.save'), $ctx + $bad)->assertSessionHasErrors('selection_order');
+        $this->assertSame($before, \App\Models\ReportTemplateItem::all()->toArray());
+    }
+
+    public function test_director_empty_catalog_explains_who_can_modify_masters(): void
+    {
+        [$director, $kadiv, $fields, $ctx] = $this->catalogFixture();
+        \App\Models\ReportField::query()->update(['archived_at' => now()]);
+        $this->actingAs($director)->get(route('user-templates.index', $ctx))->assertOk()
+            ->assertSee('Belum ada indikator yang tersedia')->assertSee('Gunakan Tambah Indikator')->assertSee('Untuk perubahan master indikator, hubungi Superadmin.');
+    }
+
+    public function test_catalog_migration_rolls_back_without_changing_existing_template_data(): void
+    {
+        [$director, $kadiv, $fields] = $this->catalogFixture();
+        $item = $this->catalogItem($fields['A'], 'user:'.$kadiv->id);
+        $migration = require database_path('migrations/2026_11_17_000001_add_catalog_archive_and_template_selection_priority.php');
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('report_fields', 'archived_at'));
+        $this->assertFalse(Schema::hasColumn('report_template_items', 'selection_priority'));
+        $migration->up();
+        $this->assertNull($fields['A']->fresh()->archived_at);
+        $this->assertNull($item->fresh()->selection_priority);
+        $this->assertSame(100.0, $item->fresh()->weight);
+    }
+
     private function compositionOptions(string $html, string $name): array
     {
         $document = new \DOMDocument;

@@ -540,6 +540,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/fields', [MasterDataController::class, 'fieldsStore'])->name('fields.store');
         Route::put('/fields/{field}', [MasterDataController::class, 'fieldsUpdate'])->name('fields.update');
         Route::delete('/fields/{field}', [MasterDataController::class, 'fieldsDestroy'])->name('fields.destroy');
+        Route::post('/fields/{field}/archive', [MasterDataController::class, 'fieldsArchive'])->name('fields.archive');
+        Route::post('/fields/{field}/restore', [MasterDataController::class, 'fieldsRestore'])->name('fields.restore');
     });
 
     Route::middleware('role:superadmin')->prefix('master')->name('master.')->group(function () {
@@ -571,6 +573,7 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/', [UserTemplateController::class, 'index'])->name('index');
             Route::post('/save', [UserTemplateController::class, 'save'])->name('save');
+            Route::post('/fields', [UserTemplateController::class, 'storeField'])->name('fields.store');
             Route::post('/activate', [UserTemplateController::class, 'activate'])->name('activate');
             Route::post('/copy', [UserTemplateController::class, 'copy'])->name('copy');
             Route::post('/reopen', [UserTemplateController::class, 'reopen'])->name('reopen');

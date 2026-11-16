@@ -62,7 +62,7 @@ class UserTemplateService
     {
         $divisionId = $subject->division_id ? (int) $subject->division_id : null;
 
-        return ReportField::active()->ordered()->with('category')
+        return ReportField::active()->inCatalog($includeFieldIds)->ordered()->with('category')
             ->whereIn('input_source', ['upload', 'daily'])
             ->where(function ($q) use ($divisionId, $includeFieldIds) {
                 $q->whereNull('owner_division_id');

@@ -1,6 +1,6 @@
 @switch($control)
 @case('use')
-<input type="checkbox" name="{{ $n }}[use]" value="1"
+<input type="checkbox" data-indicator-use name="{{ $n }}[use]" value="1"
 {{ $item ? 'checked' : '' }} {{ $dis }}
 class="w-4 h-4 text-teal-600 border-gray-300 rounded">
 @break
@@ -11,7 +11,7 @@ value="1" {{ $item?->is_kpi ? 'checked' : '' }}
 class="w-4 h-4 text-teal-600 border-gray-300 rounded kpi-cb">
 @break
 @case('weight')
-<input type="number" name="{{ $n }}[weight]"
+<input type="number" data-indicator-weight name="{{ $n }}[weight]"
 min="0" max="100" step="0.01"
 value="{{ $item?->weight }}" {{ $dis }}
 class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg disabled:bg-gray-50 disabled:text-gray-500">

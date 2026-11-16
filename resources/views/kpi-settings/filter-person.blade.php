@@ -14,13 +14,13 @@
                 @else
                     <input type="hidden" name="kind" value="{{ $kind }}">
                 @endif
-                <div>
+                <div class="min-w-0 w-full sm:w-auto sm:flex-1">
                     <label class="block mb-1 text-xs font-medium text-gray-500">Orang yang dinilai</label>
                     <select name="user_id" onchange="this.form.submit()"
-                        class="px-3 py-2 text-sm border border-gray-300 rounded-lg">
+                        class="w-full min-w-0 max-w-full px-3 py-2 text-sm border border-gray-300 rounded-lg">
                         @foreach ($subjects as $s)
                             <option value="{{ $s->id }}" {{ $subject->id === $s->id ? 'selected' : '' }}>
-                                {{ $s->name }} ({{ $s->division?->name ?? 'tanpa divisi' }})
+                                {{ $s->name }} ({{ $s->division?->name ?? 'tanpa divisi' }}) — {{ $templateStatuses[$s->id]['label'] ?? 'Belum disusun' }}
                             </option>
                         @endforeach
                     </select>

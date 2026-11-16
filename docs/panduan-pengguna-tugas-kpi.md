@@ -1950,18 +1950,23 @@ Tentukan penerima dan sumber, lalu pilih contoh pengaturan sesuai kebutuhan.
 
 #### 1. Periksa field yang akan digunakan
 
-Pada Field Laporan, periksa jenis angka, sumber, kode, dan satuan. Jika belum tersedia, siapkan field sesuai kewenangan atau hubungi pengelola field.
+Periksa jenis isian dan sumber nilai indikator. Kadiv/Superadmin dapat menyiapkan master melalui Field Laporan sesuai kewenangan. Direktur dapat memakai Tambah Indikator langsung pada template Kadiv yang dipilih. Untuk perubahan master indikator, Direktur menghubungi Superadmin.
+
+- Indikator lama yang sudah tidak relevan dapat diarsipkan dari katalog oleh pengelolanya. Indikator tidak ditawarkan untuk template baru, tetapi tetap berjalan pada template yang sudah memakai. Pulihkan lewat filter Diarsipkan jika diperlukan kembali.
 
 #### 2. Pilih template dan bulan
 
-Gunakan Template per Role untuk FO/AM/Korwil atau Template per Orang untuk Staff/Kadiv. Pilih bulan dan subjek yang benar.
+Gunakan Template per Role untuk FO/AM/Korwil atau Template per Orang untuk Staff/Kadiv. Pilih bulan dan subjek yang benar. Status Draf — belum aktif berarti belum dihitung; Aktif dengan tambahan draf berarti hanya indikator aktif yang sudah digunakan.
+
+- Khusus Direktur yang menilai Kadiv: gunakan Tambah Indikator pada template Kadiv. Divisi dan kategori mengikuti Kadiv yang dipilih; tidak perlu kategori Direktur. Indikator baru berstatus Belum digunakan sampai dipilih, disimpan, dan diaktifkan.
 
 #### 3. Tentukan penggunaan dan bobot
 
-Aktifkan Gunakan indikator. Centang Masuk penilaian KPI untuk indikator yang menyumbang nilai; isi bobot asli sesuai bagian Hasil.
+Aktifkan Gunakan indikator. Centang Masuk penilaian KPI untuk indikator yang menyumbang nilai; isi bobot asli sesuai bagian Hasil. Penghitung di atas daftar menunjukkan porsi Hasil, bobot terpakai, dan sisa atau kelebihan secara langsung.
 
 - Pembanding boleh digunakan tanpa masuk penilaian dan tanpa bobot KPI.
 - Contoh bagian Hasil 60 dibagi bobot 36 dan 24.
+- Draf boleh disimpan saat bobot belum sesuai; peringatan menyebut kekurangan atau kelebihannya. Draf belum dihitung. Simpan perubahan terlebih dahulu, lalu aktifkan setelah bobot memenuhi aturan.
 
 #### 4. Pilih kebutuhan penilaian
 
@@ -3877,18 +3882,23 @@ Tentukan penerima dan sumber, lalu pilih contoh pengaturan sesuai kebutuhan.
 
 #### 1. Periksa field yang akan digunakan
 
-Pada Field Laporan, periksa jenis angka, sumber, kode, dan satuan. Jika belum tersedia, siapkan field sesuai kewenangan atau hubungi pengelola field.
+Periksa jenis isian dan sumber nilai indikator. Kadiv/Superadmin dapat menyiapkan master melalui Field Laporan sesuai kewenangan. Direktur dapat memakai Tambah Indikator langsung pada template Kadiv yang dipilih. Untuk perubahan master indikator, Direktur menghubungi Superadmin.
+
+- Indikator lama yang sudah tidak relevan dapat diarsipkan dari katalog oleh pengelolanya. Indikator tidak ditawarkan untuk template baru, tetapi tetap berjalan pada template yang sudah memakai. Pulihkan lewat filter Diarsipkan jika diperlukan kembali.
 
 #### 2. Pilih template dan bulan
 
-Gunakan Template per Role untuk FO/AM/Korwil atau Template per Orang untuk Staff/Kadiv. Pilih bulan dan subjek yang benar.
+Gunakan Template per Role untuk FO/AM/Korwil atau Template per Orang untuk Staff/Kadiv. Pilih bulan dan subjek yang benar. Status Draf — belum aktif berarti belum dihitung; Aktif dengan tambahan draf berarti hanya indikator aktif yang sudah digunakan.
+
+- Khusus Direktur yang menilai Kadiv: gunakan Tambah Indikator pada template Kadiv. Divisi dan kategori mengikuti Kadiv yang dipilih; tidak perlu kategori Direktur. Indikator baru berstatus Belum digunakan sampai dipilih, disimpan, dan diaktifkan.
 
 #### 3. Tentukan penggunaan dan bobot
 
-Aktifkan Gunakan indikator. Centang Masuk penilaian KPI untuk indikator yang menyumbang nilai; isi bobot asli sesuai bagian Hasil.
+Aktifkan Gunakan indikator. Centang Masuk penilaian KPI untuk indikator yang menyumbang nilai; isi bobot asli sesuai bagian Hasil. Penghitung di atas daftar menunjukkan porsi Hasil, bobot terpakai, dan sisa atau kelebihan secara langsung.
 
 - Pembanding boleh digunakan tanpa masuk penilaian dan tanpa bobot KPI.
 - Contoh bagian Hasil 60 dibagi bobot 36 dan 24.
+- Draf boleh disimpan saat bobot belum sesuai; peringatan menyebut kekurangan atau kelebihannya. Draf belum dihitung. Simpan perubahan terlebih dahulu, lalu aktifkan setelah bobot memenuhi aturan.
 
 #### 4. Pilih kebutuhan penilaian
 
@@ -5407,18 +5417,23 @@ Tentukan penerima dan sumber, lalu pilih contoh pengaturan sesuai kebutuhan.
 
 #### 1. Periksa field yang akan digunakan
 
-Pada Field Laporan, periksa jenis angka, sumber, kode, dan satuan. Jika belum tersedia, siapkan field sesuai kewenangan atau hubungi pengelola field.
+Periksa jenis isian dan sumber nilai indikator. Kadiv/Superadmin dapat menyiapkan master melalui Field Laporan sesuai kewenangan. Direktur dapat memakai Tambah Indikator langsung pada template Kadiv yang dipilih. Untuk perubahan master indikator, Direktur menghubungi Superadmin.
+
+- Indikator lama yang sudah tidak relevan dapat diarsipkan dari katalog oleh pengelolanya. Indikator tidak ditawarkan untuk template baru, tetapi tetap berjalan pada template yang sudah memakai. Pulihkan lewat filter Diarsipkan jika diperlukan kembali.
 
 #### 2. Pilih template dan bulan
 
-Gunakan Template per Role untuk FO/AM/Korwil atau Template per Orang untuk Staff/Kadiv. Pilih bulan dan subjek yang benar.
+Gunakan Template per Role untuk FO/AM/Korwil atau Template per Orang untuk Staff/Kadiv. Pilih bulan dan subjek yang benar. Status Draf — belum aktif berarti belum dihitung; Aktif dengan tambahan draf berarti hanya indikator aktif yang sudah digunakan.
+
+- Khusus Direktur yang menilai Kadiv: gunakan Tambah Indikator pada template Kadiv. Divisi dan kategori mengikuti Kadiv yang dipilih; tidak perlu kategori Direktur. Indikator baru berstatus Belum digunakan sampai dipilih, disimpan, dan diaktifkan.
 
 #### 3. Tentukan penggunaan dan bobot
 
-Aktifkan Gunakan indikator. Centang Masuk penilaian KPI untuk indikator yang menyumbang nilai; isi bobot asli sesuai bagian Hasil.
+Aktifkan Gunakan indikator. Centang Masuk penilaian KPI untuk indikator yang menyumbang nilai; isi bobot asli sesuai bagian Hasil. Penghitung di atas daftar menunjukkan porsi Hasil, bobot terpakai, dan sisa atau kelebihan secara langsung.
 
 - Pembanding boleh digunakan tanpa masuk penilaian dan tanpa bobot KPI.
 - Contoh bagian Hasil 60 dibagi bobot 36 dan 24.
+- Draf boleh disimpan saat bobot belum sesuai; peringatan menyebut kekurangan atau kelebihannya. Draf belum dihitung. Simpan perubahan terlebih dahulu, lalu aktifkan setelah bobot memenuhi aturan.
 
 #### 4. Pilih kebutuhan penilaian
 
@@ -6554,13 +6569,37 @@ Kadiv mengelola indikator divisinya serta Staff divisi sendiri. Direktur mengelo
 
 #### Draf, aktivasi, salin, buka kembali
 
-Simpan draf untuk persiapan; draf belum dihitung. Aktifkan indikator yang benar; indikator aktif terkunci pada form.
+Penghitung di atas indikator memperbarui porsi Hasil, bobot terpakai, dan sisa/kelebihan. Hanya indikator yang digunakan dan masuk KPI yang dihitung; bobot aktif yang terkunci tetap termasuk.
 
-Salin periode untuk menyiapkan bulan berikutnya; periksa bulan, subjek, komposisi, dan pengaturan sebelum aktivasi.
+Draf boleh disimpan saat bobot belum sesuai; baca peringatan kekurangan atau kelebihannya. Draf — belum aktif berarti belum dihitung. Aktif dengan tambahan draf berarti hanya indikator aktif yang sudah digunakan. Data unggahan lengkap tidak otomatis mengaktifkan draf.
+
+Simpan perubahan dahulu, kemudian Aktifkan Draf setelah bobot memenuhi aturan. Indikator aktif terkunci. Salin periode untuk persiapan bulan berikutnya dan periksa konteksnya.
+
+Khusus Direktur yang mengatur Kadiv: Tambah Indikator membuat master mengikuti divisi Kadiv. Indikator baru Belum digunakan; pilih penggunaannya, metode, dan bobot, lalu simpan dan aktifkan. Tidak perlu kategori Direktur.
 
 Hanya Superadmin dapat membuka kunci indikator aktif menjadi draf. Bulan final juga harus dibuka sebelum perubahan yang memengaruhi hasil.
 
 Pengelola biasa menyiapkan template pada bulan berjalan atau berikutnya. Pengaturan bulan yang sudah lewat dibatasi; Superadmin memiliki akses khusus.
+
+#### Urutan indikator setelah simpan
+
+Indikator yang digunakan dan masuk penilaian KPI tampil paling atas, disusul indikator pendukung yang hanya digunakan, kemudian indikator yang belum dipakai.
+
+Setelah Simpan draf berhasil, pilihan Gunakan atau Masuk penilaian KPI yang baru dicentang naik dalam kelompoknya. Contoh: pilih C lalu simpan menjadi C, A, B, D; pilih D dan simpan lagi menjadi D, C, A, B jika keduanya berada pada kelompok yang sama.
+
+Mengubah bobot, metode, atau mengaktifkan draf tidak menaikkan urutan. Urutan tersimpan khusus per orang atau role dan bulan; urutan master tidak berubah.
+
+#### Indikator lama dan arsip katalog
+
+Kadiv pada divisinya atau Superadmin dapat memakai Arsipkan dari katalog di Field Laporan. Gunakan filter Tersedia, Diarsipkan, atau Semua untuk melihat dan memulihkannya.
+
+Arsip menyembunyikan indikator dari pilihan template baru. Indikator tetap aktif pada template yang sudah memakai, termasuk isian, unggahan, dan perhitungannya. Arsip bukan penghentian penilaian di tengah bulan.
+
+Salin bulan lalu melewati indikator arsip dan item yang kehilangan pembandingnya. Baca jumlah yang dilewati dan periksa kembali bobot; bobot tidak dibagikan ulang otomatis.
+
+Nonaktifkan hanya tersedia untuk indikator yang belum dipakai template dan belum memiliki data. Indikator yang sudah dipakai tidak boleh dinonaktifkan atau dihapus. Buat indikator baru bila kebutuhan atau cara pengukurannya berubah.
+
+Direktur dapat menambah indikator melalui template Kadiv. Untuk perubahan master indikator, hubungi Superadmin. Tugas berakhir mengikuti periode bulan yang ditetapkan; riwayatnya tetap dapat dilihat pada bulan sebelumnya.
 
 #### Kesalahan yang perlu dicegah
 

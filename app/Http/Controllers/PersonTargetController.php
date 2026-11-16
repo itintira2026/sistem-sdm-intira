@@ -30,15 +30,16 @@ class PersonTargetController extends Controller
         $columns = $this->targets->columnsByUser($this->targets->itemsByUser($subjects, $month));
 
         return view('person-targets.index', [
-            'kinds'        => collect($this->users->kindsFor(Auth::user()))
-                ->mapWithKeys(fn($k) => [$k => self::KINDS[$k]])->all(),
-            'kind'         => $kind,
-            'month'        => $month,
-            'subjects'     => $subjects,
-            'columns'      => $columns,
-            'headers'      => $this->targets->unionHeaders($columns),
+            'kinds' => collect($this->users->kindsFor(Auth::user()))
+                ->mapWithKeys(fn ($k) => [$k => self::KINDS[$k]])->all(),
+            'kind' => $kind,
+            'month' => $month,
+            'subjects' => $subjects,
+            'templateStatuses' => \App\Support\KpiTemplateStatus::forPeople($subjects, $month),
+            'columns' => $columns,
+            'headers' => $this->targets->unionHeaders($columns),
             'completeness' => $this->targets->completeness($columns, $month),
-            'editable'     => $this->templates->isMonthEditable(Auth::user(), $month),
+            'editable' => $this->templates->isMonthEditable(Auth::user(), $month),
         ]);
     }
 
@@ -55,7 +56,7 @@ class PersonTargetController extends Controller
 
         return Excel::download(
             new ReportTargetTemplateExport($headings, $rows),
-            \App\Support\KpiTemplateFilename::make($kind, $subjects->filter(fn($u) => !empty($columns[$u->id]))->map(fn($u) => $u->division?->name)->all(), 'user', $month)
+            \App\Support\KpiTemplateFilename::make($kind, $subjects->filter(fn ($u) => ! empty($columns[$u->id]))->map(fn ($u) => $u->division?->name)->all(), 'user', $month)
         );
     }
 
@@ -72,8 +73,8 @@ class PersonTargetController extends Controller
             'file' => 'required|file|mimes:xlsx,xls,csv|max:5120',
         ], [
             'file.required' => 'File wajib diupload.',
-            'file.mimes'    => 'File harus berformat Excel (.xlsx/.xls) atau CSV.',
-            'file.max'      => 'Ukuran file maksimal 5MB.',
+            'file.mimes' => 'File harus berformat Excel (.xlsx/.xls) atau CSV.',
+            'file.max' => 'Ukuran file maksimal 5MB.',
         ]);
 
         $columns = $this->targets->columnsByUser($this->targets->itemsByUser($subjects, $month));
@@ -85,10 +86,10 @@ class PersonTargetController extends Controller
         $import = new PersonTargetImport(
             Auth::id(),
             $month,
-            $subjects->keyBy(fn($u) => strtolower($u->username)),
+            $subjects->keyBy(fn ($u) => strtolower($u->username)),
             $columns,
             $this->targets->unionHeaders($columns),
-            new TargetRowParser()
+            new TargetRowParser
         );
 
         Excel::import($import, $request->file('file'));

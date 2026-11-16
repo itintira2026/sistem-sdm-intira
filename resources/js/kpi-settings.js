@@ -1,6 +1,6 @@
 // Presentation helpers only. Scores and save validation remain on the server.
 export function summarizeResultWeights(rows, budget, hasComposition) {
-    const included = rows.filter(row => row.kpi);
+    const included = rows.filter(row => row.used !== false && row.kpi);
     const filled = included.filter(row => row.weight !== '' && row.weight !== null);
     const total = Math.round(filled.reduce((sum, row) => sum + (Number(row.weight) || 0), 0) * 100) / 100;
     const remaining = Math.round((Number(budget) - total) * 100) / 100;
@@ -11,18 +11,36 @@ export function summarizeResultWeights(rows, budget, hasComposition) {
         else if (Math.abs(remaining) < 0.01) message = 'Total bobot sudah sesuai porsi Hasil. Simpan draf, lalu aktifkan sesuai aturan yang berlaku.';
         else message = remaining > 0 ? 'Masih ada sisa bobot yang perlu dibagikan.' : 'Total bobot melebihi porsi Hasil.';
     }
-    return { total, remaining, included: included.length, filled: filled.length, message };
+    const valid = hasComposition
+        ? filled.length === included.length && Math.abs(remaining) < 0.000001
+        : !included.length || !filled.length || (filled.length === included.length && Math.abs(remaining) <= 0.01);
+    if (hasComposition && Number(budget) === 0 && !included.length) message = 'Porsi Hasil 0%; tidak ada bobot Hasil yang perlu dialokasikan.';
+    return { total, remaining, included: included.length, filled: filled.length, message, valid };
 }
 
 export function resultEditor(options) {
     return {
         ...options,
+        dirty: false,
+        selectionOrder: [],
         summary: summarizeResultWeights([], options.budget, options.hasComposition),
         init() { this.$nextTick(() => this.refresh()); },
+        changed(event) {
+            this.dirty = true;
+            const target = event?.target;
+            if (event?.type === 'change' && target?.checked && !target.disabled
+                && target.matches('[data-indicator-use], .kpi-cb')) {
+                const id = target.closest('[data-field-row]')?.dataset.fieldId;
+                if (id) this.selectionOrder = [...this.selectionOrder.filter(value => value !== id), id];
+            }
+            this.refresh();
+        },
         refresh() {
-            const rows = [...this.$el.querySelectorAll('[data-field-row]')].map(row => ({
+            const root = this.$el.closest('[data-result-editor]') || this.$el;
+            const rows = [...root.querySelectorAll('[data-field-row]')].map(row => ({
+                used: !!row.querySelector('[data-indicator-use]')?.checked,
                 kpi: !!row.querySelector('.kpi-cb')?.checked,
-                weight: row.querySelector('.weight-in')?.value ?? '',
+                weight: row.querySelector('[data-indicator-weight]')?.value ?? '',
             }));
             this.summary = summarizeResultWeights(rows, this.budget, this.hasComposition);
         },
@@ -48,7 +66,7 @@ export function resultIndicator(options) {
         get method() { return methods[this.effectiveFormula] || ['Belum ada metode', 'Pilih metode penilaian atau lengkapi pengaturan awal indikator.', '']; },
         get sourceLabel() {
             if (this.autoSource === 'attendance') return 'Kepatuhan laporan harian (otomatis)';
-            return { form: 'Laporan FO', upload: 'Nilai yang diunggah Kadiv', daily: 'Isian laporan harian' }[this.master.source] || 'Mengikuti indikator';
+            return { form: 'Laporan FO', upload: 'Target & nilai dari unggahan', daily: 'Isian laporan harian' }[this.master.source] || 'Mengikuti indikator';
         },
         get unsupported() { return this.effectiveFormula === 'green_count' || (this.master.source === 'form' && this.effectiveCollect === 'latest'); },
         get example() {

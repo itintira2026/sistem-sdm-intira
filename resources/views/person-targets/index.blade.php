@@ -68,6 +68,10 @@
                                     <p class="font-medium text-gray-800">{{ $s->name }}</p>
                                     <p class="text-xs text-gray-500">{{ $s->username }} ·
                                         {{ $s->division?->name ?? 'tanpa divisi' }}</p>
+                                    @php($templateState=$templateStatuses[$s->id] ?? \App\Support\KpiTemplateStatus::counts(0,0))
+                                    <div class="mt-2"><x-kpi.badge :tone="$templateState['tone']">{{ $templateState['label'] }}</x-kpi.badge></div>
+                                    <p class="mt-1 text-xs text-gray-500">{{ $templateState['description'] }}</p>
+                                    <a class="inline-flex mt-1 text-xs text-teal-700 underline" href="{{ route('user-templates.index',['kind'=>$kind,'month'=>$month->format('Y-m'),'user_id'=>$s->id]) }}">Buka indikator orang ini</a>
                                 </td>
                                 @if ($c)
                                     <td class="px-4 py-3 text-xs text-gray-600">{{ $c['filled'] }} /

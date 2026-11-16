@@ -26,6 +26,7 @@ class ReportTemplateItem extends Model
         'activated_at',
         'activated_by',
         'created_by',
+        'selection_priority',
     ];
 
     protected $casts = [
@@ -34,6 +35,7 @@ class ReportTemplateItem extends Model
         'weight'       => 'float',
         'limit_value'  => 'float',
         'activated_at' => 'datetime',
+        'selection_priority' => 'integer',
     ];
 
     public function field()

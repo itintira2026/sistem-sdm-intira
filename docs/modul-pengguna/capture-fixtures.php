@@ -65,4 +65,5 @@ $write('admin-library', view('guide-modules.index',['modules'=>$cards,'installed
 require __DIR__.'/capture-role-fixtures.php';
 require __DIR__.'/capture-staff-admin-fixtures.php';
 require __DIR__.'/capture-task-board-fixtures.php';
+require __DIR__.'/capture-result-editor-fixtures.php';
 echo 'Synthetic view fixtures: '.$out.PHP_EOL;

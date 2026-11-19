@@ -47,7 +47,9 @@
 
             @endif
 
-            <form action="{{ route('tasks.store') }}" method="POST" x-data="{
+            <form action="{{ route('tasks.store') }}" method="POST" @submit="guardWeightSubmit($event)" x-data="{
+                ...taskTargets(),
+                ...taskWeightPlan(@js(['enabled'=>auth()->user()->hasAnyRole(['kadiv','superadmin']), 'previewUrl'=>route('tasks.weight-plan'), 'guidanceUrl'=>route('tasks.weight-guidance'), 'csrf'=>csrf_token()])),
                 ...taskPeriod(@js(['month'=>old('kpi_month', now()->format('Y-m')), 'mode'=>old('repeat_mode','once'), 'taskDate'=>old('task_date',''), 'periodStart'=>old('period_start',''), 'periodEnd'=>old('period_end','')])),
             
                 title: @js(old('title', '')),
@@ -55,6 +57,7 @@
                 description: @js(old('description', '')),
             
                 trackingMode: @js(old('tracking_mode', 'numeric')),
+                proportional: @js(old('numeric_scoring', 'proportional') === 'proportional'),
             
                 unit: @js(old('unit', '')),
             
@@ -76,39 +79,11 @@
                 projectedWeight(budget) { return Number(budget.existing_weight) + Number(this.newWeight || 0); },
                 weightDifference(budget) { return this.projectedWeight(budget) - Number(budget.target_percent); },
                 percent(value) { return Number(value).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%'; },
-                weightGuidance: null, weightGuidanceLoading: false, weightGuidanceError: '',
-                guidanceRequest: 0, guidanceTimer: null,
                 init() {
                     this.$watch('kpiMonth', () => { this.clearOutsideMonth(); this.queueWeightGuidance(); });
                     ['taskDate', 'periodStart', 'rangeEnd', 'repeatMode', 'divisionScope', 'selected'].forEach(field => this.$watch(field, () => this.queueWeightGuidance()));
                     this.queueWeightGuidance();
                 },
-                queueWeightGuidance() {
-                    clearTimeout(this.guidanceTimer);
-                    this.guidanceRequest++;
-                    this.weightGuidance = null;
-                    this.weightGuidanceError = '';
-                    this.weightGuidanceLoading = false;
-                    if (!this.validPeriod() || !this.divisionScope || !this.selected.length) return;
-                    this.weightGuidanceLoading = true;
-                    const requestId = this.guidanceRequest;
-                    this.guidanceTimer = setTimeout(() => this.loadWeightGuidance(requestId), 250);
-                },
-                async loadWeightGuidance(requestId) {
-                    const params = new URLSearchParams({ period_end: this.periodEnd, division_scope: this.divisionScope });
-                    this.selected.forEach(id => params.append('assignee_ids[]', id));
-                    try {
-                        const response = await fetch(`${@js(route('tasks.weight-guidance'))}?${params}`, { headers: { Accept: 'application/json' } });
-                        if (!response.ok) throw new Error('Guidance request failed');
-                        const result = await response.json();
-                        if (requestId === this.guidanceRequest) this.weightGuidance = result;
-                    } catch {
-                        if (requestId === this.guidanceRequest) this.weightGuidanceError = 'Keterangan komposisi belum dapat dimuat. Coba ubah pilihan atau muat ulang halaman.';
-                    } finally {
-                        if (requestId === this.guidanceRequest) this.weightGuidanceLoading = false;
-                    }
-                },
-
                 templateSearch: '',
             
                 templateResults: [],
@@ -164,6 +139,7 @@
                         this.title = t.title;
                         this.description = t.description || '';
                         this.trackingMode = t.tracking_mode;
+                        this.proportional = t.numeric_scoring === 'proportional';
                         this.unit = t.unit || '';
                         this.unitType = t.unit_type || 'number';
                         this.repeatMode = t.repeat_mode;
@@ -204,7 +180,7 @@
             
                 get filledTargets() {
             
-                    return this.selected.filter(id => this.targets[id] !== undefined && this.targets[id] !== '').length;
+                    return this.selected.filter(id => !this.isTargetEmpty(this.targets[id])).length;
             
                 }
             
@@ -343,6 +319,7 @@
 
                     <section class="p-5 bg-white border border-slate-200 rounded-2xl space-y-4">
                         <h3 class="font-semibold">Pengisian &amp; Bobot</h3>
+                        @include('tasks.partials.numeric-scoring')
                         <label class="block text-sm">Diisi oleh
                             <select name="input_by" class="block w-full border-gray-300 rounded-lg" required>
                                 <option value="self" @selected(old('input_by','self')==='self')>Penerima tugas sendiri</option>
@@ -358,7 +335,8 @@
                         <label class="block text-sm">Bobot asli tugas dalam divisi (%)
                             <input name="default_weight" x-model="newWeight" type="number" min="0.01" max="100" step="0.01" value="{{ old('default_weight') }}" required class="block w-full border-gray-300 rounded-lg">
                         </label>
-                        <div class="p-4 space-y-3 text-xs leading-relaxed text-teal-900 border border-teal-100 rounded-xl bg-teal-50" aria-live="polite">
+                        @include('tasks.partials.weight-plan')
+                        <div class="p-4 space-y-3 text-xs leading-relaxed text-teal-900 border border-teal-100 rounded-xl bg-teal-50" x-show="!bulkEnabled" aria-live="polite">
                             <p class="font-semibold">Total bobot asli KPI Tugas</p>
                             <p x-show="!periodEnd || !divisionScope || !selected.length">Pilih Bulan KPI, tanggal tugas, divisi, dan penerima untuk melihat porsi Tugas dan Hasil yang berlaku.</p>
                             <p x-show="weightGuidanceLoading" x-cloak>Memuat komposisi...</p>
@@ -568,10 +546,8 @@
 
                         <p class="mb-3 text-xs text-slate-400">
 
-                            Centang orang, lalu isi target masing-masing di sebelah namanya (opsional, bisa beda-beda
-                            per
-
-                            orang).
+                            Centang penerima. <span x-show="trackingMode === 'numeric'">Gunakan Target umum untuk pengisian sekaligus, lalu sesuaikan target per orang bila berbeda.</span>
+                            <strong x-show="trackingMode === 'numeric' && repeatMode !== 'cumulative' && proportional">Wajib lebih dari nol untuk penilaian proporsional.</strong>
 
                         </p>
 
@@ -593,6 +569,25 @@
 
                             </label>
 
+                        </div>
+
+                        <div x-show="trackingMode === 'numeric'" x-cloak data-bulk-target class="p-3 mb-3 space-y-3 border border-teal-100 rounded-xl bg-teal-50">
+                            <label for="bulk-target" class="block text-sm font-semibold text-teal-900">Target umum <span x-text="unitType === 'currency' ? '(Rp)' : (unitType === 'percent' ? '(%)' : (unit ? '(' + unit + ')' : ''))"></span></label>
+                            <input id="bulk-target" type="text" inputmode="decimal" x-model="bulkTarget"
+                                @input="bulkTargetMessage = ''; bulkTargetError = ''"
+                                placeholder="Contoh: 1000000 atau 1000000,50" aria-describedby="bulk-target-help bulk-target-error"
+                                :aria-invalid="bulkTargetError ? 'true' : 'false'"
+                                :disabled="trackingMode !== 'numeric'"
+                                class="w-full min-w-0 px-3 py-2.5 text-sm border border-gray-300 rounded-lg">
+                            <button type="button" @click="applyBulkTarget()"
+                                :disabled="!selected.length || missingTargetCount() === 0"
+                                :class="!selected.length || missingTargetCount() === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-teal-800'"
+                                class="w-full px-3 py-3 text-sm font-semibold text-white bg-teal-700 rounded-lg">
+                                Isi target yang kosong (<span x-text="missingTargetCount()"></span>)
+                            </button>
+                            <p id="bulk-target-help" class="text-xs leading-relaxed text-teal-900">Berlaku untuk semua penerima terpilih, termasuk yang tersembunyi oleh filter. Target yang sudah terisi tetap dipertahankan. Gunakan angka tanpa pemisah ribuan.</p>
+                            <p x-show="bulkTargetMessage" x-text="bulkTargetMessage" role="status" class="text-xs font-medium text-teal-800" x-cloak></p>
+                            <p id="bulk-target-error" x-show="bulkTargetError" x-text="bulkTargetError" role="alert" class="text-xs font-medium text-red-700" x-cloak></p>
                         </div>
 
                         <div
@@ -639,6 +634,8 @@
                                                     class="absolute -translate-y-1/2 left-2.5 top-1/2 text-xs text-slate-400">Rp</span>
 
                                                 <input type="number" step="0.01" min="0"
+                                                    :min="trackingMode === 'numeric' && repeatMode !== 'cumulative' && proportional ? 0.01 : 0"
+                                                    :required="trackingMode === 'numeric' && repeatMode !== 'cumulative' && proportional && selected.includes('{{ $assignee->id }}')"
                                                     name="individual_targets[{{ $assignee->id }}]"
                                                     x-model="targets[{{ $assignee->id }}]"
                                                     :max="unitType === 'percent' ? 100 : null"
@@ -656,7 +653,7 @@
                                     </div>
 
                                     <p class="mt-1 text-xs font-medium text-teal-600 sm:text-right"
-                                        x-show="selected.includes('{{ $assignee->id }}') && targets[{{ $assignee->id }}]"
+                                        x-show="selected.includes('{{ $assignee->id }}') && !isTargetEmpty(targets[{{ $assignee->id }}])"
                                         x-cloak x-text="'Target: ' + fmt(targets[{{ $assignee->id }}])"></p>
 
                                 </div>
@@ -671,14 +668,15 @@
 
                         </div>
 
-                        <p class="mt-2 text-xs text-slate-400" x-show="selected.length > 0" x-cloak>
+                        <p class="mt-2 text-xs text-slate-400" x-show="trackingMode === 'numeric' && selected.length > 0" x-cloak>
 
                             <span x-text="filledTargets"></span> dari <span x-text="selected.length"></span> orang
                             sudah
 
                             diberi target.
 
-                            Tanpa target, nilai berapa pun otomatis dianggap tercapai.
+                            <span x-show="trackingMode === 'numeric' && repeatMode !== 'cumulative' && proportional">Target positif wajib untuk penilaian proporsional.</span>
+                            <span x-show="trackingMode === 'numeric' && repeatMode !== 'cumulative' && !proportional">Tanpa target, angka lebih dari nol yang diterima dianggap tercapai.</span>
 
                         </p>
 

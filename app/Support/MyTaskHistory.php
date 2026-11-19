@@ -14,7 +14,7 @@ class MyTaskHistory
 {
     public function forUser(User $user, Carbon $month): Collection
     {
-        $assignments = TaskAssignee::with(['task.division', 'entries.attachments'])
+        $assignments = TaskAssignee::with(['task.division', 'entries.attachments', 'entries.corrections'])
             ->where('user_id', $user->id)->whereHas('task', fn ($q) => $q->where('has_weight', true)
             ->whereDate('period_end', '>=', $month->toDateString())->whereDate('period_end', '<=', $month->copy()->endOfMonth()->toDateString()))->get();
         $daily = $assignments->filter(fn ($a) => $a->task->repeat_mode === 'daily_split');

@@ -22,6 +22,7 @@ class ValidationController extends Controller
 
     public function index(Request $request)
     {
+        $request->validate(['tanggal'=>'nullable|date_format:Y-m-d','validation_status'=>'nullable|in:pending,checked,approved,rejected','shift'=>'nullable|in:pagi,siang','search'=>'nullable|string|max:120']);
         $user = Auth::user();
 
         if ($this->hasFullBranchAccess($user)) {
@@ -39,7 +40,8 @@ class ValidationController extends Controller
         $tanggal                = $request->input('tanggal', now()->toDateString());
         $validationStatusFilter = $request->input('validation_status');
         $shiftFilter            = $request->input('shift');
-        $perPage                = (int) $request->input('per_page', 25);
+        $perPage = in_array((int)$request->input('per_page'), [25,50],true) ? (int)$request->input('per_page') : 25;
+        $search = trim((string)$request->input('search',''));
 
         $isAllBranches = $branchIdParam === 'all';
 
@@ -52,8 +54,10 @@ class ValidationController extends Controller
         }
 
         $baseQuery = DailyReportFo::query()
-            ->whereDate('tanggal', $tanggal)
+            ->where('tanggal', $tanggal)
             ->whereIn('branch_id', $accessibleBranches->pluck('id'));
+
+        if ($search !== '') $baseQuery->whereHas('user',fn($q)=>\App\Support\TextSearch::apply($q,$search,['name','username']));
 
         if (! $isAllBranches) {
             $baseQuery->where('branch_id', $selectedBranch->id);
@@ -88,9 +92,10 @@ class ValidationController extends Controller
         $metrikTotals = DB::table('daily_report_fo_details as d')
             ->join('daily_report_fo as r', 'r.id', '=', 'd.daily_report_fo_id')
             ->join('report_fields as f', 'f.id', '=', 'd.field_id')
-            ->whereDate('r.tanggal', $tanggal)
+            ->where('r.tanggal', $tanggal)
             ->whereIn('r.branch_id', $accessibleBranches->pluck('id'))
             ->where('r.validation_status', 'approved')
+            ->when($search !== '', fn($q)=>$q->whereIn('r.user_id',\App\Support\TextSearch::apply(\App\Models\User::query(),$search,['name','username'])->select('id')))
             ->when(! $isAllBranches, fn($q) => $q->where('r.branch_id', $selectedBranch->id))
             ->when($shiftFilter, fn($q) => $q->where('r.shift', $shiftFilter))
             ->whereIn('f.code', $metrikFields->pluck('code')->all())
@@ -114,14 +119,7 @@ class ValidationController extends Controller
         $reportQuery = (clone $baseQuery)->with([
             'user:id,name',
             'branch:id,name,timezone',
-            'validation.manager:id,name',
-            'validation.checker:id,name', // ← BARU: siapa yang cek
-            'validation.actions:id,name',
-            'details' => function ($q) {
-                $q->whereHas('field.category', function ($q) {
-                    $q->where('code', 'metrik_bisnis');
-                })->with('field:id,code,name');
-            },
+            'details' => fn($q)=>$q->whereIn('field_id',$metrikFields->pluck('id'))->with('field:id,code,name'),
         ]);
 
         if ($validationStatusFilter) {
@@ -138,15 +136,18 @@ class ValidationController extends Controller
             ->selectRaw('user_id, MAX(uploaded_at) as latest_upload')
             ->groupBy('user_id');
 
-        $reports = $reportQuery
+        $page = max(1, (int)$request->input('page',1));
+        $totalReports = $validationStatusFilter ? (int)$statusCounts->{$validationStatusFilter} : (int)$statusCounts->total;
+        $items = $reportQuery
+            ->select('daily_report_fo.*')
             ->joinSub($latestPerUser, 'latest', function ($join) {
                 $join->on('daily_report_fo.user_id', '=', 'latest.user_id');
             })
             ->orderBy('latest.latest_upload', 'desc')
             ->orderBy('daily_report_fo.user_id')
             ->orderBy('daily_report_fo.uploaded_at', 'desc')
-            ->paginate($perPage)
-            ->withQueryString();
+            ->orderBy('daily_report_fo.id','desc')->forPage($page,$perPage)->get();
+        $reports = new \Illuminate\Pagination\LengthAwarePaginator($items,$totalReports,$perPage,$page,['path'=>$request->url(),'query'=>$request->except('page')]);
 
         $groupedUserIds = $reports->pluck('user_id')->unique()->values();
 

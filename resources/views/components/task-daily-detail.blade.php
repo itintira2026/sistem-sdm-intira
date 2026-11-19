@@ -1,127 +1,32 @@
 @props(['assignee', 'showFillLink' => true])
-
 @php
-    $task = $assignee->task;
+    $task=$assignee->task;
 @endphp
-
-@if ($task->repeat_mode === 'daily_split')
-    <div x-data="{ open: false }">
-        <button type="button" @click="open = !open" class="text-xs text-gray-400 hover:text-gray-600">
-            <span x-text="open ? 'Tutup ▲' : 'Detail Harian ▼'"></span>
-        </button>
-
-        <div x-show="open" x-cloak x-transition
-            class="mt-3 overflow-y-auto border border-gray-100 divide-y rounded-lg divide-gray-50 max-h-64">
-            <p class="px-3 py-2 text-xs text-red-700 bg-red-50">
-                Merah berarti target pada hari tersebut belum tercapai atau entry belum disetujui.
-            </p>
-            @forelse ($assignee->entries as $entry)
-                @php
-                    $entryDateLabel = $entry->entry_date?->format('d M Y');
-
-                    $value = $entry->value_number;
-                    $target = $assignee->individual_target;
-
-                    $achieved =
-                        $entry->validation_status === 'approved' &&
-                        ($task->tracking_mode === 'checklist'
-                            ? $entry->value_checklist === true
-                            : $value !== null &&
-                                ($target === null || (float) $target <= 0
-                                    ? (float) $value > 0
-                                    : (float) $value >= (float) $target));
-                    $rowClass = $achieved ? 'bg-green-50' : 'bg-red-50';
-
-                    $badge = match ($entry->validation_status) {
-                        'approved' => ['✅ Diterima', 'text-green-700 bg-green-100'],
-                        'rejected' => ['❌ Tidak diterima', 'text-red-700 bg-red-100'],
-                        'checked' => ['🔍 Menunggu penilaian', 'text-blue-700 bg-blue-100'],
-                        'pending' => ['⏳ Pending', 'text-yellow-700 bg-yellow-100'],
-                        default => ['—', 'text-gray-400 bg-gray-100'],
-                    };
-                @endphp
-                <div class="flex flex-col gap-1 px-3 py-2 text-xs rounded {{ $rowClass ?? '' }}">
-
-                    {{-- Baris utama: tanggal, nilai, badge --}}
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-gray-500 shrink-0">{{ $entryDateLabel }}</span>
-
-                        <span class="text-gray-700">
-                            @if ($task->tracking_mode === 'checklist')
-                                {{ $entry->value_checklist ? '✅ Selesai' : ($entry->value_checklist === false ? '❌ Belum' : '⚪ Kosong') }}
-                            @else
-                                {{ $value !== null ? $task->formatValue($value) : '⚪ Kosong' }}
-                            @endif
-                        </span>
-
-                        <span class="px-2 py-0.5 rounded-full {{ $badge[1] }} shrink-0">{{ $badge[0] }}</span>
-                    </div>
-
-                    {{-- Baris kedua: lampiran / isi, full width, kecil --}}
-                    @php
-                        $canFill = $showFillLink && app(\App\Services\TaskEntryPolicy::class)->canFill(auth()->user(), $entry);
-                    @endphp
-                    <div class="w-full pt-1 mt-1 border-t border-gray-100 text-center">
-                        @if ($canFill)
-                            <a href="{{ route('task-entries.edit', $entry->id) }}"
-                                class="text-teal-600 hover:underline">Isi sekarang</a>
-                        @elseif ($entry->attachments->isNotEmpty())
-                            <span class="flex flex-wrap gap-2">
-                                @foreach ($entry->attachments as $att)
-                                    <a href="{{ route('task-attachments.show', $att) }}" target="_blank"
-                                        class="text-teal-600 hover:underline" title="{{ $att->file_name }}">
-                                        📎 {{ $att->file_name }}
-                                    </a>
-                                @endforeach
-                            </span>
-                        @else
-                            <span class="text-gray-400">Tidak ada lampiran</span>
-                        @endif
-                    </div>
-                </div>
-            @empty
-                <p class="px-3 py-4 text-xs text-center text-gray-400">Belum ada entry.</p>
-            @endforelse
-        </div>
-    </div>
-@else
-    <div class="mt-2 space-y-2">
-        @forelse ($assignee->entries as $entry)
+<details class="mt-4 border border-gray-200 rounded-xl overflow-hidden" data-task-entry-details>
+    <summary class="px-4 py-3 text-sm font-medium text-teal-800 bg-gray-50 cursor-pointer">{{ $task->repeat_mode === 'daily_split' ? 'Detail harian' : 'Isian dan keputusan' }} · {{ $assignee->entries->count() }} isian</summary>
+    <p class="px-4 py-3 text-xs text-gray-500 border-t">Status laporan berbeda dari nilai pencapaian. Menunggu keputusan belum dihitung, bukan berarti ditolak.</p>
+    <div class="divide-y divide-gray-100 max-h-[32rem] overflow-y-auto">
+        @forelse($assignee->entries->sortBy(fn($entry)=>$entry->entry_date?->toDateString() ?? '') as $entry)
             @php
-                $badge = match ($entry->validation_status) {
-                    'approved' => ['✅ Diterima', 'text-green-700 bg-green-100'],
-                    'rejected' => ['❌ Tidak diterima', 'text-red-700 bg-red-100'],
-                    'checked' => ['🔍 Menunggu penilaian', 'text-blue-700 bg-blue-100'],
-                    'pending' => ['⏳ Pending', 'text-yellow-700 bg-yellow-100'],
-                    default => ['—', 'text-gray-400 bg-gray-100'],
-                };
-                $canFill = $showFillLink && app(\App\Services\TaskEntryPolicy::class)->canFill(auth()->user(), $entry);
+                $entry->setRelation('taskAssignee',$assignee);
+                [$label,$tone]=\App\Support\TaskEntryPresentation::status($entry);
+                $rowClass=match($tone){'success'=>'bg-green-50/40','warning'=>'bg-amber-50/50','danger'=>'bg-red-50/50',default=>'bg-white'};
+                $score=app(\App\Services\TaskProgressService::class)->entryPercentage($entry,$assignee);
+                $canFill=$showFillLink && app(\App\Services\TaskEntryPolicy::class)->canFill(auth()->user(),$entry);
             @endphp
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span class="text-gray-500">
-                    @if ($task->tracking_mode === 'checklist')
-                        {{ $entry->value_checklist ? '✅ Selesai' : ($entry->value_checklist === false ? '❌ Belum' : 'Belum ada input') }}
-                    @else
-                        <span class="font-medium text-gray-700">Input:</span>
-                        {{ $entry->value_number !== null ? $task->formatValue($entry->value_number) : 'Belum ada input' }}
-                    @endif
-                </span>
-                <span class="px-2 py-0.5 rounded-full {{ $badge[1] }}">{{ $badge[0] }}</span>
-                @if ($canFill)
-                    <a href="{{ route('task-entries.edit', $entry->id) }}" class="text-teal-600 hover:underline">
-                        Isi sekarang
-                    </a>
-                @elseif ($entry->attachments->isNotEmpty())
-                    @foreach ($entry->attachments as $att)
-                        <a href="{{ route('task-attachments.show', $att) }}" target="_blank"
-                            class="text-teal-600 hover:underline" title="{{ $att->file_name }}">
-                            📎 {{ $att->file_name }}
-                        </a>
-                    @endforeach
-                @endif
+            <div class="p-4 space-y-3 {{ $rowClass }}" data-entry-id="{{ $entry->id }}" data-entry-tone="{{ $tone }}">
+                <div class="flex flex-wrap justify-between gap-2 items-center"><p class="text-sm font-medium">{{ $entry->entry_date?->format('d M Y') ?? 'Periode tugas' }}</p><x-kpi.badge :tone="$tone">{{ $label }}</x-kpi.badge></div>
+                <div class="flex flex-wrap gap-4 text-sm">
+                    <p>Isian: <strong>{{ $task->tracking_mode === 'numeric' ? $task->formatValue($entry->value_number) : ($entry->hasSubmittedValue() ? 'Dilaporkan' : 'Belum ada isian') }}</strong></p>
+                    @if($entry->validation_status === 'approved')<p>Nilai: <strong class="{{ $score < 100 ? 'text-amber-800' : 'text-teal-800' }}">{{ number_format($score,2,',','.') }}%</strong></p>@endif
+                </div>
+                @if($entry->rejected_reason)<p class="text-xs text-red-800">Alasan tidak diterima: {{ $entry->rejected_reason }}</p>@endif
+                @include('tasks.partials.entry-corrections')
+                <div class="flex flex-wrap gap-3 text-xs">
+                    @if($canFill)<a href="{{ route('task-entries.edit',$entry) }}" class="font-semibold text-teal-700 underline">{{ $entry->hasSubmittedValue() ? 'Ubah isian' : 'Isi sekarang' }}</a>@endif
+                    @foreach($entry->attachments as $attachment)<a href="{{ route('task-attachments.show',$attachment) }}" target="_blank" rel="noopener" class="text-teal-700 underline break-all">Lampiran: {{ $attachment->file_name }}</a>@endforeach
+                </div>
             </div>
-        @empty
-            <p class="text-xs text-gray-400">Belum ada input.</p>
-        @endforelse
+        @empty<p class="p-4 text-sm text-gray-500">Belum ada jadwal isian. Untuk tugas harian, periksa kalender kerja.</p>@endforelse
     </div>
-@endif
+</details>

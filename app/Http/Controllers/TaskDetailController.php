@@ -32,7 +32,7 @@ class TaskDetailController extends Controller
         'manager',
     ];
 
-    public function show(Task $task, TaskProgressService $progressService)
+    public function show(Task $task, TaskProgressService $progressService, Request $request)
     {
         $user = Auth::user();
         $this->authorizeView($user, $task);
@@ -47,7 +47,7 @@ class TaskDetailController extends Controller
         //     ];
         // });
 
-        $task->load(['creator', 'division', 'referenceTask', 'assignees.user']);
+        $task->load(['creator', 'division', 'referenceTask']);
 
         // Yang boleh lihat SEMUA assignee: superadmin, pembuat tugas, dan atasan.
         // Selain itu (assignee biasa) cuma lihat dirinya sendiri.
@@ -55,21 +55,29 @@ class TaskDetailController extends Controller
             || $task->created_by === $user->id
             || $user->hasAnyRole(self::BROAD_VIEW_ROLES);
 
-        $visibleAssignees = $canSeeAll
-            ? $task->assignees
-            : $task->assignees->where('user_id', $user->id);
+        $request->validate(['search'=>'nullable|string|max:120','role'=>'nullable|in:fo,manager,korwil,staff,kadiv']);
+        $assigneesQuery = $task->assignees()->when(! $canSeeAll, fn ($q) => $q->where('user_id',$user->id))
+            ->whereHas('user', function ($q) use ($request) {
+                if ($request->filled('search')) \App\Support\TextSearch::apply($q,$request->search,['name']);
+                \App\Support\TaskPeople::filterRole($q,$request->query('role'));
+            });
+        $assignees = $assigneesQuery->with(['user.roles','entries.attachments','entries.corrections'])->orderBy('id')->paginate(15)->withQueryString();
+        $progressService->preloadCalendar($task);
+        $visibleAssignees = $assignees->getCollection();
+        foreach ($visibleAssignees as $assignee) $assignee->setRelation('task',$task);
 
         $assigneesData = $visibleAssignees->map(function ($assignee) use ($progressService) {
             return [
                 'assignee' => $assignee,
                 'percentage' => $progressService->currentPercentage($assignee),
-                'entries' => $assignee->entries()->orderBy('entry_date')->get(),
+                'entries' => $assignee->entries,
             ];
         })->values();
         // dd($assigneesData);
         return view('tasks.show', [
             'task' => $task,
             'assigneesData' => $assigneesData,
+            'assignees' => $assignees,
             'canManage' => $user->hasRole('superadmin') || $task->created_by === $user->id,
         ]);
     }
@@ -95,6 +103,7 @@ class TaskDetailController extends Controller
             'description' => 'nullable|string',
             'unit' => 'nullable|string|max:50',
             'tracking_mode' => 'sometimes|required|in:numeric,checklist',
+            'numeric_scoring' => 'sometimes|required|in:threshold,proportional',
             'unit_type' => 'sometimes|required|in:number,currency,percent',
             'repeat_mode' => 'sometimes|required|in:once,daily_split,cumulative',
             'input_by' => 'sometimes|required|in:self,supervisor',
@@ -135,7 +144,7 @@ class TaskDetailController extends Controller
             return;
         }
 
-        if ($task->assignees->contains('user_id', $user->id)) {
+        if ($task->assignees()->where('user_id', $user->id)->exists()) {
             return;
         }
 

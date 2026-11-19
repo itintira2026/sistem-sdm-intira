@@ -17,7 +17,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian yang belum dikirim; Status Hari Ini menampilkan laporan hari ini beserta keputusannya (5 per halaman, dapat difilter); Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -33,7 +33,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan AM
 
-Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan AM. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan tetap terlihat di Status Hari Ini sampai hari berganti. Pengingat laporan lama yang menunggu keputusan membuka riwayat bulan KPI terkait. Seluruh laporan tersedia di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan AM. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -79,9 +79,9 @@ Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk 
 
 Untuk angka, bandingkan hasil dengan target. Periksa apakah tugas sekali, harian, atau kumulatif.
 
-- Sekali: target 10, diterima 8 → belum tercapai (0%).
+- Sekali: target 10, diterima 8 menghasilkan 80% bila proporsional; tanpa proporsional belum tercapai (0%).
 - Kumulatif: target 10, diterima 8 → 80%.
-- Harian: periksa jumlah hari tercapai dibanding hari kerja yang dihitung.
+- Harian: periksa rata-rata capaian tiap hari kerja. Metode proporsional memakai rasio per hari; tanpa proporsional tiap hari bernilai 0 atau 100%.
 
 #### 4. Lihat gabungan Tugas dan Hasil
 
@@ -189,7 +189,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian yang belum dikirim; Status Hari Ini menampilkan laporan hari ini beserta keputusannya (5 per halaman, dapat difilter); Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -205,7 +205,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan Korwil
 
-Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Korwil. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan tetap terlihat di Status Hari Ini sampai hari berganti. Pengingat laporan lama yang menunggu keputusan membuka riwayat bulan KPI terkait. Seluruh laporan tersedia di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Korwil. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -333,9 +333,9 @@ Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk 
 
 Untuk angka, bandingkan hasil dengan target. Periksa apakah tugas sekali, harian, atau kumulatif.
 
-- Sekali: target 10, diterima 8 → belum tercapai (0%).
+- Sekali: target 10, diterima 8 menghasilkan 80% bila proporsional; tanpa proporsional belum tercapai (0%).
 - Kumulatif: target 10, diterima 8 → 80%.
-- Harian: periksa jumlah hari tercapai dibanding hari kerja yang dihitung.
+- Harian: periksa rata-rata capaian tiap hari kerja. Metode proporsional memakai rasio per hari; tanpa proporsional tiap hari bernilai 0 atau 100%.
 
 #### 4. Lihat gabungan Tugas dan Hasil
 
@@ -549,7 +549,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian yang belum dikirim; Status Hari Ini menampilkan laporan hari ini beserta keputusannya (5 per halaman, dapat difilter); Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -565,7 +565,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan Kadiv
 
-Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Kadiv. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan tetap terlihat di Status Hari Ini sampai hari berganti. Pengingat laporan lama yang menunggu keputusan membuka riwayat bulan KPI terkait. Seluruh laporan tersedia di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Kadiv. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -611,9 +611,9 @@ Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk 
 
 Untuk angka, bandingkan hasil dengan target. Periksa apakah tugas sekali, harian, atau kumulatif.
 
-- Sekali: target 10, diterima 8 → belum tercapai (0%).
+- Sekali: target 10, diterima 8 menghasilkan 80% bila proporsional; tanpa proporsional belum tercapai (0%).
 - Kumulatif: target 10, diterima 8 → 80%.
-- Harian: periksa jumlah hari tercapai dibanding hari kerja yang dihitung.
+- Harian: periksa rata-rata capaian tiap hari kerja. Metode proporsional memakai rasio per hari; tanpa proporsional tiap hari bernilai 0 atau 100%.
 
 #### 4. Lihat gabungan Tugas dan Hasil
 
@@ -818,7 +818,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian yang belum dikirim; Status Hari Ini menampilkan laporan hari ini beserta keputusannya (5 per halaman, dapat difilter); Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -834,7 +834,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan Kadiv divisi tugas/pimpinan
 
-Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Kadiv divisi tugas/pimpinan. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan tetap terlihat di Status Hari Ini sampai hari berganti. Pengingat laporan lama yang menunggu keputusan membuka riwayat bulan KPI terkait. Seluruh laporan tersedia di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Kadiv divisi tugas/pimpinan. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -962,9 +962,9 @@ Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk 
 
 Untuk angka, bandingkan hasil dengan target. Periksa apakah tugas sekali, harian, atau kumulatif.
 
-- Sekali: target 10, diterima 8 → belum tercapai (0%).
+- Sekali: target 10, diterima 8 menghasilkan 80% bila proporsional; tanpa proporsional belum tercapai (0%).
 - Kumulatif: target 10, diterima 8 → 80%.
-- Harian: periksa jumlah hari tercapai dibanding hari kerja yang dihitung.
+- Harian: periksa rata-rata capaian tiap hari kerja. Metode proporsional memakai rasio per hari; tanpa proporsional tiap hari bernilai 0 atau 100%.
 
 #### 4. Lihat gabungan Tugas dan Hasil
 
@@ -1178,7 +1178,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian yang belum dikirim; Status Hari Ini menampilkan laporan hari ini beserta keputusannya (5 per halaman, dapat difilter); Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -1194,7 +1194,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan Ketua/Direktur
 
-Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Ketua/Direktur. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan tetap terlihat di Status Hari Ini sampai hari berganti. Pengingat laporan lama yang menunggu keputusan membuka riwayat bulan KPI terkait. Seluruh laporan tersedia di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan Ketua/Direktur. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -1322,9 +1322,9 @@ Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk 
 
 Untuk angka, bandingkan hasil dengan target. Periksa apakah tugas sekali, harian, atau kumulatif.
 
-- Sekali: target 10, diterima 8 → belum tercapai (0%).
+- Sekali: target 10, diterima 8 menghasilkan 80% bila proporsional; tanpa proporsional belum tercapai (0%).
 - Kumulatif: target 10, diterima 8 → 80%.
-- Harian: periksa jumlah hari tercapai dibanding hari kerja yang dihitung.
+- Harian: periksa rata-rata capaian tiap hari kerja. Metode proporsional memakai rasio per hari; tanpa proporsional tiap hari bernilai 0 atau 100%.
 
 #### 4. Lihat gabungan Tugas dan Hasil
 
@@ -1630,13 +1630,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
@@ -1700,13 +1708,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerjaan selesai/tidak, gunakan Checklist + Sekali.
 
@@ -1770,13 +1786,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu hari tidak menutup hari lain.
 
@@ -1840,20 +1864,28 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+- Kumulatif memakai satu isian total. Isian awal selama periode; koreksi hanya pada hari pengisian yang sama saat masih menunggu keputusan. Setelah final, isian tidak dapat ditambah melalui pengisian biasa.
+
+#### 7. Pantau pengisian dan capaian
 
 Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambahan transaksi.
 
 - Diisi sendiri: penerima mengirim, atasan berwenang memutuskan.
 - Diisi atasan: atasan mengisi dan mengirim keputusan langsung final.
-
-- Kumulatif memakai satu isian total. Isian awal selama periode; koreksi hanya pada hari pengisian yang sama saat masih menunggu keputusan. Setelah final, isian tidak dapat ditambah melalui pengisian biasa.
 
 **Setelah selesai**
 
@@ -1912,13 +1944,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap milik FO.
 
@@ -2925,13 +2965,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
@@ -2995,13 +3043,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerjaan selesai/tidak, gunakan Checklist + Sekali.
 
@@ -3065,13 +3121,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu hari tidak menutup hari lain.
 
@@ -3135,20 +3199,28 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+- Kumulatif memakai satu isian total. Isian awal selama periode; koreksi hanya pada hari pengisian yang sama saat masih menunggu keputusan. Setelah final, isian tidak dapat ditambah melalui pengisian biasa.
+
+#### 7. Pantau pengisian dan capaian
 
 Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambahan transaksi.
 
 - Diisi sendiri: penerima mengirim, atasan berwenang memutuskan.
 - Diisi atasan: atasan mengisi dan mengirim keputusan langsung final.
-
-- Kumulatif memakai satu isian total. Isian awal selama periode; koreksi hanya pada hari pengisian yang sama saat masih menunggu keputusan. Setelah final, isian tidak dapat ditambah melalui pengisian biasa.
 
 **Setelah selesai**
 
@@ -3207,13 +3279,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap milik FO.
 
@@ -3562,13 +3642,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
@@ -3632,13 +3720,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerjaan selesai/tidak, gunakan Checklist + Sekali.
 
@@ -3702,13 +3798,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu hari tidak menutup hari lain.
 
@@ -3772,20 +3876,28 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+- Kumulatif memakai satu isian total. Isian awal selama periode; koreksi hanya pada hari pengisian yang sama saat masih menunggu keputusan. Setelah final, isian tidak dapat ditambah melalui pengisian biasa.
+
+#### 7. Pantau pengisian dan capaian
 
 Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambahan transaksi.
 
 - Diisi sendiri: penerima mengirim, atasan berwenang memutuskan.
 - Diisi atasan: atasan mengisi dan mengirim keputusan langsung final.
-
-- Kumulatif memakai satu isian total. Isian awal selama periode; koreksi hanya pada hari pengisian yang sama saat masih menunggu keputusan. Setelah final, isian tidak dapat ditambah melalui pengisian biasa.
 
 **Setelah selesai**
 
@@ -3844,13 +3956,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap milik FO.
 
@@ -4604,7 +4724,7 @@ Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.
 
 #### 1. Buka tugas
 
-Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
+Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian yang belum dikirim; Status Hari Ini menampilkan laporan hari ini beserta keputusannya (5 per halaman, dapat difilter); Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.
 
 #### 2. Periksa pengisi dan jadwal
 
@@ -4620,7 +4740,7 @@ Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahka
 
 #### 4. Pantau keputusan atasan yang berwenang
 
-Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan atasan yang berwenang. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
+Sesudah dikirim, laporan tetap terlihat di Status Hari Ini sampai hari berganti. Pengingat laporan lama yang menunggu keputusan membuka riwayat bulan KPI terkait. Seluruh laporan tersedia di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan atasan yang berwenang. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.
 
 - Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.
 - Diisi atasan: pengiriman atasan langsung menjadi keputusan final.
@@ -4748,9 +4868,9 @@ Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk 
 
 Untuk angka, bandingkan hasil dengan target. Periksa apakah tugas sekali, harian, atau kumulatif.
 
-- Sekali: target 10, diterima 8 → belum tercapai (0%).
+- Sekali: target 10, diterima 8 menghasilkan 80% bila proporsional; tanpa proporsional belum tercapai (0%).
 - Kumulatif: target 10, diterima 8 → 80%.
-- Harian: periksa jumlah hari tercapai dibanding hari kerja yang dihitung.
+- Harian: periksa rata-rata capaian tiap hari kerja. Metode proporsional memakai rasio per hari; tanpa proporsional tiap hari bernilai 0 atau 100%.
 
 #### 4. Lihat gabungan Tugas dan Hasil
 
@@ -5097,13 +5217,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Pilih pola yang sesuai pada contoh tugas sekali, harian, atau kumulatif.
 
@@ -5167,13 +5295,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Diterima 8 dari target 10 → 0%; diterima 10 atau lebih → 100%. Untuk pekerjaan selesai/tidak, gunakan Checklist + Sekali.
 
@@ -5237,13 +5373,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 Jika 4 dari 5 hari kerja yang dihitung mencapai target → 80%. Kelebihan satu hari tidak menutup hari lain.
 
@@ -5307,20 +5451,28 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+- Kumulatif memakai satu isian total. Isian awal selama periode; koreksi hanya pada hari pengisian yang sama saat masih menunggu keputusan. Setelah final, isian tidak dapat ditambah melalui pengisian biasa.
+
+#### 7. Pantau pengisian dan capaian
 
 Diterima 8 dari target 10 → 80%; 12 → 100%. Isian berupa total, bukan tambahan transaksi.
 
 - Diisi sendiri: penerima mengirim, atasan berwenang memutuskan.
 - Diisi atasan: atasan mengisi dan mengirim keputusan langsung final.
-
-- Kumulatif memakai satu isian total. Isian awal selama periode; koreksi hanya pada hari pengisian yang sama saat masih menunggu keputusan. Setelah final, isian tidak dapat ditambah melalui pengisian biasa.
 
 **Setelah selesai**
 
@@ -5379,13 +5531,21 @@ Tentukan apakah bukti diperlukan dan isi bobot asli tugas.
 
 #### 4. Pilih penerima
 
-Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.
+Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.
 
-#### 5. Simpan dan periksa distribusi
+#### 5. Periksa pembagian bobot penerima
+
+Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.
+
+- Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.
+- Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.
+- Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.
+
+#### 6. Simpan dan periksa distribusi
 
 Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.
 
-#### 6. Pantau pengisian dan capaian
+#### 7. Pantau pengisian dan capaian
 
 AM mengisi Terima/Tidak terima per FO. Kiriman langsung final dan riwayat tetap milik FO.
 
@@ -6377,7 +6537,7 @@ Lampiran Tugas menerima file hingga 100 MB per file. Kewajibannya mengikuti Tida
 
 Berkas tugas bersifat privat sesuai kewenangan. Aturan file Tugas berbeda dari Excel impor KPI dan lampiran laporan harian.
 
-Jangan mengisi checklist selesai untuk pekerjaan yang belum dilakukan. Untuk angka, keputusan diterima tetap harus diikuti pemenuhan target sesuai jenis tugas.
+Jangan mengisi checklist selesai untuk pekerjaan yang belum dilakukan. Untuk angka, periksa metode tugas: proporsional memberikan nilai sesuai rasio; tercapai/tidak tercapai memberi 0 atau 100%.
 
 ### Menerima atau tidak menerima laporan tugas
 
@@ -6398,6 +6558,12 @@ Jangan mengisi checklist selesai untuk pekerjaan yang belum dilakukan. Untuk ang
 2. Pilih Terima atau Tidak terima; alasan wajib untuk Tidak terima.
 3. Gunakan pilihan massal yang tersedia setelah memeriksa baris terpilih. Isian yang tidak dipilih tetap menunggu.
 4. Simpan keputusan final. Keputusan tidak membuka jalur pengisian ulang.
+
+#### Koreksi angka sebelum keputusan
+
+Semua penilai yang berwenang dapat membuka Koreksi angka pada laporan numerik yang masih menunggu. Pilih laporan, isi angka yang disahkan dan alasan, lalu proses keputusan.
+
+Angka awal, angka sesudah koreksi, penilai, waktu, dan alasan tercatat di riwayat. Target tidak berubah. Koreksi dan keputusan disimpan bersama; setelah keputusan, koreksi khusus melalui Superadmin.
 
 #### Dampak pada nilai
 
@@ -6444,6 +6610,14 @@ Ketua/Direktur dapat menugaskan Kadiv atau Korwil. Superadmin mengikuti kewenang
 4. Filter role/cabang, pilih penerima satu atau massal, dan periksa daftar terpilih.
 5. Pastikan bobot sesuai komposisi bulanan, simpan, lalu periksa Tugas & Bobot Personal.
 
+#### Pilihan proporsional
+
+Pada tugas angka Harian atau Sekali, Hitung nilai secara proporsional dicentang secara default untuk tugas baru. Setiap penerima wajib memiliki target positif. Contoh target Rp1 juta dan capaian diterima Rp800 ribu menghasilkan 80%.
+
+Jika tidak dicentang, kurang target mendapat 0%; mencapai target mendapat 100%. Checklist tetap 0/100 dan Kumulatif tetap rasio. Tugas lama mempertahankan metode sebelumnya.
+
+Harian merata-ratakan persentase setiap hari kerja yang dihitung. Tiap hari maksimal 100%; belum diisi, menunggu, atau tidak diterima berkontribusi 0.
+
 #### Mengedit tugas
 
 Sebelum ada nilai, keputusan, atau lampiran, pengaturan inti dapat diubah sesuai izin dan jadwal kosong disesuaikan sistem.
@@ -6457,7 +6631,7 @@ Setelah ada isian/lampiran/keputusan, struktur inti terkunci untuk menjaga riway
 | Pengaturan | Kapan dipakai | Contoh dan dampak |
 | --- | --- | --- |
 | Checklist | Pekerjaan tercapai/tidak tercapai. | Pemeriksaan harian: Diterima menjadikan tercapai. |
-| Angka | Jumlah dibandingkan dengan target. | Target 5 kunjungan, diterima 4: belum tercapai pada sekali/harian. |
+| Angka | Jumlah dibandingkan dengan target. | Target 5 kunjungan, diterima 4: proporsional 80%; metode tercapai/tidak tercapai 0%. |
 | Target personal | Target antar penerima berbeda. | FO A target 5, FO B target 3; masing-masing mengikuti target sendiri. |
 | Target kosong/≤ 0 pada data lama | Kompatibilitas angka sekali/harian. | Isian diterima > 0 dianggap tercapai. Kumulatif tetap perlu target positif. |
 
@@ -6465,9 +6639,9 @@ Setelah ada isian/lampiran/keputusan, struktur inti terkunci untuk menjaga riway
 
 | Mode | Penggunaan | Hasil setelah diterima |
 | --- | --- | --- |
-| Sekali + angka | Satu hasil dalam periode, tercapai/belum. | Target 10, nilai 8 → 0%; nilai 10/12 → 100%. |
+| Sekali + angka | Satu hasil dalam periode; metode dipilih saat membuat tugas. | Proporsional: target 10, nilai 8 menghasilkan 80%. Tanpa proporsional: target 10, nilai 8 menghasilkan 0%; nilai 10/12 menghasilkan 100%. |
 | Sekali + checklist | Satu pekerjaan dalam periode. | Diterima → 100%; Tidak diterima → 0%. |
-| Harian + angka | Target berlaku per hari kerja. | 4 dari 5 hari mencapai target → 80%. Kelebihan suatu hari tidak menutup hari lain. |
+| Harian + angka | Target berlaku per hari kerja. | Proporsional: 80% dan 100% pada dua hari menghasilkan 90%. Tanpa proporsional: 4 dari 5 hari mencapai target menghasilkan 80%. Kelebihan hari tidak menutup hari lain. |
 | Harian + checklist | Pemeriksaan tiap hari kerja. | 3 dari 5 hari diterima → 60%. Tidak diisi/tidak diterima tidak menambah hari tercapai. |
 | Kumulatif + angka | Satu nilai total periode; perbarui total, bukan tambahan transaksi. | Target 10, nilai 8 → 80%; nilai 12 → 100%. |
 | Kumulatif + checklist | Bukan kombinasi valid. | Gunakan Sekali atau Harian. |
@@ -6503,6 +6677,12 @@ Kadiv dapat mengubah pembagian orang tertentu menjadi 32 dan 8 melalui Bobot Per
 | Judul/deskripsi | Judul singkat; jelaskan definisi selesai, target, dan bukti yang diminta pada deskripsi. |
 
 ### Bobot, target personal, dan penonaktifan
+
+#### Mencari tugas dan penerima
+
+Pilih bulan di atas halaman Tugas & Bobot Personal. Bobot Personal memiliki pencarian nama, filter role dan status bobot. AM dan Korwil ditampilkan sesuai role efektifnya.
+
+Tugas yang Saya Buat memiliki pencarian judul dan filter status. Superadmin juga dapat membuka Pemantauan Tugas per Pembuat yang dikelompokkan per role; buka nama untuk memuat tugasnya. Kadiv tanpa tugas bulan terpilih berada di bawah.
 
 #### Mengatur bobot personal
 
@@ -6859,6 +7039,12 @@ Hasil final memakai rekaman final agar riwayat stabil. Data lama tanpa komposisi
 
 ### Memantau KPI tim dan rincian per orang
 
+#### Pencarian di Rekonsiliasi KPI
+
+Cari nama atau username, pilih role/bulan/cabang, lalu tekan Cari atau Enter. Ringkasan dan ekspor mengikuti hasil pencarian tanpa mengubah sumber hitungan bawahan atau snapshot final.
+
+Filter pencarian tidak membatasi penguncian. Finalkan bulan tetap berlaku untuk seluruh FO, AM, Korwil, Kadiv, dan Staff.
+
 #### Langkah pemantauan
 
 1. Pilih bulan dan role.
@@ -7016,7 +7202,7 @@ Pertimbangkan bukti penilaian dan riwayat. Ikuti validasi serta konfirmasi pada 
 
 #### Tugas diterima tetapi belum 100%?
 
-Angka sekali/harian harus memenuhi target. Kumulatif dapat masih di bawah target. Hari lain yang tidak tercapai tetap memengaruhi persentase harian.
+Periksa metode tugas. Proporsional menghitung capaian dibagi target, maksimal 100%. Tanpa proporsional, angka sekali/harian harus memenuhi target. Hari lain yang belum dinilai atau tidak tercapai tetap memengaruhi rata-rata harian.
 
 #### Ambang tidak mengikuti Excel?
 

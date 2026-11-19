@@ -11,6 +11,44 @@ use Illuminate\Validation\ValidationException;
 
 class PersonalTaskWeightService
 {
+    /** Aggregate visible candidates in a bounded number of queries, without hydrating their tasks. */
+    public function summaries(Collection $people, User $actor, Carbon $month): Collection
+    {
+        if ($people->isEmpty()) {
+            return collect();
+        }
+        $groups = DB::table('task_assignees as a')->join('tasks as t', 't.id', '=', 'a.task_id')->leftJoin('divisions as d', 'd.id', '=', 't.division_scope')
+            ->whereIn('a.user_id', $people->pluck('id'))->whereNull('a.finalized_at')->whereNull('t.deleted_at')->where('t.status', 'active')->where('t.has_weight', true)
+            ->where('t.period_end', '>=', $month->toDateString())->where('t.period_end', '<', $month->copy()->addMonth()->toDateString())
+            ->selectRaw('a.user_id, t.division_scope, d.code, COUNT(*) as jumlah, SUM(COALESCE(a.weight_percent,0)) as total, SUM(CASE WHEN a.weight_percent IS NULL THEN 1 ELSE 0 END) as belum_diatur')
+            ->groupBy('a.user_id', 't.division_scope', 'd.code')->get()->groupBy('user_id');
+        $compositions = app(KpiCompositionService::class);
+        $keys = $people->map(fn ($person) => $compositions->subject($compositions->role($person) ?? 'unknown', $person))->unique();
+        $settings = \App\Models\KpiComposition::whereIn('subject_key', $keys)->whereDate('period_month', $month->toDateString())->get()->groupBy('subject_key');
+
+        return $people->mapWithKeys(function ($person) use ($groups, $actor, $settings, $compositions) {
+            $all = $groups->get($person->id, collect());
+            $owned = $actor->hasRole('kadiv') && ! $actor->hasRole('superadmin') ? $all->where('division_scope', $actor->division_id) : $all;
+            $rows = $settings->get($compositions->subject($compositions->role($person) ?? 'unknown', $person), collect())->keyBy('division');
+            $expected = 100 - ((float) $all->sum('total') - (float) $owned->sum('total'));
+            if ($rows->isNotEmpty()) {
+                $expected = 0;
+                $divisions = $owned->map(fn ($group) => config('daily_report_fo.division_aliases.'.$group->code) ?? $group->code)->unique();
+                foreach ($divisions as $division) {
+                    if (! $rows->has($division)) {
+                        $expected = null;
+                        break;
+                    }
+                    $expected += $rows[$division]->task_percent;
+                }
+            }
+            $row = (object) ['total' => (float) $owned->sum('total'), 'jumlah' => (int) $owned->sum('jumlah'), 'belum_diatur' => (int) $owned->sum('belum_diatur'), 'expected' => $expected];
+            $row->status = ! $row->jumlah ? 'no_tasks' : ($expected === null ? 'missing_composition' : ($row->belum_diatur ? 'unweighted' : (abs($row->total - $expected) < 0.000001 ? 'complete' : 'incomplete')));
+
+            return [$person->id => $row];
+        });
+    }
+
     public function assignments(User $user, User $actor, Carbon $month, bool $lock = false): Collection
     {
         $query = TaskAssignee::with('task.division')->where('user_id', $user->id)->whereNull('finalized_at')
@@ -71,6 +109,10 @@ class PersonalTaskWeightService
                 }
             }
             foreach ($assignments as $a) {
+                $effectiveTarget = array_key_exists($a->id, $targets) ? $targets[$a->id] : $a->individual_target;
+                if ($a->task->numeric_scoring === 'proportional' && round((float) $effectiveTarget, 2) <= 0) {
+                    throw ValidationException::withMessages(['targets' => 'Target tugas proporsional wajib lebih dari nol.']);
+                }
                 if ($a->task->unit_type === 'percent' && isset($targets[$a->id]) && (float) $targets[$a->id] > 100) {
                     throw ValidationException::withMessages(['targets' => 'Target dengan satuan persen maksimal 100.']);
                 }

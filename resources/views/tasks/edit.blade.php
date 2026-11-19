@@ -91,17 +91,17 @@
                         </select>
                     </div>
 
-                    <fieldset @disabled($coreLockReason) class="p-4 mb-6 border border-gray-200 rounded-xl disabled:opacity-60">
+                    <fieldset @disabled($coreLockReason) x-data="{ trackingMode: @js(old('tracking_mode',$task->tracking_mode)), repeatMode: @js(old('repeat_mode',$task->repeat_mode)), proportional: @js(old('numeric_scoring',$task->numeric_scoring ?? 'threshold') === 'proportional') }" class="p-4 mb-6 border border-gray-200 rounded-xl disabled:opacity-60">
                         <legend class="px-2 text-sm font-semibold text-gray-800">Pengaturan inti tugas</legend>
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <label class="block text-sm font-medium text-gray-700">Jenis Penilaian
-                                <select name="tracking_mode" class="block w-full mt-2 border-gray-300 rounded-lg">
+                                <select name="tracking_mode" x-model="trackingMode" class="block w-full mt-2 border-gray-300 rounded-lg">
                                     <option value="numeric" @selected(($coreLockReason ? $task->tracking_mode : old('tracking_mode', $task->tracking_mode)) === 'numeric')>Numerik - hasil berupa angka</option>
                                     <option value="checklist" @selected(($coreLockReason ? $task->tracking_mode : old('tracking_mode', $task->tracking_mode)) === 'checklist')>Checklist - diterima / tidak diterima</option>
                                 </select>
                             </label>
                             <label class="block text-sm font-medium text-gray-700">Mode Tugas
-                                <select name="repeat_mode" class="block w-full mt-2 border-gray-300 rounded-lg">
+                                <select name="repeat_mode" x-model="repeatMode" class="block w-full mt-2 border-gray-300 rounded-lg">
                                     <option value="once" @selected(($coreLockReason ? $task->repeat_mode : old('repeat_mode', $task->repeat_mode)) === 'once')>Sekali selesai</option>
                                     <option value="daily_split" @selected(($coreLockReason ? $task->repeat_mode : old('repeat_mode', $task->repeat_mode)) === 'daily_split')>Harian</option>
                                     <option value="cumulative" @selected(($coreLockReason ? $task->repeat_mode : old('repeat_mode', $task->repeat_mode)) === 'cumulative')>Kumulatif</option>
@@ -134,7 +134,8 @@
                                 <input type="date" name="period_end" value="{{ old('period_end', $task->period_end?->format('Y-m-d')) }}" required class="block w-full mt-2 border-gray-300 rounded-lg">
                             </label>
                         </div>
-                        <p class="mt-4 text-xs leading-relaxed text-gray-500">Checklist memakai keputusan diterima/tidak diterima dan tidak menggunakan target angka. Pilih mode Harian atau Sekali selesai untuk checklist; Kumulatif memerlukan capaian numerik. Target personal tugas numerik tetap diatur melalui Atur Bobot masing-masing penerima.</p>
+                        <div class="mt-4">@include('tasks.partials.numeric-scoring')</div>
+                        <p class="mt-4 text-xs leading-relaxed text-gray-500">Target personal diatur melalui Bobot Personal. Metode terkunci setelah tugas memiliki isian atau keputusan.</p>
                     </fieldset>
 
                     <label class="block mb-4 text-sm">Bobot asli tugas dalam divisi (%)<input type="number" name="default_weight" min="0.01" max="100" step="0.01" value="{{ old('default_weight',$task->default_weight) }}" class="block w-full border-gray-300 rounded-lg"></label><p class="mb-4 text-xs text-gray-500">Perubahan default berlaku bagi penerima aktif yang masih memakai default lama. Bobot personal yang berbeda tetap dipertahankan. Divisi tugas tidak dapat dipindahkan setelah penugasan.</p>

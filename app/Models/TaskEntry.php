@@ -56,6 +56,11 @@ class TaskEntry extends Model
         return $this->hasMany(TaskAttachment::class);
     }
 
+    public function corrections()
+    {
+        return $this->hasMany(TaskStatusLog::class, 'task_entry_id')->whereIn('action', ['corrected_by_evaluator', 'corrected_by_superadmin'])->with('performer')->orderBy('id');
+    }
+
     /**
      * Self-record (Tugas Tambahan) selalu punya validation_status NULL —
      * begitu disimpan langsung final, tanpa alur apapun (§6).

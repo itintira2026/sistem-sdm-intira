@@ -25,6 +25,7 @@ $write = function ($name, $html, $showShell = false) use ($out, $manifest) {
     $html = preg_replace('~<script[^>]+src="https?://[^\"]+"[^>]*></script>~', '', $html);
     $html = preg_replace('~<link[^>]+href="https?://[^\"]+"[^>]*>~', '', $html);
     $html = preg_replace('~https?://[^/\"\s]+/(build/|assets/)~', '/$1', $html);
+    $html = preg_replace('~https?://[^/\"\s]+(?=/tugas-diberikan/pembuat/)~', '', $html);
     $assets = '<link rel="stylesheet" href="/build/'.$manifest['resources/css/app.css']['file'].'"><script type="module" src="/build/'.$manifest['resources/js/app.js']['file'].'"></script>';
     // Capture only the content panel; the source controls and text are unchanged.
     $html = str_replace('</head>', $assets.'<style>.app-sidebar{display:none!important}main{margin:0!important;width:100%!important;height:auto!important;overflow:visible!important}body{overflow:auto!important}.module-cue{display:inline-block;background:#0f766e;color:white;font:700 16px sans-serif;border-radius:50%;width:25px;height:25px;text-align:center;line-height:25px;margin-right:7px}</style></head>', $html);
@@ -44,7 +45,7 @@ $task = (new App\Models\Task)->forceFill(['id'=>1,'title'=>'Kunjungan Nasabah Co
 $assignee = (new App\Models\TaskAssignee)->forceFill(['id'=>1,'user_id'=>101,'individual_target'=>10]);
 $assignee->setRelation('user',$fo)->setRelation('task',$task)->setRelation('entries',collect());
 $entry = (new App\Models\TaskEntry)->forceFill(['id'=>1,'entry_date'=>'2026-11-15','value_number'=>8]);
-$entry->setRelation('taskAssignee',$assignee)->setRelation('attachments',collect());
+$entry->setRelation('taskAssignee',$assignee)->setRelation('attachments',collect())->setRelation('corrections',collect());
 $write('fill-task', '<!doctype html><html><head><meta charset="utf-8"></head><body class="kpi-ui"><div class="kpi-standalone" style="max-width:800px;margin:32px auto;padding:30px;border:1px solid #ddd;border-radius:12px"><h1 style="font-size:24px;font-weight:bold;margin-bottom:20px">Isi Tugas: Kunjungan Nasabah Contoh</h1>'.view('components.entry-fill-form',['entry'=>$entry])->render().'</div></body></html>');
 $month=Carbon\Carbon::parse('2026-11-01');
 $entry->validation_status='approved'; $entry->value_number=8;
@@ -66,4 +67,5 @@ require __DIR__.'/capture-role-fixtures.php';
 require __DIR__.'/capture-staff-admin-fixtures.php';
 require __DIR__.'/capture-task-board-fixtures.php';
 require __DIR__.'/capture-result-editor-fixtures.php';
+require __DIR__.'/capture-task-management-fixtures.php';
 echo 'Synthetic view fixtures: '.$out.PHP_EOL;

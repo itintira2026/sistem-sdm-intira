@@ -1,124 +1,51 @@
 <x-app-layout>
 <x-slot name="visualTheme">kpi</x-slot>
-    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="task" /></span><div class="min-w-0 flex-1">
-        <div class="flex items-center justify-between">
-            <h2 class="text-xl font-semibold text-gray-800"> Tugas & Bobot Personal</h2>
-            <a href="{{ route('tasks.create') }}"
-                class="px-4 py-2 text-sm text-white bg-teal-500 rounded-lg hover:bg-teal-600">+ Bikin Tugas KPI</a>
-        </div>
-    </div></div></x-slot>
-
-    <div class="py-12">
-        <div class="max-w-4xl mx-auto space-y-8 sm:px-6 lg:px-8">
-            {{-- A. Bobot per orang --}}
-            <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
-                <div class="px-6 py-4 border-b border-gray-100">
-                    <h3 class="font-semibold text-gray-800">Bobot Personal ({{ $startOfMonth->translatedFormat('F Y') }})</h3>
-                </div>
-                <div class="divide-y divide-gray-100">
-                    @forelse ($team as $member)
-                        @php
-                            $row = $weightTotals->get($member->id);
-                            $total = (float) ($row->total ?? 0);
-                            $belum = (int) ($row->belum_diatur ?? 0);
-                            $expected = $row->expected ?? null;
-                            $ok = $row && $belum === 0 && $expected !== null && abs($total - $expected) < 0.000001;
-                        @endphp
-                        <div class="flex items-center justify-between px-6 py-3">
-                            <div>
-                                <p class="text-sm font-medium text-gray-800">{{ $member->name }}</p>
-                                <p class="text-xs text-gray-400">
-                                    {{ $row->jumlah ?? 0 }} tugas aktif · {{ $member->division?->name }}
-                                </p>
-                            </div>
-                            <div class="flex items-center gap-3">
-                                @if (!$row || $row->jumlah === 0)
-                                    <span class="text-xs text-gray-400">Belum ada tugas</span>
-                                @else
-                                    @if ($ok)
-                                        <span
-                                            class="px-2 py-0.5 text-xs font-semibold text-green-700 bg-green-100 rounded-full">✅
-                                            {{ $total }}% / {{ $expected }}%</span>
-                                    @elseif ($belum > 0)
-                                        <span
-                                            class="px-2 py-0.5 text-xs font-semibold text-red-700 bg-red-100 rounded-full">
-                                            ⚠️ {{ $belum }} tugas belum diberi bobot
-                                        </span>
-                                    @else
-                                        <span
-                                            class="px-2 py-0.5 text-xs font-semibold text-yellow-700 bg-yellow-100 rounded-full">
-                                            ⚠️ {{ rtrim(rtrim(number_format($total, 2), '0'), '.') }}% / {{ $expected ?? 'komposisi belum diatur' }}%
-                                        </span>
-                                    @endif
-
-                                @endif
-                                @role('kadiv|superadmin')
-                                <a href="{{ route('tasks.weight-reinput',['user'=>$member->id,'month'=>$startOfMonth->format('Y-m')]) }}" class="px-3 py-2 text-sm text-teal-700 border border-teal-200 rounded-lg hover:bg-teal-50">Atur Bobot Personal</a>
-                                @endrole
-                            </div>
-                        </div>
-                    @empty
-                        <p class="py-8 text-sm text-center text-gray-400">Tidak ada bawahan.</p>
-                    @endforelse
-                </div>
-            </div>
-
-            {{-- Navigasi bulan — cuma berlaku buat Tugas Selesai --}}
-            <div
-                class="flex flex-col items-center justify-between gap-2 p-4 mb-4 bg-white border border-gray-200 rounded-xl sm:flex-row">
-                <a href="{{ route('tasks.assigned', ['month' => $prevMonth->month, 'year' => $prevMonth->year]) }}"
-                    class="w-full px-3 py-2 text-sm text-center text-gray-700 bg-gray-100 rounded-lg sm:w-auto hover:bg-gray-200">
-                    ← Sebelumnya
-                </a>
-                <div class="text-center">
-                    <p class="text-sm font-semibold text-gray-800">{{ $startOfMonth->translatedFormat('F Y') }}</p>
-                    <p class="text-[11px] text-gray-400">berlaku untuk bobot personal dan riwayat tugas</p>
-                </div>
-                <a href="{{ route('tasks.assigned', ['month' => $nextMonth->month, 'year' => $nextMonth->year]) }}"
-                    class="w-full px-3 py-2 text-sm text-center text-gray-700 bg-gray-100 rounded-lg sm:w-auto hover:bg-gray-200">
-                    Berikutnya →
-                </a>
-            </div>
-
-            {{-- B. Riwayat tugas --}}
-            <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
-                <div class="px-6 py-4 border-b border-gray-100">
-                    <h3 class="font-semibold text-gray-800">Tugas yang Saya Buat</h3>
-                </div>
-                <div class="divide-y divide-gray-100">
-                    @forelse ($tasks as $task)
-                        <div class="flex items-center justify-between px-6 py-3">
-                            <div class="min-w-0">
-                                <a href="{{ route('tasks.show', $task->id) }}"
-                                    class="text-sm font-medium text-gray-800 hover:text-teal-600">{{ $task->title }}</a>
-                                <p class="text-xs text-gray-400">
-                                    {{ ucfirst(str_replace('_', ' ', $task->repeat_mode)) }}
-                                    · {{ $task->period_start?->format('d M') }} -
-                                    {{ $task->period_end?->format('d M Y') }}
-                                    · {{ $task->assignees_count }} orang
-                                    @if ($task->unweighted_count > 0)
-                                        · <span class="text-yellow-600">⚠️ {{ $task->unweighted_count }} belum diberi
-                                            bobot</span>
-                                    @endif
-                                </p>
-                                @if ($task->assignees->isNotEmpty())
-                                    <div class="flex flex-wrap items-center gap-2 mt-1">
-                                        <span class="text-xs text-yellow-600">⚠️ Belum diberi bobot:</span>
-                                        @foreach ($task->assignees as $a)<span class="text-xs text-gray-500">{{ $a->user->name }}</span>@endforeach
-                                    </div>
-                                @endif
-                            </div>
-                            @if ($task->assignees_count > 1)
-                                <a href="{{ route('tasks.assignees-weight-status', $task->id) }}"
-                                    class="text-xs text-teal-600 hover:underline shrink-0">Status bobot</a>
-                            @endif
-                        </div>
-                    @empty
-                        <p class="py-8 text-sm text-center text-gray-400">Belum ada tugas yang Anda buat.</p>
-                    @endforelse
-                </div>
-                <div class="px-6 py-3">{{ $tasks->links() }}</div>
-            </div>
-        </div>
+<x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="task" /></span><div class="min-w-0 flex-1"><h2 class="text-xl font-semibold">Tugas &amp; Bobot Personal</h2><p class="mt-1 text-sm text-gray-500">Pantau penugasan dan kelengkapan bobot pada bulan yang dipilih.</p></div></div></x-slot>
+<div class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6" data-assigned-tasks>
+    <div class="flex flex-wrap gap-3 items-center justify-between bg-white border border-gray-200 rounded-xl p-4">
+        <a class="text-sm text-teal-700" href="{{ route('tasks.assigned',['month'=>$prevMonth->month,'year'=>$prevMonth->year]) }}">Sebelumnya</a>
+        <form method="GET" class="flex flex-wrap gap-2 items-center"><label class="text-sm">Bulan<select name="month" class="ml-2 border-gray-300 rounded-lg">@foreach(range(1,12) as $m)<option value="{{ $m }}" @selected($m===$startOfMonth->month)>{{ \Carbon\Carbon::create(2026,$m,1)->translatedFormat('F') }}</option>@endforeach</select></label><input type="number" name="year" min="2000" max="2100" value="{{ $startOfMonth->year }}" aria-label="Tahun" class="w-24 border-gray-300 rounded-lg"><button class="px-3 py-2 border rounded-lg text-sm">Tampilkan</button></form>
+        <a class="text-sm text-teal-700" href="{{ route('tasks.assigned',['month'=>$nextMonth->month,'year'=>$nextMonth->year]) }}">Berikutnya</a>
+        <a href="{{ route('tasks.create') }}" class="px-4 py-2 text-sm bg-teal-600 text-white rounded-lg">Buat Tugas KPI</a>
+        <p class="w-full text-xs text-gray-500">{{ $startOfMonth->translatedFormat('F Y') }} berlaku untuk bobot personal, daftar tugas, dan pemantauan pembuat.</p>
     </div>
+    <section class="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+        <div class="p-5 border-b space-y-3"><h3 class="font-semibold">Bobot Personal</h3><p class="text-sm text-gray-500">Periksa porsi tugas tiap orang. Kadiv mengatur tugas divisinya; Superadmin dapat mengatur lintas divisi. Tombol Atur Bobot Personal membuka rincian tugas dan target.</p>
+            <form method="GET" class="flex flex-wrap gap-3">@foreach(request()->except('people_search','people_role','weight_status','people_page') + ['month'=>$startOfMonth->month,'year'=>$startOfMonth->year] as $key=>$value)@if(is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif @endforeach
+                <input type="search" name="people_search" value="{{ request('people_search') }}" placeholder="Cari nama penerima" aria-label="Cari nama penerima" class="min-w-0 w-full sm:w-auto sm:flex-1 border-gray-300 rounded-lg">
+                <select name="people_role" aria-label="Role penerima" class="border-gray-300 rounded-lg"><option value="">Semua role</option>@foreach(\App\Support\TaskPeople::ROLES as $role=>$label)<option value="{{ $role }}" @selected(request('people_role')===$role)>{{ $label }}</option>@endforeach</select>
+                <select name="weight_status" aria-label="Status bobot" class="border-gray-300 rounded-lg"><option value="">Semua status bobot</option>@foreach(['complete'=>'Sesuai','incomplete'=>'Total belum sesuai','unweighted'=>'Bobot belum terisi','missing_composition'=>'Komposisi belum diatur','no_tasks'=>'Belum ada tugas'] as $key=>$label)<option value="{{ $key }}" @selected(request('weight_status')===$key)>{{ $label }}</option>@endforeach</select><button class="px-4 py-2 bg-teal-600 text-white rounded-lg text-sm">Cari</button>
+            </form>
+        </div>
+        <div class="divide-y">@forelse($team as $member)
+            @php($row=$weightTotals->get($member->id))
+            <article class="p-5 flex flex-wrap justify-between gap-4 items-center"><div class="min-w-0"><h4 class="font-semibold break-words">{{ $member->name }}</h4><p class="mt-1 text-xs text-gray-500">{{ \App\Support\TaskPeople::label($member) }} &middot; {{ $member->division?->name ?? 'Tanpa divisi' }} &middot; {{ $row->jumlah }} tugas aktif</p></div><div class="flex flex-wrap gap-3 items-center">
+                <x-kpi.badge :tone="$row->status === 'complete' ? 'success' : ($row->status === 'no_tasks' ? 'neutral' : 'warning')">{{ ['complete'=>'Sesuai','incomplete'=>'Total belum sesuai','unweighted'=>'Bobot belum terisi','missing_composition'=>'Komposisi belum diatur','no_tasks'=>'Belum ada tugas'][$row->status] }}</x-kpi.badge>
+                @if($row->jumlah)<p class="text-xs text-gray-600">{{ number_format($row->total,2,',','.') }}% / {{ $row->expected !== null ? number_format($row->expected,2,',','.').'%' : 'belum diatur' }}</p>@endif
+                @role('kadiv|superadmin')<a class="px-3 py-2 text-sm text-teal-700 border border-teal-200 rounded-lg" href="{{ route('tasks.weight-reinput',['user'=>$member,'month'=>$startOfMonth->format('Y-m')]) }}">Atur Bobot Personal</a>@endrole
+            </div></article>
+        @empty<p class="p-8 text-sm text-gray-500 text-center">Tidak ada penerima sesuai filter.</p>@endforelse</div>
+        <div class="p-4 border-t">{{ $team->links() }}</div>
+    </section>
+    @if($creators !== null)
+    <section class="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+        <div class="p-5 border-b space-y-3"><h3 class="font-semibold">Pemantauan Tugas per Pembuat</h3><p class="text-sm text-gray-500">Buka nama pembuat untuk memuat tugasnya. Pembuat dengan tugas tampil lebih dahulu; Kadiv tanpa tugas pada bulan ini tetap ditampilkan di bawah.</p><form method="GET" class="flex gap-3 flex-wrap">@foreach(request()->except('creator_search','creators_page') + ['month'=>$startOfMonth->month,'year'=>$startOfMonth->year] as $key=>$value)@if(is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif @endforeach<input name="creator_search" type="search" value="{{ request('creator_search') }}" placeholder="Cari nama pembuat" aria-label="Cari nama pembuat" class="min-w-0 w-full sm:w-auto sm:flex-1 border-gray-300 rounded-lg"><button class="px-4 py-2 text-sm text-white bg-teal-600 rounded-lg">Cari</button></form></div>
+        @forelse($creators->getCollection()->groupBy(fn($creator)=>\App\Support\TaskPeople::creatorLabel($creator).'|'.($creator->month_tasks_count ? 'ada' : 'kosong')) as $group=>$members)
+            <div class="p-4 bg-gray-50 border-b"><h4 class="text-sm font-semibold">{{ explode('|',$group)[0] }} {{ str_ends_with($group,'|kosong') ? '- belum ada tugas bulan ini' : '' }}</h4></div>
+            @foreach($members as $creator)
+                <details class="border-b" data-creator-id="{{ $creator->id }}" x-data="{ loaded:false, loading:false, error:'', html:'', requestId:0, async load(url) { if(this.loading)return; this.loading=true; this.error=''; const version=++this.requestId; try {const response=await fetch(url,{headers:{Accept:'text/html'}}); if(!response.ok || response.redirected)throw Error(); const body=await response.text(); if(version===this.requestId){this.html=body;this.loaded=true;}} catch {this.error='Tugas belum dapat dimuat. Coba lagi.';} finally {this.loading=false;} } }" @toggle="if($el.open && !loaded)load(@js(route('tasks.assigned.creator',['creator'=>$creator,'month'=>$startOfMonth->month,'year'=>$startOfMonth->year])))">
+                    <summary class="p-5 cursor-pointer text-sm"><strong>{{ $creator->name }}</strong><span class="ml-2 text-gray-500">{{ $creator->division?->name }} &middot; {{ $creator->month_tasks_count }} tugas {{ !$creator->is_active ? '- Akun nonaktif' : '' }}</span></summary>
+                    <p x-show="loading" class="px-5 pb-4 text-sm text-gray-500">Memuat tugas...</p><div x-show="error" class="px-5 pb-4 text-sm text-red-700"><span x-text="error"></span><button type="button" class="ml-2 underline" @click="load(@js(route('tasks.assigned.creator',['creator'=>$creator,'month'=>$startOfMonth->month,'year'=>$startOfMonth->year])))">Coba lagi</button></div>
+                    <div x-html="html" @click="const link=$event.target.closest('a'); if(link && link.href.includes('page=')){ $event.preventDefault(); load(link.href); }"></div>
+                </details>
+            @endforeach
+        @empty<p class="p-8 text-sm text-center text-gray-500">Tidak ada pembuat sesuai filter.</p>@endforelse
+        <div class="p-4">{{ $creators->links() }}</div>
+    </section>
+    @endif
+    <section class="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+        <div class="p-5 border-b space-y-3"><h3 class="font-semibold">Tugas yang Saya Buat</h3><p class="text-sm text-gray-500">Tugas yang Anda buat dan tanggal selesainya berada pada bulan terpilih.</p><form method="GET" class="flex flex-wrap gap-3">@foreach(request()->except('task_search','task_status','tasks_page') + ['month'=>$startOfMonth->month,'year'=>$startOfMonth->year] as $key=>$value)@if(is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif @endforeach<input type="search" name="task_search" value="{{ request('task_search') }}" placeholder="Cari judul tugas" aria-label="Cari judul tugas" class="min-w-0 w-full sm:w-auto sm:flex-1 border-gray-300 rounded-lg"><select name="task_status" aria-label="Status tugas" class="border-gray-300 rounded-lg"><option value="">Semua status</option><option value="active" @selected(request('task_status')==='active')>Aktif</option><option value="frozen" @selected(request('task_status')==='frozen')>Dibekukan</option></select><button class="px-4 py-2 text-sm text-white bg-teal-600 rounded-lg">Cari</button></form></div>
+        @include('tasks.partials.assigned-task-cards')
+    </section>
+</div>
 </x-app-layout>

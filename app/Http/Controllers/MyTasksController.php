@@ -13,7 +13,8 @@ class MyTasksController extends Controller
 {
     public function index(Request $request, TaskProgressService $progressService, MyTaskBoard $presenter)
     {
-        $request->validate(['month' => 'sometimes|integer|between:1,12', 'year' => 'sometimes|integer|between:1900,9999', 'selesai_page' => 'sometimes|integer|min:1']);
+        $request->validate(['month' => 'sometimes|integer|between:1,12', 'year' => 'sometimes|integer|between:1900,9999', 'selesai_page' => 'sometimes|integer|min:1',
+            'today_status' => 'sometimes|in:all,pending,approved,rejected', 'today_page' => 'sometimes|integer|min:1']);
         $month = (int) $request->query('month', now()->month);
         $year = (int) $request->query('year', now()->year);
         $startOfMonth = Carbon::create($year, $month, 1)->startOfDay();
@@ -32,11 +33,11 @@ class MyTasksController extends Controller
             ->where('user_id', $request->user()->id)->whereHas('task', fn ($q) => $q->where('has_weight', false))
             ->whereBetween('created_at', [$startOfMonth, $endOfMonth])->latest('id')->paginate(5, ['*'], 'self_record_page')->withQueryString();
 
-        return view('tasks.my-tasks', [
+        return view('tasks.my-tasks', array_merge(app(\App\Services\MyTaskTodayService::class)->forOwner($request->user(), $request), [
             'activeAssignees' => $board['active'], 'upcomingAssignees' => $board['upcoming'],
             'selfRecordAssignees' => $selfRecordAssignees,
             'month' => $month, 'year' => $year, 'startOfMonth' => $startOfMonth,
             'prevMonth' => $startOfMonth->copy()->subMonth(), 'nextMonth' => $startOfMonth->copy()->addMonth(),
-        ]);
+        ]));
     }
 }

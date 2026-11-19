@@ -46,6 +46,7 @@ class KpiTaskWorkflowTest extends TestCase
             '2026_10_08_123418_add_file_size_to_task_attachments_table.php',
             '2026_11_02_142306_create_kpi_result_snapshots_table.php',
             '2026_11_13_000001_add_kpi_compositions_and_task_input_policy.php',
+            '2026_11_19_000001_add_numeric_scoring_to_tasks.php',
         ] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
@@ -96,6 +97,271 @@ class KpiTaskWorkflowTest extends TestCase
         return TaskEntry::create(['task_assignee_id' => $a->id, 'validation_status' => 'pending']);
     }
 
+
+    private function weightFixture(int $count = 2): array
+    {
+        $division = Division::create(['name'=>'Finance plan','code'=>'finance']);
+        $actor = $this->user('plan-kadiv',['kadiv']);
+        $actor->update(['division_id'=>$division->id]);
+        KpiComposition::create(['subject_key'=>'role:fo','period_month'=>'2026-11-01','division'=>'finance','task_percent'=>20]);
+        $task = Task::create(['title'=>'Old plan task','tracking_mode'=>'numeric','unit_type'=>'number','has_weight'=>true,'repeat_mode'=>'once',
+            'period_start'=>'2026-11-01','period_end'=>'2026-11-10','division_scope'=>$division->id,'default_weight'=>20,'status'=>'active']);
+        $people = collect();
+        for ($i=0;$i<$count;$i++) {
+            $person=$this->user('plan-fo-'.$i,['fo']);
+            $a=TaskAssignee::create(['task_id'=>$task->id,'user_id'=>$person->id,'weight_percent'=>20,'individual_target'=>100]);
+            TaskEntry::create(['task_assignee_id'=>$a->id,'value_number'=>80,'validation_status'=>'approved','submitted_at'=>'2026-11-10 10:00:00']);
+            $people->push($person);
+        }
+        $data=['title'=>'New plan task','tracking_mode'=>'checklist','unit_type'=>'number','repeat_mode'=>'once','kpi_month'=>'2026-11',
+            'task_date'=>'2026-11-13','division_scope'=>$division->id,'input_by'=>'self','attachment_policy'=>'optional','default_weight'=>5,'assignee_ids'=>$people->pluck('id')->all()];
+        return [$actor,$people,$task,$data];
+    }
+
+    private function weightPreview(User $actor, array $data): array
+    {
+        return $this->actingAs($actor)->postJson(route('tasks.weight-plan'),[
+            'period_end'=>$data['task_date'],'division_scope'=>$data['division_scope'],'assignee_ids'=>$data['assignee_ids']
+        ])->assertOk()->json();
+    }
+
+    private function weightPayload(array $preview, float $oldWeight = 15): string
+    {
+        $groups=[];
+        foreach ($preview['groups'] as $group) {
+            $groups[$group['key']]=[];
+            foreach ($group['tasks'] as $task) $groups[$group['key']][$task['task_id']]=$oldWeight;
+        }
+        return json_encode(['fingerprint'=>$preview['fingerprint'],'groups'=>$groups]);
+    }
+
+    public function test_bulk_weight_plan_groups_205_people_and_only_changes_selected_assignments_with_audit(): void
+    {
+        [$actor,$people,$old,$data]=$this->weightFixture(206);
+        $data['assignee_ids']=array_slice($data['assignee_ids'],0,205);
+        DB::enableQueryLog();
+        $preview=$this->weightPreview($actor,$data);
+        $queries=DB::getQueryLog();DB::disableQueryLog();
+        $this->assertCount(1,$preview['groups']);$this->assertCount(205,$preview['groups'][0]['members']);
+        $this->assertLessThan(22,count($queries),'Preview must batch queries instead of querying per recipient.');
+        $this->assertArrayNotHasKey('_assignments',$preview['groups'][0]);
+        $data['weight_plan']=$this->weightPayload($preview);
+        $this->assertLessThan(500,strlen($data['weight_plan']));
+        $this->post(route('tasks.store'),$data)->assertSessionHasNoErrors();
+        $this->assertSame(205,$old->assignees()->where('weight_percent',15)->count());
+        $this->assertEquals(20,$old->fresh()->default_weight);
+        $this->assertEquals(20,$old->assignees()->where('user_id',$people->last()->id)->first()->weight_percent);
+        $this->assertSame(206,TaskEntry::where('validation_status','approved')->where('value_number',80)->count());
+        $this->assertSame(206,$old->assignees()->where('individual_target',100)->count());
+        $new=Task::where('title','New plan task')->firstOrFail();
+        $this->assertSame(205,$new->assignees()->where('weight_percent',5)->count());
+        $this->assertSame(205,DB::table('task_status_logs')->where('action','weight_rebalanced')->where('performed_by',$actor->id)->where('old_value','20.00')->where('new_value','15')->count());
+        $this->assertStringContainsString('#'.$new->id,DB::table('task_status_logs')->value('reason'));
+    }
+
+    public function test_bulk_weight_plan_requires_all_groups_and_rejects_stale_or_forged_tasks(): void
+    {
+        [$actor,$people,$old,$data]=$this->weightFixture();
+        $old->assignees()->where('user_id',$people->last()->id)->update(['weight_percent'=>null]);
+        $preview=$this->weightPreview($actor,$data);$this->assertCount(2,$preview['groups']);
+        $this->assertNull(collect($preview['groups'])->firstWhere('existing_weight',0)['tasks'][0]['weight']);
+        $valid=json_decode($this->weightPayload($preview),true);
+        $incomplete=$valid;array_pop($incomplete['groups']);
+        $this->post(route('tasks.store'),$data+['weight_plan'=>json_encode($incomplete)])->assertSessionHasErrors('weight_plan');
+        $forged=$valid;$key=array_key_first($forged['groups']);$forged['groups'][$key][99999]=0;
+        $this->post(route('tasks.store'),$data+['weight_plan'=>json_encode($forged)])->assertSessionHasErrors('weight_plan');
+        $old->assignees()->where('user_id',$people->first()->id)->update(['weight_percent'=>19]);
+        $this->post(route('tasks.store'),$data+['weight_plan'=>json_encode($valid)])->assertSessionHasErrors('weight_plan');
+        $this->assertSame(1,Task::count());$this->assertSame(0,DB::table('task_status_logs')->count());
+        $preview=$this->weightPreview($actor,$data);
+        $data['default_weight']='4.55';$data['weight_plan']=$this->weightPayload($preview,15.45);
+        $this->post(route('tasks.store'),$data)->assertSessionHasNoErrors();
+        $this->assertSame(2,$old->assignees()->where('weight_percent',15.45)->count());
+    }
+
+    public function test_normal_creation_allows_under_budget_but_blocks_over_budget_and_bulk_requires_exact_total(): void
+    {
+        [$actor,$people,$old,$data]=$this->weightFixture();
+        $this->actingAs($actor)->post(route('tasks.store'),$data)->assertSessionHasErrors('weight_plan');
+        $this->assertSame(1,Task::count());
+        $preview=$this->weightPreview($actor,$data);
+        $this->post(route('tasks.store'),$data+['weight_plan'=>$this->weightPayload($preview,14)])->assertSessionHasErrors('weight_plan');
+        $old->assignees()->update(['weight_percent'=>10]);
+        $this->post(route('tasks.store'),$data)->assertSessionHasNoErrors();
+        $this->assertSame(2,$old->assignees()->where('weight_percent',10)->count());
+    }
+
+    public function test_bulk_plan_respects_division_roles_freezing_and_final_month(): void
+    {
+        [$actor,$people,$old,$data]=$this->weightFixture();
+        $other=Division::create(['name'=>'HR plan','code'=>'hr']);
+        $preview=$this->weightPreview($actor,$data);
+        $this->postJson(route('tasks.weight-plan'),['period_end'=>$data['task_date'],'division_scope'=>$other->id,'assignee_ids'=>$data['assignee_ids']])->assertForbidden();
+        $this->actingAs($people->first())->postJson(route('tasks.weight-plan'),['period_end'=>$data['task_date'],'division_scope'=>$other->id,'assignee_ids'=>$data['assignee_ids']])->assertForbidden();
+        $this->post(route('tasks.store'),$data+['weight_plan'=>$this->weightPayload($preview)])->assertSessionHas('error');
+        $old->assignees()->where('user_id',$people->first()->id)->update(['finalized_at'=>now()]);
+        $this->actingAs($actor)->post(route('tasks.store'),$data+['weight_plan'=>$this->weightPayload($preview)])->assertSessionHasErrors('weight_plan');
+        $fresh=$this->weightPreview($actor,$data);$this->assertCount(2,$fresh['groups']);
+        DB::table('kpi_result_snapshots')->insert(['period_month'=>'2026-11-01','role'=>'fo','user_id'=>$people->first()->id,'user_name'=>'Test','username'=>'Test','payload'=>'{}','finalized_at'=>now()]);
+        $this->post(route('tasks.store'),$data+['weight_plan'=>$this->weightPayload($fresh)])->assertSessionHasErrors('month');
+        $this->assertSame(1,Task::count());
+    }
+
+
+    public function test_director_creation_keeps_existing_weight_flow_and_cannot_submit_bulk_plan(): void
+    {
+        [$kadiv,$people,$old,$data]=$this->weightFixture(1);
+        $director=$this->user('plan-director',['direktur_utama']);
+        TaskAssignee::create(['task_id'=>$old->id,'user_id'=>$kadiv->id,'weight_percent'=>20]);
+        $data['assignee_ids']=[$kadiv->id];$data['default_weight']=90;
+        $this->actingAs($director)->post(route('tasks.store'),$data)->assertSessionHasNoErrors();
+        $this->assertSame(2,Task::count());$this->assertEquals(20,$old->assignees()->where('user_id',$kadiv->id)->first()->weight_percent);
+        $this->post(route('tasks.store'),$data+['weight_plan'=>'{"fingerprint":"forged","groups":{}}'])->assertForbidden();
+        $this->assertSame(2,Task::count());
+    }
+
+    public function test_creation_and_bulk_weights_roll_back_when_last_assignment_fails(): void
+    {
+        [$actor,$people,$old,$data]=$this->weightFixture();
+        $preview=$this->weightPreview($actor,$data);$data['weight_plan']=$this->weightPayload($preview);
+        $last=$people->last()->id;
+        TaskAssignee::creating(function ($assignment) use ($old,$last) {
+            if ($assignment->task_id!==$old->id && $assignment->user_id===$last) throw new \RuntimeException('Synthetic last-row failure');
+        });
+        $this->withoutExceptionHandling();
+        try {
+            $this->post(route('tasks.store'),$data);$this->fail('Expected failure');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Synthetic last-row failure',$error->getMessage());
+        } finally { TaskAssignee::flushEventListeners(); }
+        $this->assertSame(1,Task::count());$this->assertSame(2,TaskAssignee::count());
+        $this->assertSame(2,$old->assignees()->where('weight_percent',20)->count());
+        $this->assertSame(0,DB::table('task_status_logs')->count());
+    }
+
+
+    public function test_weight_plan_uses_effective_roles_personal_staff_budgets_and_preserves_other_divisions(): void
+    {
+        [$actor,$people,$old,$data]=$this->weightFixture(1);
+        $am=$this->user('plan-am',['manager']);$korwil=$this->user('plan-korwil',['manager','korwil']);
+        $staff=$this->user('plan-staff',['staff']);$staff->update(['division_id'=>$actor->division_id]);
+        foreach(['role:manager'=>30,'role:korwil'=>40,'user:'.$staff->id=>60] as $subject=>$budget)
+            KpiComposition::create(['subject_key'=>$subject,'period_month'=>'2026-11-01','division'=>'finance','task_percent'=>$budget]);
+        $data['assignee_ids']=[$people->first()->id,$am->id,$korwil->id,$staff->id];
+        foreach([$am,$korwil,$staff] as $person) TaskAssignee::create(['task_id'=>$old->id,'user_id'=>$person->id,'weight_percent'=>20]);
+        $preview=$this->weightPreview($actor,$data);
+        $this->assertSame(['fo'=>20,'korwil'=>40,'manager'=>30,'staff'=>60],collect($preview['groups'])->pluck('budget','role')->sortKeys()->all()+[]);
+        $groups=[];foreach($preview['groups'] as $g)$groups[$g['key']]=[$old->id=>$g['budget']-5];
+        $this->post(route('tasks.store'),$data+['weight_plan'=>json_encode(['fingerprint'=>$preview['fingerprint'],'groups'=>$groups])])->assertSessionHasNoErrors();
+        $outside=Division::create(['name'=>'Outside','code'=>'outside']);$legacy=$this->user('plan-legacy',['fo']);
+        KpiComposition::query()->delete();
+        $external=$this->entry($legacy,'self','numeric',$outside);$external->taskAssignee->update(['weight_percent'=>70]);
+        $own=TaskAssignee::create(['task_id'=>$old->id,'user_id'=>$legacy->id,'weight_percent'=>30]);
+        $data['assignee_ids']=[$legacy->id];$preview=$this->weightPreview($actor,$data);
+        $this->assertEquals(30,$preview['groups'][0]['budget']);
+        $this->post(route('tasks.store'),$data+['weight_plan'=>$this->weightPayload($preview,25)])->assertSessionHasNoErrors();
+        $this->assertEquals(70,$external->taskAssignee->fresh()->weight_percent);$this->assertEquals(25,$own->fresh()->weight_percent);
+    }
+
+    public function test_audit_failure_rolls_back_new_task_and_already_updated_old_weights(): void
+    {
+        [$actor,$people,$old,$data]=$this->weightFixture();$preview=$this->weightPreview($actor,$data);
+        $data['weight_plan']=$this->weightPayload($preview);$inject=true;
+        DB::listen(function ($event) use (&$inject) {
+            if($inject && str_contains($event->sql,'insert into "task_status_logs"')) throw new \RuntimeException('Synthetic audit failure');
+        });
+        $this->withoutExceptionHandling();
+        try { $this->post(route('tasks.store'),$data);$this->fail('Expected failure'); }
+        catch(\RuntimeException $e) { $this->assertSame('Synthetic audit failure',$e->getMessage()); }
+        finally { $inject=false; }
+        $this->assertSame(1,Task::count());$this->assertSame(2,TaskAssignee::count());
+        $this->assertSame(2,$old->assignees()->where('weight_percent',20)->count());$this->assertSame(0,DB::table('task_status_logs')->count());
+    }
+
+    public function test_today_reports_paginate_in_database_keep_zero_false_and_do_not_confuse_approval_date(): void
+    {
+        Schema::create('period_working_days', function (Blueprint $t) { $t->id(); $t->date('tanggal'); $t->timestamps(); });
+        $owner=$this->user('today-owner',['fo']);$other=$this->user('today-other',['fo']);
+        for($i=0;$i<8;$i++) {
+            $e=$this->entry($owner,$i===0?'supervisor':'self',$i%2?'numeric':'checklist');
+            $e->update(['submitted_at'=>now()->subMinutes($i),'validation_status'=>$i<4?'pending':($i<6?'approved':'rejected'),$i%2?'value_number':'value_checklist'=>0]);
+        }
+        $blank=$this->entry($owner);$blank->taskAssignee->task->update(['repeat_mode'=>'daily_split']);$blank->update(['entry_date'=>now()]);
+        $foreign=$this->entry($other);$foreign->update(['submitted_at'=>now(),'value_checklist'=>true]);
+        $old=$this->entry($owner);$old->update(['submitted_at'=>now()->subDay(),'value_checklist'=>true,'validation_status'=>'approved','approved_at'=>now()]);
+        $service=app(\App\Services\MyTaskTodayService::class);
+        $all=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya'));
+        $this->assertSame(['pending'=>4,'approved'=>2,'rejected'=>2],$all['todayCounts']);
+        $this->assertSame(8,$all['todayEntries']->total());$this->assertCount(5,$all['todayEntries']->items());
+        $this->assertSame('pending',$all['todayEntries']->first()->validation_status);
+        $page=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya?today_page=2'));
+        $this->assertCount(3,$page['todayEntries']->items());
+        $this->assertEmpty(array_intersect($all['todayEntries']->pluck('id')->all(),$page['todayEntries']->pluck('id')->all()));
+        $filtered=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya?today_status=approved'));
+        $this->assertSame(2,$filtered['todayEntries']->total());$this->assertSame($all['todayCounts'],$filtered['todayCounts']);
+        $this->withoutVite();$this->actingAs($owner)->get(route('tasks.my-tasks'))->assertOk()->assertSee('Status Hari Ini')->assertSee('Menunggu keputusan: 4')->assertSee('Akan Datang');
+    }
+
+
+    public function test_today_daily_and_legacy_dates_follow_input_day_and_frozen_reports_stay_visible(): void
+    {
+        $owner=$this->user('today-date-owner',['fo']);$service=app(\App\Services\MyTaskTodayService::class);
+        $daily=$this->entry($owner);$daily->taskAssignee->task->update(['repeat_mode'=>'daily_split']);
+        $daily->update(['entry_date'=>now(),'value_checklist'=>false]);$daily->taskAssignee->update(['finalized_at'=>now()]);
+        $oldDaily=$this->entry($owner);$oldDaily->taskAssignee->task->update(['repeat_mode'=>'daily_split']);
+        $oldDaily->update(['entry_date'=>now()->subDay(),'value_checklist'=>true,'validation_status'=>'approved','approved_at'=>now()]);
+        $legacy=$this->entry($owner,'self','numeric');$legacy->update(['value_number'=>0]);
+        $legacyApproved=$this->entry($owner);$legacyApproved->update(['value_checklist'=>true,'validation_status'=>'approved','approved_at'=>now()]);
+        $direct=$this->entry($owner,'supervisor','numeric');$direct->update(['value_number'=>0,'submitted_at'=>now(),'validation_status'=>'approved']);
+        $result=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya'));
+        $this->assertSame(['pending'=>2,'approved'=>1,'rejected'=>0],$result['todayCounts']);
+        $this->assertSame(3,$result['todayEntries']->total());
+        $policy=app(\App\Services\TaskEntryPolicy::class);
+        $this->assertTrue($policy->canFill($owner,$legacy));$this->assertFalse($policy->canFill($owner,$daily));$this->assertFalse($policy->canFill($owner,$direct));
+        DB::table('kpi_result_snapshots')->insert(['period_month'=>'2026-11-01','role'=>'fo','user_id'=>$owner->id,'user_name'=>'Test','username'=>'Test','payload'=>'{}','finalized_at'=>now()]);
+        $locked=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya'));
+        $this->assertSame(3,$locked['todayEntries']->total());$this->assertSame(['2026-11'],$locked['todayLockedMonths']);
+        Carbon::setTestNow('2026-12-01 10:00:00');
+        $nextMonth=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya'));
+        $this->assertSame(0,$nextMonth['todayEntries']->total());$this->assertCount(0,$nextMonth['previousPending']);
+    }
+
+    public function test_weight_plan_missing_composition_and_month_changes_cannot_silently_rebalance(): void
+    {
+        [$actor,$people,$old,$data]=$this->weightFixture(1);
+        $preview=$this->weightPreview($actor,$data);$plan=$this->weightPayload($preview);
+        $changed=$data;$changed['kpi_month']='2026-12';$changed['task_date']='2026-12-13';
+        $this->actingAs($actor)->post(route('tasks.store'),$changed+['weight_plan'=>$plan])->assertSessionHasErrors('weight_plan');
+        KpiComposition::query()->update(['division'=>'hr']);
+        $preview=$this->weightPreview($actor,$data);$this->assertNull($preview['groups'][0]['budget']);
+        $this->post(route('tasks.store'),$data+['weight_plan'=>$this->weightPayload($preview)])->assertSessionHasErrors('weight_plan');
+        $malformed=json_decode($this->weightPayload($preview),true);$key=array_key_first($malformed['groups']);
+        $malformed['groups'][$key]=['0'.$old->id=>15];
+        $this->post(route('tasks.store'),$data+['weight_plan'=>json_encode($malformed)])->assertSessionHasErrors('weight_plan');
+        $this->assertSame(1,Task::count());
+        $this->post(route('tasks.store'),$data)->assertSessionHasNoErrors();
+        $this->assertEquals(20,$old->assignees()->first()->weight_percent);
+    }
+
+    public function test_previous_pending_groups_by_kpi_month_excludes_frozen_final_inactive_and_keeps_ended_tasks(): void
+    {
+        $owner=$this->user('older-owner',['fo']);
+        foreach(['2026-10-31','2026-11-01','2026-11-02','2026-11-03','2026-09-30'] as $i=>$end) {
+            $e=$this->entry($owner);$e->taskAssignee->task->update(['period_end'=>$end]);
+            $e->update(['submitted_at'=>'2026-10-01 10:00:00','value_checklist'=>false]);
+            if($i===2)$e->taskAssignee->update(['finalized_at'=>now()]);
+            if($i===3)$e->taskAssignee->task->update(['status'=>'frozen']);
+        }
+        DB::table('kpi_result_snapshots')->insert(['period_month'=>'2026-09-01','role'=>'fo','user_id'=>$owner->id,'user_name'=>'Test','username'=>'Test','payload'=>'{}','finalized_at'=>now()]);
+        $service=app(\App\Services\MyTaskTodayService::class);
+        $result=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya'));
+        $this->assertSame(['2026-10'=>1,'2026-11'=>1],$result['previousPending']->pluck('total','kpi_month')->map(fn($n)=>(int)$n)->all());
+        Carbon::setTestNow('2026-11-14 10:00:00');
+        $e=$this->entry($owner);$e->update(['submitted_at'=>'2026-11-13 10:00:00','value_number'=>0]);
+        $result=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya'));
+        $this->assertSame(0,$result['todayEntries']->total());$this->assertEquals(2,$result['previousPending']->firstWhere('kpi_month','2026-11')->total);
+    }
+
     public function test_documented_admin_correction_requires_reason_and_records_audit(): void
     {
         $staff=$this->user('staff-correction-guide',['staff']);
@@ -110,6 +376,139 @@ class KpiTaskWorkflowTest extends TestCase
         $this->assertSame('approved',$entry->fresh()->validation_status);
         $this->assertEquals(100,$entry->fresh()->value_number);
         $this->assertDatabaseHas('task_status_logs',['task_entry_id'=>$entry->id,'action'=>'corrected_by_superadmin','performed_by'=>$admin->id,'reason'=>'Cocok dengan bukti yang telah diperiksa']);
+    }
+
+    public function test_proportional_creation_requires_positive_targets_and_keeps_legacy_mode(): void
+    {
+        $kadiv=$this->user('ratio-creator',['kadiv']); $fo=$this->user('ratio-worker',['fo']);
+        $division=Division::create(['name'=>'Finance','code'=>'finance']);$kadiv->update(['division_id'=>$division->id]);
+        $data=['title'=>'Target harian','tracking_mode'=>'numeric','numeric_scoring'=>'proportional','unit_type'=>'currency','repeat_mode'=>'once','kpi_month'=>'2026-11','task_date'=>'2026-11-13','division_scope'=>$division->id,'input_by'=>'self','attachment_policy'=>'optional','default_weight'=>10,'assignee_ids'=>[$fo->id]];
+        $this->actingAs($kadiv)->post(route('tasks.store'),$data)->assertSessionHasErrors('individual_targets.'.$fo->id);
+        $data['individual_targets']=[$fo->id=>0];
+        $this->post(route('tasks.store'),$data)->assertSessionHasErrors('individual_targets.'.$fo->id);
+        $data['individual_targets'][$fo->id]=1000000;
+        $this->post(route('tasks.store'),$data)->assertSessionHasNoErrors();
+        $task=Task::firstOrFail();$this->assertSame('proportional',$task->numeric_scoring);
+        $entry=$task->assignees->first()->entries->first();$entry->update(['value_number'=>800000,'validation_status'=>'approved']);
+        $this->assertSame(80.0,app(\App\Services\TaskProgressService::class)->currentPercentage($entry->taskAssignee));
+        unset($data['numeric_scoring']);
+        $this->post(route('tasks.store'),$data)->assertSessionHasNoErrors();
+        $this->assertSame('threshold',Task::latest('id')->first()->numeric_scoring);
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        app(\App\Services\TaskEditService::class)->update($task,['numeric_scoring'=>'threshold']);
+    }
+
+    public function test_evaluator_correction_is_audited_atomic_and_never_changes_target(): void
+    {
+        $this->withoutVite();
+        $fo=$this->user('corrected-fo',['fo']);$am=$this->user('correcting-am',['manager']);
+        $entry=$this->entry($fo,'self','numeric');$entry->update(['value_number'=>800,'submitted_at'=>now()]);
+        $entry->taskAssignee->task->update(['numeric_scoring'=>'proportional']);
+        $context=['entry_ids'=>[$entry->id],'result'=>'approved','corrections'=>[$entry->id=>['enabled'=>1,'value_number'=>80,'reason'=>'Typo, sesuai bukti']]];
+        $this->actingAs($am)->post(route('task-approve-queue.bulk-approve'),$context)->assertSessionHas('success');
+        $this->assertSame('approved',$entry->fresh()->validation_status);$this->assertEquals(80,$entry->fresh()->value_number);
+        $this->assertEquals(100,$entry->taskAssignee->fresh()->individual_target);
+        $this->assertDatabaseHas('task_status_logs',['task_entry_id'=>$entry->id,'action'=>'corrected_by_evaluator','reason'=>'Typo, sesuai bukti']);
+        $this->actingAs($fo)->get(route('tasks.show',$entry->taskAssignee->task))->assertOk()->assertSee('Typo, sesuai bukti')->assertSee('800')->assertSee('80,00%');
+        $this->actingAs($am)->post(route('task-approve-queue.bulk-approve'),$context)->assertSessionHas('error');
+        $this->assertSame(1,DB::table('task_status_logs')->where('action','corrected_by_evaluator')->count());
+        $pending=$this->entry($fo,'self','numeric');$pending->update(['value_number'=>60]);
+        $bad=['entry_ids'=>[$pending->id],'result'=>'approved','corrections'=>[$pending->id=>['enabled'=>1,'value_number'=>80,'reason'=>'']]];
+        $this->post(route('task-approve-queue.bulk-approve'),$bad)->assertSessionHas('error');
+        $this->assertSame('pending',$pending->fresh()->validation_status);$this->assertEquals(60,$pending->fresh()->value_number);
+        DB::table('kpi_result_snapshots')->insert(['period_month'=>'2026-11-01','role'=>'fo','user_id'=>$fo->id,'user_name'=>$fo->name,'username'=>$fo->username,'payload'=>'{}','finalized_at'=>now()]);
+        $bad['corrections'][$pending->id]['reason']='Sesuai bukti';
+        $this->post(route('task-approve-queue.bulk-approve'),$bad)->assertSessionHas('error');
+        $this->assertEquals(60,$pending->fresh()->value_number);
+        $this->assertSame(1,DB::table('task_status_logs')->where('action','corrected_by_evaluator')->count());
+    }
+
+    public function test_corrections_cannot_cross_evaluator_scope_or_unselected_reports(): void
+    {
+        $fo=$this->user('scope-correction-fo',['fo']);$am=$this->user('scope-correction-am',['manager']);
+        $entry=$this->entry($fo,'self','numeric');$entry->update(['value_number'=>70]);
+        DB::table('branch_users')->where('user_id',$am->id)->delete();
+        $data=['entry_ids'=>[$entry->id],'result'=>'approved','corrections'=>[$entry->id=>['enabled'=>1,'value_number'=>90,'reason'=>'Test']]];
+        $this->actingAs($am)->post(route('task-approve-queue.bulk-approve'),$data)->assertSessionHas('error');
+        $this->assertEquals(70,$entry->fresh()->value_number);
+        $admin=$this->user('scope-correction-admin',['superadmin']);
+        $data['corrections'][999]=['enabled'=>1,'value_number'=>10,'reason'=>'Other'];
+        $this->actingAs($admin)->post(route('task-approve-queue.bulk-approve'),$data)->assertSessionHasErrors('corrections');
+        $this->assertSame('pending',$entry->fresh()->validation_status);
+    }
+
+    public function test_assigned_superadmin_lists_other_creators_and_loads_tasks_only_on_expansion(): void
+    {
+        $this->withoutVite();
+        $admin=$this->user('directory-admin',['superadmin']);$creator=$this->user('directory-maker',['kadiv']);$empty=$this->user('directory-empty',['kadiv']);
+        $division=Division::create(['code'=>'hr','name'=>'HR']);$creator->update(['division_id'=>$division->id]);$empty->update(['division_id'=>$division->id]);
+        $fo=$this->user('directory-fo',['fo']);$entry=$this->entry($fo,'self','numeric',$division);$entry->taskAssignee->task->update(['title'=>'Tugas milik Kadiv','created_by'=>$creator->id]);
+        $response=$this->actingAs($admin)->get(route('tasks.assigned'))->assertOk()->assertSee('directory-maker')->assertSee('directory-empty')->assertDontSee('Tugas milik Kadiv');
+        $this->assertSame($creator->id,$response->viewData('creators')->first()->id);
+        $this->get(route('tasks.assigned.creator',['creator'=>$creator,'month'=>11,'year'=>2026]))->assertOk()->assertSee('Tugas milik Kadiv')->assertDontSee('<html',false);
+        $this->actingAs($creator)->get(route('tasks.assigned.creator',$creator))->assertForbidden();
+        $this->get(route('tasks.assigned',['people_search'=>'directory-fo','people_role'=>'fo']))->assertOk()->assertSee('directory-fo')->assertDontSee('directory-empty');
+    }
+
+    public function test_batched_weight_summaries_match_existing_budgets_and_effective_role_filters(): void
+    {
+        $this->withoutVite();
+        $finance=Division::create(['code'=>'finance','name'=>'Finance']);$hr=Division::create(['code'=>'hr','name'=>'HR']);
+        $kadiv=$this->user('summary-kadiv',['kadiv']);$kadiv->update(['division_id'=>$finance->id]);$admin=$this->user('summary-admin',['superadmin']);
+        $fo=$this->user('summary-fo',['fo']);$korwil=$this->user('summary-korwil',['manager','korwil']);$am=$this->user('summary-am',['manager']);
+        $own=$this->entry($fo,'self','numeric',$finance)->taskAssignee;$own->update(['weight_percent'=>15]);
+        $this->entry($fo,'self','numeric',$hr)->taskAssignee->update(['weight_percent'=>5]);
+        $frozen=$this->entry($fo,'self','numeric',$finance)->taskAssignee;$frozen->update(['finalized_at'=>now(),'final_percentage'=>10]);
+        $service=app(\App\Services\PersonalTaskWeightService::class);
+        foreach ([$kadiv,$admin] as $actor) {
+            foreach ([false,true] as $composed) {
+                if ($composed) {
+                    KpiComposition::updateOrCreate(['subject_key'=>'role:fo','period_month'=>'2026-11-01','division'=>'finance'],['task_percent'=>15]);
+                    KpiComposition::updateOrCreate(['subject_key'=>'role:fo','period_month'=>'2026-11-01','division'=>'hr'],['task_percent'=>5]);
+                }
+                $assignments=$service->assignments($fo,$actor,Carbon::parse('2026-11-01'));
+                $budgets=$service->budgets($fo,$actor,Carbon::parse('2026-11-01'),$assignments);
+                $expected=array_sum(array_column($budgets,'expected'));
+                $summary=$service->summaries(collect([$fo]),$actor,Carbon::parse('2026-11-01'))[$fo->id];
+                $this->assertEquals($expected,$summary->expected);$this->assertEquals($assignments->sum('weight_percent'),$summary->total);
+                $this->assertSame($assignments->count(),$summary->jumlah);
+                KpiComposition::query()->delete();
+            }
+        }
+        $response=$this->actingAs($kadiv)->get(route('tasks.assigned',['people_role'=>'manager']))->assertOk();
+        $this->assertSame([$am->id],$response->viewData('team')->pluck('id')->all());
+        $response=$this->get(route('tasks.assigned',['people_role'=>'korwil']))->assertOk();
+        $this->assertSame([$korwil->id],$response->viewData('team')->pluck('id')->all());
+    }
+
+    public function test_proportional_personal_target_cannot_be_cleared_or_rounded_to_zero(): void
+    {
+        $finance=Division::create(['code'=>'finance','name'=>'Finance']);
+        $kadiv=$this->user('target-positive-kadiv',['kadiv']);$kadiv->update(['division_id'=>$finance->id]);$fo=$this->user('target-positive-fo',['fo']);
+        $entry=$this->entry($fo,'self','numeric',$finance);$entry->taskAssignee->task->update(['numeric_scoring'=>'proportional']);
+        KpiComposition::create(['subject_key'=>'role:fo','period_month'=>'2026-11-01','division'=>'finance','task_percent'=>10]);
+        $assignment=$entry->taskAssignee;
+        foreach ([null,0,0.001] as $target) {
+            $this->actingAs($kadiv)->put(route('tasks.weight-reinput.update',$fo),['month'=>'2026-11','weights'=>[$assignment->id=>10],'targets'=>[$assignment->id=>$target]])->assertSessionHasErrors('targets');
+            $this->assertEquals(100,$assignment->fresh()->individual_target);
+        }
+    }
+
+    public function test_reconciliation_search_and_export_preserve_final_scores_and_visibility(): void
+    {
+        $this->withoutVite();
+        $fo=$this->user('final-search-owner',['fo']);$other=$this->user('final-search-hidden',['fo']);
+        $row=fn($user)=>['user'=>$user,'branch'=>'A','am'=>'-','korwil'=>'-','fo_count'=>0,'divisions'=>[],'items'=>[],'excluded'=>0,'coverage'=>null,'total'=>['percent'=>80.0,'label'=>'80%','tone'=>'green','scored'=>true]];
+        $report=['role'=>'fo','month'=>Carbon::parse('2026-10-01'),'specs'=>[],'divisionKeys'=>[],'rows'=>[$row($fo),$row($other)],'stats'=>['users'=>2,'scored'=>2,'average'=>80,'attention'=>0],'finalized_at'=>now()];
+        $snapshots=\Mockery::mock(\App\Services\KpiSnapshotService2::class);$snapshots->shouldReceive('load')->andReturn($report);$this->instance(\App\Services\KpiSnapshotService2::class,$snapshots);
+        $visibility=\Mockery::mock(\App\Services\KpiVisibilityService::class);$visibility->shouldReceive('visibleUserIds')->andReturn([$fo->id]);$this->instance(\App\Services\KpiVisibilityService::class,$visibility);
+        $presenter=\Mockery::mock(\App\Services\KpiReportPresenter::class);$presenter->shouldNotReceive('build');$this->instance(\App\Services\KpiReportPresenter::class,$presenter);
+        $ctx=['role'=>'fo','month'=>'2026-10'];
+        $this->actingAs($fo)->get(route('kpi-reconciliation.index',$ctx+['search'=>'']))->assertOk()->assertViewHas('report',fn($r)=>count($r['rows'])===1 && $r['mode']==='final');
+        $this->get(route('kpi-reconciliation.index',$ctx+['search'=>$other->username]))->assertOk()->assertViewHas('report',fn($r)=>$r['rows']===[]);
+        \Maatwebsite\Excel\Facades\Excel::fake();
+        $this->get(route('kpi-reconciliation.export',$ctx+['search'=>$fo->username]))->assertOk();
+        \Maatwebsite\Excel\Facades\Excel::assertDownloaded('rekonsiliasi_kpi_fo_2026-10.xlsx',fn($export)=>count($export->array())===1 && $export->array()[0][0]===$fo->username && in_array(80.0,$export->array()[0],true));
     }
 
     public function test_documented_month_finalization_and_reopening_cover_all_kpi_roles(): void
@@ -303,7 +702,7 @@ class KpiTaskWorkflowTest extends TestCase
         $supervisor=$this->entry($fo,'supervisor');$supervisor->taskAssignee->task->update(['title'=>'Supervisor work']);
         $response=$this->actingAs($fo)->get(route('tasks.my-tasks'));
         $response->assertOk()->assertSee('Akan Datang')->assertSee('Lihat Riwayat Tugas')->assertSee('Menunggu pengisian atasan')->assertDontSee('Other private work');
-        $response->assertDontSee('data-board-section="history"',false)->assertDontSee('Waiting report');
+        $response->assertDontSee('data-board-section="history"',false)->assertSee('Waiting report')->assertViewHas('todayEntries',fn($rows)=>$rows->total()===1);
         $this->get(route('tasks.my-kpi',['tab'=>'history']))->assertOk()->assertSee('Menunggu keputusan')
             ->assertDontSee('Other private work')->assertViewHas('history',fn($rows)=>$rows->total()===1);
         $response->assertViewHas('activeAssignees',fn($rows)=>$rows->count()===1);
@@ -1242,7 +1641,7 @@ class KpiTaskWorkflowTest extends TestCase
             ['role:manager', 'operasional', '2026-11-01', 20], ['role:fo', 'operasional', '2026-12-01', 0]] as [$subject, $key, $month, $percent]) {
             KpiComposition::create(['subject_key' => $subject, 'division' => $key, 'period_month' => $month, 'task_percent' => $percent]);
         }
-        $this->actingAs($admin)->get(route('tasks.create'))->assertOk()->assertSee('Total bobot asli KPI Tugas')->assertSee('loadWeightGuidance');
+        $this->actingAs($admin)->get(route('tasks.create'))->assertOk()->assertSee('Pembagian bobot penerima')->assertSee('taskWeightPlan');
         $query = ['period_end' => '2026-11-30', 'division_scope' => $division->id, 'assignee_ids' => [$fo->id, $am->id]];
         $this->getJson(route('tasks.weight-guidance', $query))->assertOk()
             ->assertJsonPath('budgets.0.task_percent', 60)->assertJsonPath('budgets.0.result_percent', 40)

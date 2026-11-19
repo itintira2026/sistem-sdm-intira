@@ -61,12 +61,29 @@ class TaskValidationService
         $this->approve($actor, $entry, $result === 'checked' ? 'approved' : $result, $reason);
     }
 
-    public function approve(User $actor, TaskEntry $entry, string $result, ?string $reason = null): void
+    public function approve(User $actor, TaskEntry $entry, string $result, ?string $reason = null, ?array $correction = null): void
     {
-        DB::transaction(function () use ($actor, $entry, $result, $reason) {
+        DB::transaction(function () use ($actor, $entry, $result, $reason, $correction) {
             $locked = TaskEntry::with('taskAssignee.task', 'taskAssignee.user.roles')->lockForUpdate()->findOrFail($entry->id);
             if (! $this->canApprove($actor, $locked)) {
                 throw new RuntimeException('Isian sudah final atau Anda tidak berwenang menilai.');
+            }
+            if ($correction) {
+                if ($locked->taskAssignee->task->tracking_mode !== 'numeric') {
+                    throw new RuntimeException('Koreksi angka hanya untuk tugas numerik.');
+                }
+                $data = \Illuminate\Support\Facades\Validator::make($correction, [
+                    'value_number' => 'required|numeric|min:0', 'reason' => 'required|string|max:500',
+                ])->validate();
+                if (! trim($data['reason'])) {
+                    throw new RuntimeException('Alasan koreksi wajib diisi.');
+                }
+                $data['value_number'] = round((float) $data['value_number'], 2);
+                if ((float) $data['value_number'] !== (float) $locked->value_number) {
+                    TaskStatusLog::record(null, $locked->id, 'corrected_by_evaluator',
+                        json_encode(['value_number' => $locked->value_number]), json_encode(['value_number' => $data['value_number']]), $actor->id, $data['reason']);
+                    $locked->update(['value_number' => $data['value_number']]);
+                }
             }
             $this->decide($actor, $locked, $result, $reason);
         });
@@ -92,12 +109,12 @@ class TaskValidationService
         return $this->bulkApprove($actor, $entries, $result === 'checked' ? 'approved' : $result, $reason);
     }
 
-    public function bulkApprove(User $actor, iterable $entries, string $result, ?string $reason = null): array
+    public function bulkApprove(User $actor, iterable $entries, string $result, ?string $reason = null, array $corrections = []): array
     {
         $out = [];
         foreach ($entries as $entry) {
             try {
-                $this->approve($actor, $entry, $result, $reason);
+                $this->approve($actor, $entry, $result, $reason, $corrections[$entry->id] ?? null);
                 $out[] = ['id' => $entry->id, 'success' => true, 'message' => null];
             } catch (\Throwable $e) {
                 $out[] = ['id' => $entry->id, 'success' => false, 'message' => $e->getMessage()];

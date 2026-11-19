@@ -129,7 +129,7 @@ class SystemGuideTest extends TestCase
         $flows = collect($data['sections'])->keyBy('slug');
         foreach (['tugas-sekali', 'tugas-harian', 'tugas-kumulatif', 'tugas-diisi-atasan'] as $id) {
             $this->assertSame('tugas', $flows[$id]['group']);
-            $this->assertCount(6, $flows[$id]['steps']);
+            $this->assertCount(7, $flows[$id]['steps']);
         }
         $case = $flows['batas-pembanding'];
         $this->assertSame('hasil', $case['group']);

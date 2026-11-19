@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class TaskEditService
 {
-    public const CORE_FIELDS = ['tracking_mode', 'repeat_mode', 'period_start', 'period_end', 'input_by', 'attachment_policy', 'unit_type', 'unit'];
+    public const CORE_FIELDS = ['tracking_mode', 'numeric_scoring', 'repeat_mode', 'period_start', 'period_end', 'input_by', 'attachment_policy', 'unit_type', 'unit'];
 
     public function lockReason(Task $task): ?string
     {
@@ -40,6 +40,7 @@ class TaskEditService
             TaskEntry::whereIn('task_assignee_id', $assignees->pluck('id'))->orderBy('id')->lockForUpdate()->get();
             $previousDefault = $task->default_weight;
             $task->fill($data);
+            if ($task->tracking_mode !== 'numeric' || $task->repeat_mode === 'cumulative') $task->numeric_scoring = 'threshold';
             $changedCore = array_intersect(self::CORE_FIELDS, array_keys($task->getDirty()));
             $reason = $this->lockReason($task->fresh());
             if ($changedCore && $reason) {
@@ -50,6 +51,9 @@ class TaskEditService
             }
             if ($changedCore && $task->tracking_mode === 'checklist' && $task->repeat_mode === 'cumulative') {
                 throw ValidationException::withMessages(['repeat_mode' => 'Checklist menggunakan mode Harian atau Sekali selesai. Mode Kumulatif memerlukan capaian numerik.']);
+            }
+            if ($task->numeric_scoring === 'proportional' && $assignees->whereNull('finalized_at')->contains(fn ($a) => (float) $a->individual_target <= 0)) {
+                throw ValidationException::withMessages(['numeric_scoring' => 'Isi target positif semua penerima melalui Bobot Personal sebelum memilih penilaian proporsional.']);
             }
             if ($task->has_weight) {
                 $composition = app(KpiCompositionService::class);

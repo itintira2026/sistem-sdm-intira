@@ -5,6 +5,8 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {verifyCreation,verifyBoard,verifyHistory,verifyResultEditor,verifyCatalog} from './task-browser-checks.mjs';
 import {verifyVisual} from './visual-browser-checks.mjs';
+import {verifyManagement} from './management-browser-checks.mjs';
+import {verifyWeightBoard} from './weight-board-browser-checks.mjs';
 const review=process.argv.includes('--visual-review');
 const root=process.cwd(), library=process.argv.includes('--library'), output=path.join(root,review?'storage/framework/testing/visual-review':library?'storage/framework/testing/module-ui-review':'docs/modul-pengguna/gambar');
 await fs.mkdir(output,{recursive:true});
@@ -73,16 +75,27 @@ try {
     shots.length=0;
     for(const viewportWidth of [390,1366]) shots.push({name:'catalog-fields-'+viewportWidth,source:'catalog-fields',selector:'main',cues:[],viewportWidth,height:1800});
   }
+  if(process.argv.includes('--verify-management')) {
+    shots.length=0;
+    for(const source of ['create-task','task-detail-review','assigned-review','am-approval','validation-review','admin-finalization']) for(const viewportWidth of [390,1366]) shots.push({name:source+'-'+viewportWidth,source,selector:'main',cues:[],viewportWidth,height:source==='create-task'?3200:1800});
+  }
   const only=process.argv.find(a=>a.startsWith('--only='))?.slice(7).split(',');
+  if(process.argv.includes('--verify-weight-board')) {
+    shots.length=0;
+    for(const source of ['create-task','fo-task-board']) for(const viewportWidth of [390,1366]) shots.push({name:source+'-weight-board-'+viewportWidth,source,selector:'main',cues:[],viewportWidth,height:2200});
+  }
   for(const shot of shots.filter(s=>!only||only.includes(s.name))){
     if(!library)await send('Emulation.setDeviceMetricsOverride',{width:shot.viewportWidth||1000,height:850,deviceScaleFactor:1,mobile:false});
     if(library) await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
     await send('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/fixture/${shot.source||shot.name}`});
     for(let n=0;n<60;n++){if(await evaluate('document.readyState === "complete" && !!window.Alpine'))break;await new Promise(r=>setTimeout(r,100));}
     if(!await evaluate(`document.readyState==='complete' && !!window.Alpine && [...document.querySelectorAll('link[rel="stylesheet"]')].every(l=>l.sheet)`)) throw Error('Assets not loaded: regenerate capture-fixtures.php after npm build.');
+    if(process.argv.includes('--verify-management')) await evaluate(`window.__creatorRequests=0;const originalFetch=window.fetch;window.fetch=(url,options)=>{if(String(url).includes('/tugas-diberikan/pembuat/')){window.__creatorRequests++;return originalFetch('/fixture/creator-task-list',options);}return originalFetch(url,options);}`);
     if(!review || !shot.shell)
-    await evaluate(`document.querySelectorAll('details').forEach(d=>d.open=true);document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',e=>e.preventDefault()));document.querySelectorAll('.sticky').forEach(e=>e.style.position='static');let el=document.querySelector('main');while(el){el.style.overflow='visible';el.style.height='auto';el.style.maxHeight='none';el=el.parentElement;}`);
-    if(review && !process.argv.includes('--verify-catalog')) console.log('PASS visual',shot.name,await evaluate('('+verifyVisual.toString()+')('+JSON.stringify({shell:!!shot.shell})+')'));
+    await evaluate(`document.querySelectorAll('details:not([data-creator-id])').forEach(d=>d.open=true);document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',e=>e.preventDefault()));document.querySelectorAll('.sticky').forEach(e=>e.style.position='static');let el=document.querySelector('main');while(el){el.style.overflow='visible';el.style.height='auto';el.style.maxHeight='none';el=el.parentElement;}`);
+    if(process.argv.includes('--verify-weight-board')) console.log('PASS weight-board',await evaluate('('+verifyWeightBoard.toString()+')('+JSON.stringify(shot.source)+')'));
+    if(review && !process.argv.includes('--verify-catalog') && shot.source!=='validation-review') console.log('PASS visual',shot.name,await evaluate('('+verifyVisual.toString()+')('+JSON.stringify({shell:!!shot.shell})+')'));
+    if(process.argv.includes('--verify-management')) console.log('PASS management',await evaluate('('+verifyManagement.toString()+')('+JSON.stringify(shot.source)+')'));
     if(process.argv.includes('--verify-templates')) console.log('PASS editor',await evaluate('('+verifyResultEditor.toString()+')()'));
     if(process.argv.includes('--verify-catalog')) console.log('PASS catalog',await evaluate('('+verifyCatalog.toString()+')()'));
     if(process.argv.includes('--verify-tasks') && ['create-task-period','create-task-mobile'].includes(shot.name)) console.log('PASS creation',await evaluate('('+verifyCreation.toString()+')()'));
@@ -103,7 +116,7 @@ try {
     if(shot.name==='director-task')await evaluate(`document.querySelector('[name="title"]').value='Evaluasi Bulanan Divisi Contoh'`);
     if(shot.name==='admin-user')await evaluate(`document.querySelector('[name="name"]').value='Staff Contoh Baru';document.querySelector('[name="username"]').value='staff.contoh';document.querySelector('[name="email"]').value='staff.contoh@example.test';document.querySelector('[name="role"]').value='staff';`);
     if(shot.name==='admin-calendar')await evaluate(`const day=[...document.querySelectorAll('main button')].find(b=>b.textContent.trim()==='16');if(!day)throw Error('Day 16 absent');day.dataset.captureDate='16';`);
-    if(shot.name.endsWith('-supervisor'))await evaluate(`(async()=>{const node=document.querySelector('main [x-data]');Alpine.$data(node).rows['1'].result='approved';Alpine.$data(node).rows['2'].result='rejected';document.querySelector('[name="entries[2][reason]"]').value='Pekerjaan belum sesuai ketentuan contoh';await new Promise(r=>requestAnimationFrame(r));})()`);
+    if((shot.source||shot.name).endsWith('-supervisor'))await evaluate(`(async()=>{const node=document.querySelector('main [x-data]');Alpine.$data(node).rows['1'].result='approved';Alpine.$data(node).rows['2'].result='rejected';document.querySelector('[name="entries[2][reason]"]').value='Pekerjaan belum sesuai ketentuan contoh';await new Promise(r=>requestAnimationFrame(r));})()`);
     if(shot.name.endsWith('-approval'))await evaluate(`const node=document.querySelector('main [x-data]');Alpine.$data(node).selected=['1','2'];`);
     const info=await evaluate(`(()=>{const panel=document.querySelector(${JSON.stringify(shot.selector)})||document.querySelector('main')||document.body;const selectors=${JSON.stringify(shot.cues)};selectors.forEach((s,i)=>{const el=panel.querySelector(s);if(!el)throw Error('Missing screenshot cue '+s);const cue=document.createElement('span');cue.className='module-cue';cue.textContent=i+1;if(el.matches('button[data-capture-date]')){el.style.position='relative';cue.style.cssText='position:absolute;left:2px;top:2px;margin:0;font-size:12px;width:18px;height:18px;line-height:18px';el.appendChild(cue);}else if(el.closest('.kpi-personal-tabs')){el.prepend(cue);}else{el.parentNode.insertBefore(cue,el);}});const r=panel.getBoundingClientRect();const end=${JSON.stringify(shot.endSelector||null)};const height=end?panel.querySelector(end).getBoundingClientRect().bottom-r.top:r.height;return {x:Math.max(0,r.x),y:Math.max(0,r.y+scrollY),width:Math.min(r.width,${shot.viewportWidth||1000}),height:Math.min(height,shotHeight())};function shotHeight(){return ${shot.height|| (shot.name==='result-settings'?1100:shot.name==='create-task'?920:740)}}})()`);
     const image=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{...info,scale:1}});

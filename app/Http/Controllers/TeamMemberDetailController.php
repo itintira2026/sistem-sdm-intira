@@ -42,7 +42,7 @@ class TeamMemberDetailController extends Controller
 
         $monthlyKpi = $snapshotService->getOrCalculateMonthly($user, $month, $year);
 
-        $assignees = TaskAssignee::with(['task', 'entries.attachments'])
+        $assignees = TaskAssignee::with(['task', 'entries.attachments', 'entries.corrections'])
             ->where('user_id', $user->id)
             ->whereHas('task', function ($q) use ($startOfMonth, $endOfMonth) {
                 $q->where('has_weight', true)

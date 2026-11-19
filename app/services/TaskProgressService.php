@@ -8,18 +8,45 @@ use App\Models\TaskAssignee;
 use App\Models\TaskEntry;
 
 /**
- * Part B5 — Rumus progress/rolling % (§7), mode-aware:
- * - daily_split : hari tercapai / hari kerja yang SUDAH LEWAT (rumus inti §7)
- * - cumulative  : progress / target * 100, di-cap 100%
- * - once        : 100% kalau tercapai, 0% kalau belum
- *
- * FROZEN (§10, mutasi jabatan): kalau task->status = 'frozen' DAN
- * final_percentage sudah di-set (oleh service lain nanti, di luar file
- * ini — bagian dari alur mutasi jabatan G4), angka itu DIKUNCI, tidak
- * dihitung ulang oleh service ini sama sekali.
+ * Scores accepted task reports using the task's saved numeric scoring mode.
+ * Daily scores average elapsed working days, with each day capped at 100%.
+ * Existing threshold tasks retain their 0/100 achievement rule.
+ * Finalized assignments always return their frozen percentage.
  */
 class TaskProgressService
 {
+    private array $workingDates = [];
+
+    public function preloadCalendar(Task $task): void
+    {
+        if ($task->repeat_mode === 'daily_split' && $task->period_start && $task->period_end) {
+            $this->workingDates[$task->period_start->toDateString().'|'.$task->period_end->toDateString()] = PeriodWorkingDay::whereBetween('tanggal', [$task->period_start->toDateString(), $task->period_end->toDateString()])
+                ->pluck('tanggal')->map(fn ($date) => $date->format('Y-m-d'));
+        }
+    }
+
+    /** One source of truth for the score shown in details and used in monthly KPI. */
+    public function entryPercentage(TaskEntry $entry, TaskAssignee $assignee): float
+    {
+        $task = $assignee->task;
+        if ($entry->validation_status !== 'approved') {
+            return 0.0;
+        }
+        if ($task->tracking_mode === 'checklist') {
+            return $entry->value_checklist === true ? 100.0 : 0.0;
+        }
+        if ($entry->value_number === null) {
+            return 0.0;
+        }
+        $value = (float) $entry->value_number;
+        $target = (float) $assignee->individual_target;
+        if ($task->usesProportionalScoring()) {
+            return $target > 0 ? max(0, min(100, $value / $target * 100)) : 0.0;
+        }
+
+        return ($target <= 0 ? $value > 0 : $value >= $target) ? 100.0 : 0.0;
+    }
+
     public function currentPercentage(TaskAssignee $assignee): float
     {
         $task = $assignee->task;
@@ -58,21 +85,23 @@ class TaskProgressService
 
         $effectiveEnd = min($task->period_end->toDateString(), now()->toDateString());
 
-        $elapsedWorkingDays = PeriodWorkingDay::whereBetween('tanggal', [
+        $calendar = $this->workingDates[$task->period_start->toDateString().'|'.$task->period_end->toDateString()] ?? null;
+        $elapsedWorkingDays = $calendar ? $calendar->filter(fn ($date) => $date <= $effectiveEnd) : PeriodWorkingDay::whereBetween('tanggal', [
             $task->period_start->toDateString(),
             $effectiveEnd,
         ])
             ->pluck('tanggal')
-            ->map(fn($d) => $d->format('Y-m-d'));
+            ->map(fn ($d) => $d->format('Y-m-d'));
 
         if ($elapsedWorkingDays->isEmpty()) {
             return 0.0;
         }
 
-        $entries = TaskEntry::where('task_assignee_id', $assignee->id)
+        $entries = ($assignee->relationLoaded('entries') ? $assignee->entries : TaskEntry::where('task_assignee_id', $assignee->id)
             ->whereIn('entry_date', $elapsedWorkingDays)
-            ->get()
-            ->keyBy(fn($e) => $e->entry_date->format('Y-m-d'));
+            ->get())
+            ->filter(fn ($entry) => $entry->entry_date)
+            ->keyBy(fn ($e) => $e->entry_date->format('Y-m-d'));
 
         $achievedCount = 0;
 
@@ -81,8 +110,8 @@ class TaskProgressService
 
             // Entry gak ada ATAU belum tercapai -> otomatis gagal (0),
             // gak nambah $achievedCount. Tidak ada fitur "izin" (§7).
-            if ($entry && $this->isEntryAchieved($entry, $assignee, $task)) {
-                $achievedCount++;
+            if ($entry) {
+                $achievedCount += $this->entryPercentage($entry, $assignee) / 100;
             }
         }
 
@@ -91,7 +120,7 @@ class TaskProgressService
 
     private function cumulativePercentage(TaskAssignee $assignee): float
     {
-        $entry = TaskEntry::where('task_assignee_id', $assignee->id)
+        $entry = $assignee->relationLoaded('entries') ? $assignee->entries->first(fn ($entry) => $entry->entry_date === null) : TaskEntry::where('task_assignee_id', $assignee->id)
             ->whereNull('entry_date')
             ->first();
 
@@ -99,7 +128,7 @@ class TaskProgressService
             return 0.0;
         }
 
-        // FIX URGENT: sama seperti isEntryAchieved(), gak dihitung kalau
+        // Capaian kumulatif belum dihitung kalau
         // belum di-approve.
         if ($entry->validation_status !== 'approved') {
             return 0.0;
@@ -116,7 +145,7 @@ class TaskProgressService
 
     private function oncePercentage(TaskAssignee $assignee): float
     {
-        $entry = TaskEntry::where('task_assignee_id', $assignee->id)
+        $entry = $assignee->relationLoaded('entries') ? $assignee->entries->first(fn ($entry) => $entry->entry_date === null) : TaskEntry::where('task_assignee_id', $assignee->id)
             ->whereNull('entry_date')
             ->first();
 
@@ -124,40 +153,6 @@ class TaskProgressService
             return 0.0;
         }
 
-        return $this->isEntryAchieved($entry, $assignee, $assignee->task) ? 100.0 : 0.0;
-    }
-
-    /**
-     * "Tercapai" itu boolean (0 atau 1) per entry — ini yang otomatis
-     * memenuhi aturan "overachieve tetap dicap 100% hari itu saja, gak
-     * menabung ke hari lain" (§7): gak ada nilai > 1 yang bisa numpuk.
-     */
-    private function isEntryAchieved(TaskEntry $entry, TaskAssignee $assignee, Task $task): bool
-    {
-        // FIX URGENT: entry HARUS berstatus 'approved' dulu baru dianggap
-        // tercapai. Sebelumnya cuma ngecek nilai vs target, jadi entry yang
-        // ditolak atau bahkan belum sempat dicek sama sekali tetap kehitung
-        // 100% — padahal validasi itu gerbang kualitas, bukan formalitas.
-        if ($entry->validation_status !== 'approved') {
-            return false;
-        }
-
-        if ($task->tracking_mode === 'checklist') {
-            return $entry->value_checklist === true;
-        }
-
-        // numeric
-        if ($entry->value_number === null) {
-            return false;
-        }
-
-        $target = $assignee->individual_target;
-
-        // Gak ada target ditentukan -> anggap tercapai selama ada input > 0
-        if ($target === null || (float) $target <= 0) {
-            return (float) $entry->value_number > 0;
-        }
-
-        return (float) $entry->value_number >= (float) $target;
+        return $this->entryPercentage($entry, $assignee);
     }
 }

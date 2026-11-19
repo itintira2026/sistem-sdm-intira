@@ -51,10 +51,10 @@
                                     $worker = $entry->taskAssignee->user;
                                     $roles = implode(', ', $worker->getRoleNames()->toArray());
                                 @endphp
-                                <label class="flex flex-wrap items-start gap-3 p-4 transition-colors cursor-pointer sm:flex-nowrap sm:gap-4 sm:p-5 hover:bg-teal-50/40">
-                                    <input type="checkbox" name="entry_ids[]" value="{{ $entry->id }}"
+                                <div class="grid grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-3 p-4 transition-colors sm:flex sm:gap-4 sm:p-5 hover:bg-teal-50/40">
+                                    <label class="flex items-center justify-center w-11 min-h-11 shrink-0"><span class="sr-only">Pilih laporan {{ $worker->name }}: {{ $task->title }}</span><input type="checkbox" name="entry_ids[]" value="{{ $entry->id }}"
                                         x-model="selected"
-                                        class="w-4 h-4 shrink-0 text-teal-600 border-gray-300 rounded focus:ring-teal-500 focus:ring-offset-2">
+                                        class="w-4 h-4 shrink-0 text-teal-600 border-gray-300 rounded focus:ring-teal-500 focus:ring-offset-2"></label>
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm font-semibold leading-6 text-gray-900 break-words sm:text-base">{{ $task->title }}</p>
                                         <p class="mt-1 text-xs leading-6 text-gray-500 break-words sm:text-sm">
@@ -74,6 +74,27 @@
                                             @endif
                                             <span class="text-yellow-600">Menunggu penilaian</span>
                                         </p>
+                                        <p class="mt-2 text-xs text-teal-800">{{ $task->scoringLabel() }}</p>
+                                        @if($task->tracking_mode === 'numeric')
+                                            <div class="mt-3 p-3 border border-gray-200 rounded-lg bg-white" data-number-correction="{{ $entry->id }}" x-data="taskNumberCorrection(@js(['original'=>$entry->value_number, 'target'=>$entry->taskAssignee->individual_target, 'unitType'=>$task->unit_type, 'unit'=>$task->unit]))" @click.stop>
+                                                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="corrections[{{ $entry->id }}][enabled]" value="1" x-model="correcting">Koreksi angka (opsional)</label>
+                                                <div x-show="correcting" x-cloak class="mt-3 grid gap-3 sm:grid-cols-2">
+                                                    <label class="text-xs">Angka yang disahkan<input type="number" min="0" step="0.01" name="corrections[{{ $entry->id }}][value_number]" value="{{ $entry->value_number }}" x-model="correctionValue" @input="validCorrection = $event.target.validity.valid" :disabled="!correcting" :required="correcting" class="mt-1 w-full border-gray-300 rounded-lg"></label>
+                                                    <label class="text-xs order-3 sm:order-none">Alasan koreksi<input type="text" maxlength="500" name="corrections[{{ $entry->id }}][reason]" :disabled="!correcting" :required="correcting" class="mt-1 w-full border-gray-300 rounded-lg"></label>
+                                                    <div class="p-3 space-y-2 text-xs border border-teal-100 rounded-lg bg-teal-50 sm:col-span-2" aria-live="polite" aria-atomic="true" data-correction-preview>
+                                                        <p class="font-semibold text-teal-900">Preview koreksi</p>
+                                                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-wrap">
+                                                            <p class="min-w-0 break-words text-gray-700">Angka awal: <strong x-text="format(original)" data-correction-original></strong></p>
+                                                            <span class="hidden text-teal-700 sm:inline" aria-hidden="true">→</span>
+                                                            <p class="min-w-0 break-words text-teal-900">Setelah koreksi: <strong x-text="correctionPreview()" data-correction-value></strong></p>
+                                                        </div>
+                                                        <p x-show="target !== null" class="text-gray-600">Target: <span x-text="format(target)"></span> (tetap)</p>
+                                                        <p class="text-gray-600">Koreksi tersimpan setelah keputusan diproses.</p>
+                                                    </div>
+                                                    <p class="text-xs text-gray-500 order-4 sm:order-none sm:col-span-2">Angka awal tetap tercatat. Centang laporan ini juga sebelum memproses keputusan. Target tidak berubah.</p>
+                                                </div>
+                                            </div>
+                                        @endif
 
                                         @if ($entry->comparison)
                                             @php
@@ -109,10 +130,10 @@
                                         </div>
                                     </div>
                                     <a href="{{ route('tasks.show', $entry->taskAssignee->task_id) }}" target="_blank"
-                                        class="ml-7 px-3 py-1.5 text-xs font-semibold text-teal-700 transition-colors bg-white border border-gray-200 rounded-lg shrink-0 sm:ml-0 hover:bg-teal-50 hover:border-teal-200 focus:outline-none focus:ring-2 focus:ring-teal-500" @click.stop>
+                                        class="col-start-2 justify-self-start px-3 py-1.5 text-xs font-semibold text-teal-700 transition-colors bg-white border border-gray-200 rounded-lg shrink-0 hover:bg-teal-50 hover:border-teal-200 focus:outline-none focus:ring-2 focus:ring-teal-500" @click.stop>
                                         Detail
                                     </a>
-                                </label>
+                                </div>
                             @endforeach
                         </div>
 

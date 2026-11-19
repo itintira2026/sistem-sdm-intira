@@ -77,4 +77,19 @@ class KpiReportFilterTest extends TestCase
         $this->assertSame('final', $r['mode']);
         $this->assertSame('fo', $r['role']);
     }
+
+    public function test_name_search_uses_frozen_identity_and_preserves_scores_after_access_filter(): void
+    {
+        $report=$this->report();
+        $report['rows'][0]['user']->name='Nama Saat Final';
+        $report['rows'][0]['user']->username='fo_lama';
+        $report['rows'][2]['user']->username='fo_lama_other';
+        $authorized=$this->f->onlyUsers($report,[1,2]);
+        $found=$this->f->search($authorized,'fo_lama');
+        $this->assertSame([$report['rows'][0]],$found['rows']);
+        $this->assertSame('final',$found['mode']);
+        $this->assertSame(80.0,$found['stats']['average']);
+        $this->assertSame($found,$this->f->search($authorized,'Nama Saat Final'));
+        $this->assertSame([],$this->f->search($authorized,'missing')['rows']);
+    }
 }

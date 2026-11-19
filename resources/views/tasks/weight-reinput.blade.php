@@ -34,9 +34,9 @@
 <div class="bg-white border rounded-lg divide-y">
 @foreach($assignments as $assignment)
     <div class="p-4 grid sm:grid-cols-3 gap-3 items-end">
-        <div><a class="font-medium text-teal-700" href="{{ route('tasks.show',$assignment->task_id) }}">{{ $assignment->task->title }}</a><p class="text-xs text-gray-500">{{ $assignment->task->division?->name }} / {{ $assignment->task->period_start?->format('d/m') }} - {{ $assignment->task->period_end?->format('d/m/Y') }}</p></div>
+        <div><a class="font-medium text-teal-700" href="{{ route('tasks.show',$assignment->task_id) }}">{{ $assignment->task->title }}</a><p class="text-xs text-gray-500">{{ $assignment->task->division?->name }} / {{ $assignment->task->period_start?->format('d/m') }} - {{ $assignment->task->period_end?->format('d/m/Y') }}</p><p class="mt-1 text-xs text-teal-800">{{ $assignment->task->scoringLabel() }}</p></div>
         <label class="text-sm">Bobot asli (%)<input name="weights[{{ $assignment->id }}]" x-model="weights['{{ $assignment->id }}']" type="number" min="0" max="100" step="0.01" required @disabled(!$editable) class="block w-full border-gray-300 rounded-lg"></label>
-        <label class="text-sm">Target {{ $assignment->task->unit }}<input name="targets[{{ $assignment->id }}]" value="{{ old('targets.'.$assignment->id,$assignment->individual_target) }}" type="number" min="0" step="0.01" @if($assignment->task->unit_type==='percent') max="100" @endif @disabled(!$editable || $assignment->task->tracking_mode!=='numeric') class="block w-full border-gray-300 rounded-lg"></label>
+        <label class="text-sm">Target {{ $assignment->task->unit }}<input name="targets[{{ $assignment->id }}]" value="{{ old('targets.'.$assignment->id,$assignment->individual_target) }}" type="number" min="{{ $assignment->task->numeric_scoring === 'proportional' ? '0.01' : '0' }}" @required($assignment->task->numeric_scoring === 'proportional') step="0.01" @if($assignment->task->unit_type==='percent') max="100" @endif @disabled(!$editable || $assignment->task->tracking_mode!=='numeric') class="block w-full border-gray-300 rounded-lg"></label>
     </div>
 @endforeach
 </div>

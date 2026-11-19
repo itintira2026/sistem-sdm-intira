@@ -144,6 +144,12 @@ Screenshot tugas dan riwayat FO/AM/Korwil/Staff serta ringkasan KPI diperbarui. 
 
 ## Pemeriksaan editor Hasil dan status template
 
+Pembaruan tugas proporsional, koreksi penilai, detail tugas, pemantauan pembuat, dan filter laporan diperiksa dengan `node docs/modul-pengguna/capture-browser.mjs --verify-management --visual-review`. Fixture serta hasil gambar tetap terpisah dari data nyata dan PDF aktif. Catatan migrasi dan penerapan ada di [kpi-tugas-proporsional-deploy.md](../kpi-tugas-proporsional-deploy.md).
+
 Arsip/pulihkan katalog dan pengaman status aktif diperiksa dengan `node docs/modul-pengguna/capture-browser.mjs --verify-catalog --visual-review` pada mobile/desktop. Metadata urutan pilihan turut diperiksa oleh `--verify-templates`. Catatan migrasi tambahan katalog tersedia di [kpi-katalog-deploy.md](../kpi-katalog-deploy.md); PDF aktif tidak diganti otomatis.
 
 `node docs/modul-pengguna/capture-browser.mjs --verify-templates --visual-review` menguji editor Blade asli pada mobile dan desktop dengan indikator aktif terkunci, draf, dan indikator yang belum digunakan. Setelah build dan regenerasi fixture, pemeriksaan memastikan total bobot berubah saat input diubah, indikator yang tidak digunakan tidak ikut dihitung, dan perubahan yang belum disimpan menahan aktivasi. Fixture juga memuat form Tambah Indikator Direktur dengan divisi mengikuti Kadiv. Semua data sintetis; hasil gambar berada di folder testing yang diabaikan Git. Perintah ini tidak mengunggah data atau mengganti PDF aktif.
+
+## Pembagian bobot dan Status Hari Ini
+
+Pemeriksaan tambahan: `node docs/modul-pengguna/capture-browser.mjs --verify-weight-board --visual-review`, setelah build dan regenerasi fixture. Memeriksa payload kelompok, respons pratinjau terlambat, perubahan pilihan penerima, tampilan 205 FO dalam satu kelompok, urutan bagian mobile, status laporan, serta tautan pengingat ke bulan KPI. Seluruhnya data sintetis lokal; PDF aktif tetap utuh. Alur dan batas perubahan dijelaskan di [pembagian-bobot-status-harian.md](../pembagian-bobot-status-harian.md).

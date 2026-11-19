@@ -117,6 +117,9 @@
                             </select>
                         </div>
 
+                        <div><label class="block mb-1 text-xs font-medium text-gray-500">Cari FO</label><input type="search" name="search" value="{{ request('search') }}" placeholder="Nama atau username" class="border-gray-300 rounded-lg"></div>
+                        <div><label class="block mb-1 text-xs font-medium text-gray-500">Per halaman</label><select name="per_page" onchange="submitFilter()" class="border-gray-300 rounded-lg">@foreach([25,50] as $limit)<option value="{{ $limit }}" @selected($reports->perPage()===$limit)>{{ $limit }} laporan</option>@endforeach</select></div>
+                        <button class="px-4 py-2 text-sm text-white bg-teal-600 rounded-lg">Cari</button>
                         <div id="filterLoading" class="items-center hidden gap-2 pb-1 text-sm text-gray-400">
                             <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
@@ -130,6 +133,7 @@
                 </form>
             </div>
 
+            <p class="mx-4 md:mx-0 mb-4 text-xs text-gray-500">Ringkasan mencakup seluruh laporan pada tanggal, cabang, shift, dan pencarian yang dipilih, bukan hanya halaman aktif. Metrik bisnis hanya dari laporan disetujui; filter status berlaku untuk daftar laporan.</p>
             {{-- STATS --}}
             <div class="mx-4 mb-3 md:mx-0">
                 <p class="mb-2 text-[10px] font-semibold tracking-widest text-gray-400 uppercase">
@@ -149,7 +153,7 @@
                             class="font-medium text-gray-800 @if ($stats['total'] >= 1000) text-base @elseif($stats['total'] >= 100) text-xl @else text-2xl @endif">
                             {{ number_format($stats['total'], 0, ',', '.') }}
                         </p>
-                        <p class="mt-1 text-[11px] text-gray-400">laporan hari ini</p>
+                        <p class="mt-1 text-[11px] text-gray-400">laporan pada tanggal terpilih</p>
                     </div>
 
                     {{-- Pending --}}

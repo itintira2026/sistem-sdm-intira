@@ -243,6 +243,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/tugas-penilaian-bawahan', [App\Http\Controllers\TaskSupervisorController::class, 'store'])->name('tasks.supervisor.store');
 
     Route::get('/tasks/weight-guidance', [App\Http\Controllers\TaskController::class, 'weightGuidance'])->name('tasks.weight-guidance');
+    Route::post('/tasks/weight-plan', [App\Http\Controllers\TaskController::class, 'weightPlan'])->name('tasks.weight-plan');
     Route::get('/tasks/templates/search', [App\Http\Controllers\TaskController::class, 'searchTemplates'])->name('tasks.templates.search');
     Route::get('/tasks/templates/{task}', [App\Http\Controllers\TaskController::class, 'template'])
         ->whereNumber('task')->name('tasks.templates.show');
@@ -284,6 +285,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/kpi-tim/{user}', [App\Http\Controllers\TeamMemberDetailController::class, 'index'])
         ->name('tasks.team-member-detail');
     Route::get('/tugas-diberikan', [App\Http\Controllers\AssignedTasksController::class, 'index'])->name('tasks.assigned');
+    Route::get('/tugas-diberikan/pembuat/{creator}', [App\Http\Controllers\AssignedTasksController::class, 'creatorTasks'])->middleware('role:superadmin')->name('tasks.assigned.creator');
     Route::get('/task-attachments/{attachment}', [TaskAttachmentController::class, 'show'])
         ->name('task-attachments.show');
 

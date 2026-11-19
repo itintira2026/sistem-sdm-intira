@@ -102,6 +102,22 @@ class TaskController extends Controller
         return response()->json(['month' => $month->translatedFormat('F Y'), 'division' => $division->name, 'budgets' => $budgets]);
     }
 
+    public function weightPlan(Request $request, \App\Services\TaskWeightPlanService $service)
+    {
+        $data = $request->validate([
+            'period_end' => 'required|date_format:Y-m-d',
+            'division_scope' => 'required|integer|exists:divisions,id',
+            'assignee_ids' => 'required|array|min:1',
+            'assignee_ids.*' => 'required|integer|distinct',
+        ]);
+        $preview = $service->preview($request->user(), $data['assignee_ids'], (int) $data['division_scope'], \Carbon\Carbon::parse($data['period_end'])->startOfMonth());
+        foreach ($preview['groups'] as &$group) {
+            unset($group['_assignments']);
+        }
+
+        return response()->json($preview);
+    }
+
     public function searchTemplates(Request $request)
     {
         $validated = $request->validate([
@@ -135,6 +151,7 @@ class TaskController extends Controller
                 'title',
                 'description',
                 'tracking_mode',
+                'numeric_scoring',
                 'unit',
                 'unit_type',
                 'repeat_mode',
@@ -152,6 +169,7 @@ class TaskController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'tracking_mode' => 'required|in:numeric,checklist',
+            'numeric_scoring' => 'sometimes|required|in:threshold,proportional',
             'unit' => 'nullable|string|max:50',
             'unit_type' => 'required|in:number,currency,percent', // BARU
             'repeat_mode' => 'required|in:once,daily_split,cumulative',
@@ -166,6 +184,7 @@ class TaskController extends Controller
             'assignee_ids.*' => 'distinct|exists:users,id',
             'individual_targets' => 'nullable|array',
             'individual_targets.*' => 'nullable|numeric|min:0',
+            'weight_plan' => 'nullable|string|max:200000',
         ]);
 
         if ($user->hasRole('kadiv') && !$user->hasRole('superadmin')) {
@@ -184,7 +203,17 @@ class TaskController extends Controller
 
         // Cek permission SEMUA assignee dulu SEBELUM nyimpen apapun —
         // kalau ada 1 aja yang gagal, seluruh request ditolak.
-        $assignees = User::whereIn('id', $validated['assignee_ids'])->get()->keyBy('id');
+        $assignees = User::with('roles')->whereIn('id', $validated['assignee_ids'])->get()->keyBy('id');
+
+        $validated['numeric_scoring'] = $validated['tracking_mode'] === 'numeric' && $validated['repeat_mode'] !== 'cumulative'
+            ? ($validated['numeric_scoring'] ?? 'threshold') : 'threshold';
+        if ($validated['numeric_scoring'] === 'proportional') {
+            foreach ($validated['assignee_ids'] as $id) {
+                if (round((float) ($validated['individual_targets'][$id] ?? 0),2) <= 0) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(["individual_targets.{$id}" => 'Penilaian proporsional wajib memiliki target lebih dari nol untuk setiap penerima.']);
+                }
+            }
+        }
 
         foreach ($validated['assignee_ids'] as $assigneeId) {
             $assignee = $assignees->get((int) $assigneeId);
@@ -201,10 +230,13 @@ class TaskController extends Controller
         }
 
         $task = DB::transaction(function () use ($validated, $user) {
+            $weights = app(\App\Services\TaskWeightPlanService::class);
+            $weightChanges = $weights->prepare($user, $validated);
             $task = Task::create([
                 'title' => $validated['title'],
                 'description' => $validated['description'] ?? null,
                 'tracking_mode' => $validated['tracking_mode'],
+                'numeric_scoring' => $validated['numeric_scoring'],
                 'unit' => $validated['unit'] ?? null,
                 'unit_type' => $validated['unit_type'], // BARU
                 'has_weight' => true,
@@ -238,6 +270,8 @@ class TaskController extends Controller
                     ]);
                 }
             }
+
+            $weights->apply($user, $task, $weightChanges);
 
             return $task;
         });

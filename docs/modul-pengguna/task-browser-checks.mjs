@@ -5,7 +5,12 @@ export async function verifyCreation() {
     const tick = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const assert = (value, label) => { if (!value) throw Error(label); };
     const originalFetch = window.fetch;
-    window.fetch = async url => {
+    window.fetch = async (url, options) => {
+        if (String(url).includes('weight-plan')) {
+            const context = JSON.parse(options.body);
+            await new Promise(resolve => setTimeout(resolve,100));
+            return {ok:true,json:async()=>({month:context.period_end.slice(0,7),division:'Finance',fingerprint:'fixture',can_adjust:true,groups:[]})};
+        }
         if (String(url).includes('weight-guidance')) {
             const end = new URL(url,location.href).searchParams.get('period_end');
             await new Promise(resolve => setTimeout(resolve,100));

@@ -17,6 +17,7 @@ class Task extends Model
         'title',
         'description',
         'tracking_mode',
+        'numeric_scoring',
         'unit',
         'unit_type',
         'has_weight',
@@ -89,5 +90,16 @@ class Task extends Model
             default    => number_format($n, fmod($n, 1) == 0 ? 0 : 2, ',', '.')
                 . ($this->unit ? ' ' . $this->unit : ''),
         };
+    }
+
+    public function usesProportionalScoring(): bool
+    {
+        return $this->tracking_mode === 'numeric' && ($this->repeat_mode === 'cumulative' || $this->numeric_scoring === 'proportional');
+    }
+
+    public function scoringLabel(): string
+    {
+        return $this->tracking_mode === 'checklist' ? 'Diterima / tidak diterima (0 atau 100%)'
+            : ($this->usesProportionalScoring() ? 'Proporsional · capaian ÷ target, maksimal 100%' : 'Tercapai / tidak tercapai · 0 atau 100%');
     }
 }

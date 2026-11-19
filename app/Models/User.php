@@ -27,6 +27,11 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    public function createdTasks()
+    {
+        return $this->hasMany(Task::class, 'created_by');
+    }
+
     protected $casts = [
         'email_verified_at' => 'datetime',
         'is_active' => 'boolean',

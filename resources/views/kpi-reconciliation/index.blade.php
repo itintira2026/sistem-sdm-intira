@@ -17,7 +17,7 @@
         $num = fn($v) => $v === null ? '-' : rtrim(rtrim(number_format($v, 2, ',', '.'), '0'), ',');
         $divisionLabels = ($divisionNames ?? []) + config('daily_report_fo.score_divisions', []);
         $isFo = $role === 'fo';
-        $ctx = ['role' => $role, 'month' => $month->format('Y-m'), 'branch_id' => $branchId];
+        $ctx = ['role' => $role, 'month' => $month->format('Y-m'), 'branch_id' => $branchId, 'search' => request('search')];
         $stats = $report['stats'];
     @endphp
 
@@ -55,7 +55,7 @@
                 </div>
                 @if ($isSuperadmin && $mode === 'unfinalized')
                     <form method="POST" action="{{ route('kpi-reconciliation.finalize') }}"
-                        onsubmit="return confirm('Finalkan bulan ini untuk FO, AM, dan Korwil? Hasilnya dibekukan.')">
+                        onsubmit="return confirm('Finalkan bulan ini untuk seluruh FO, AM, Korwil, Kadiv, dan Staff? Filter pencarian tidak membatasi penguncian. Hasilnya dibekukan.')">
                         @csrf
                         <input type="hidden" name="role" value="{{ $role }}">
                         <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
@@ -100,6 +100,7 @@
             {{-- Filter --}}
             <form method="GET" action="{{ route('kpi-reconciliation.index') }}"
                 class="flex flex-wrap items-end gap-3 p-4 bg-white rounded-lg shadow-sm">
+                <div class="min-w-0"><label class="block mb-1 text-xs font-medium text-gray-500">Cari orang</label><input type="search" name="search" value="{{ request('search') }}" placeholder="Nama atau username" class="w-full border-gray-300 rounded-lg"></div>
                 <div>
                     <label class="block mb-1 text-xs font-medium text-gray-500">Role</label>
                     <select name="role" onchange="this.form.submit()"
@@ -130,6 +131,7 @@
                     </div>
                 @endif
                 <div class="ml-auto">
+                    <button type="submit" class="px-4 py-2 text-sm text-teal-800 border border-teal-200 rounded-lg">Cari</button>
                     <a href="{{ route('kpi-reconciliation.export', $ctx) }}"
                         class="px-4 py-2 text-sm text-white bg-teal-600 rounded-lg hover:bg-teal-700">
                         📥 Export Excel

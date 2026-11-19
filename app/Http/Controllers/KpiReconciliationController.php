@@ -33,7 +33,7 @@ class KpiReconciliationController extends Controller
     public function index(Request $request)
     {
         [$role, $month, $branchId] = $this->context($request);
-        $report = $this->resolveReport($role, $month, $branchId);
+        $report = $this->resolveReport($role, $month, $branchId, (string)$request->query('search',''));
 
 
         return view('kpi-reconciliation.index', [
@@ -58,7 +58,7 @@ class KpiReconciliationController extends Controller
     {
         [$role, $month, $branchId] = $this->context($request);
 
-        $report = $this->resolveReport($role, $month, $branchId);
+        $report = $this->resolveReport($role, $month, $branchId, (string)$request->query('search',''));
 
         if (empty($report['rows'])) {
             return back()->with('error', 'Tidak ada data untuk diexport. Pastikan template bulan ini sudah aktif.');
@@ -105,11 +105,11 @@ class KpiReconciliationController extends Controller
 
     // ---------------------------------------------------------
 
-    private function resolveReport(string $role, Carbon $month, ?int $branchId): array
+    private function resolveReport(string $role, Carbon $month, ?int $branchId, string $search = ''): array
     {
         $report = $this->resolveReportRaw($role, $month, $branchId);
 
-        return $this->filter->onlyUsers($report, $this->visibility->visibleUserIds(Auth::user(), $role));
+        return $this->filter->search($this->filter->onlyUsers($report, $this->visibility->visibleUserIds(Auth::user(), $role)), $search);
     }
 
     private function resolveReportRaw(string $role, Carbon $month, ?int $branchId): array
@@ -130,6 +130,7 @@ class KpiReconciliationController extends Controller
     /** @return array{0:string,1:Carbon,2:?int} */
     private function context(Request $request): array
     {
+        $request->validate(['search'=>'nullable|string|max:120']);
         // $role = $request->input('role', 'fo');
         $role = $request->input('role') ?: $this->defaultRole();
         abort_unless(array_key_exists($role, self::ROLES), 404);

@@ -19,7 +19,7 @@ foreach (['fo'=>'fo', 'am'=>'manager', 'korwil'=>'korwil', 'staff'=>'staff'] as 
             $entry=(new App\Models\TaskEntry)->forceFill(['id'=>$id*10+$n,'validation_status'=>'pending']+$row);
             // Array union above intentionally supplies the default; override explicit decisions below.
             if(isset($row['validation_status']))$entry->validation_status=$row['validation_status'];
-            $entry->setRelation('taskAssignee',$a)->setRelation('attachments',collect());
+            $entry->setRelation('taskAssignee',$a)->setRelation('attachments',collect())->setRelation('corrections',collect());
             return $entry;
         });
         return $a->setRelation('entries',$entries);
@@ -36,10 +36,21 @@ foreach (['fo'=>'fo', 'am'=>'manager', 'korwil'=>'korwil', 'staff'=>'staff'] as 
             ['value_number'=>8,'submitted_at'=>now()],
         ]),
     ]);
+    $todayExamples=collect([
+        $items->last()->entries->first(),
+        $makeBoardAssignment(905,'Laporan diterima hari ini','once','2026-11-15','2026-11-15',[
+            ['value_number'=>10,'submitted_at'=>now(),'validation_status'=>'approved']
+        ])->entries->first(),
+        $makeBoardAssignment(906,'Laporan tidak diterima hari ini','once','2026-11-15','2026-11-15',[
+            ['value_number'=>0,'submitted_at'=>now(),'validation_status'=>'rejected']
+        ])->entries->first(),
+    ]);
     $board=(new App\Support\MyTaskBoard)->build($items,collect(['2026-11-12','2026-11-13','2026-11-14','2026-11-15','2026-11-16']), '2026-11-15','2026-11',$boardProgress);
     $pagination=fn($rows,$perPage,$pageName)=>new Illuminate\Pagination\LengthAwarePaginator($rows,$rows->count(),$perPage,1,['path'=>'/tasks/my-tasks','pageName'=>$pageName]);
     $month=Carbon\Carbon::parse('2026-11-01');
     $boardHtml=view('tasks.my-tasks',[
+        'todayEntries'=>$pagination($todayExamples,5,'today_page'),'todayCounts'=>['pending'=>1,'approved'=>1,'rejected'=>1],'todayStatus'=>'all',
+        'previousPending'=>collect([(object)['kpi_month'=>'2026-10','total'=>2]]),
         'activeAssignees'=>$board['active'],'upcomingAssignees'=>$board['upcoming'], 'history'=>$pagination($board['history'],8,'selesai_page'),
         'selfRecordAssignees'=>$pagination(collect(),5,'self_record_page'), 'startOfMonth'=>$month,
         'prevMonth'=>$month->copy()->subMonth(),'nextMonth'=>$month->copy()->addMonth(), 'month'=>11,'year'=>2026,

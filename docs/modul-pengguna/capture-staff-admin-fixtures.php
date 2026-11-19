@@ -9,7 +9,7 @@ $staffTask->id = 71;
 $staffAssignee = (new App\Models\TaskAssignee)->forceFill(['id' => 71, 'task_id' => 71, 'user_id' => 701, 'individual_target' => 10]);
 $staffAssignee->setRelation('user', $staff)->setRelation('task', $staffTask)->setRelation('entries', collect());
 $staffEntry = (new App\Models\TaskEntry)->forceFill(['id' => 71, 'task_assignee_id' => 71, 'entry_date' => null, 'value_number' => 8, 'validation_status' => 'pending']);
-$staffEntry->setRelation('taskAssignee', $staffAssignee)->setRelation('attachments', collect());
+$staffEntry->setRelation('taskAssignee', $staffAssignee)->setRelation('attachments', collect())->setRelation('corrections', collect());
 Illuminate\Support\Facades\Auth::setUser($staff);
 $write('staff-fill', '<!doctype html><html><head><meta charset="utf-8"></head><body class="kpi-ui"><div class="kpi-standalone" style="max-width:800px;margin:32px auto;padding:30px;border:1px solid #ddd;border-radius:12px"><h1 style="font-size:24px;font-weight:bold;margin-bottom:20px">Isi Tugas: Verifikasi Dokumen Contoh</h1>'.view('components.entry-fill-form', ['entry' => $staffEntry])->render().'</div></body></html>');
 $write('staff-daily', view('role-daily.form', ['today' => Carbon\Carbon::parse('2026-11-16'), 'tz' => 'Asia/Jakarta', 'secondsLeft' => 3600, 'report' => null, 'entries' => collect(), 'items' => $dailyItems, 'attendance' => ['done' => 1, 'total' => 1, 'ratio' => 1], 'fileKind' => fn ($f) => 'any'])->render());

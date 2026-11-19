@@ -20,14 +20,14 @@ $resultProblems = [
 $flows = [
     'isi-entry' => $flow('Mengisi Tugas Saya', 'Buka tugas, periksa siapa pengisinya, lalu kirim dan pantau keputusan.', 'pribadi',
         ['Periksa tanggal/periode tugas dan siapa pengisinya.', 'Siapkan bukti jika lampiran diwajibkan.'], [
-            $step('Buka tugas', 'Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian saat ini; Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.', 'isi-entry'),
+            $step('Buka tugas', 'Masuk Tugas Saya. Perlu Dikerjakan menampilkan isian yang belum dikirim; Status Hari Ini menampilkan laporan hari ini beserta keputusannya (5 per halaman, dapat difilter); Akan Datang menampilkan jadwal terdekat. Buka judul untuk rincian. Pilihan bulan di halaman ini hanya mengubah Tugas Tambahan. Gunakan Lihat Riwayat Tugas untuk membuka KPI Saya.', 'isi-entry'),
             $step('Periksa pengisi dan jadwal', 'Baca pengisi, target, tanggal, dan kebutuhan lampiran.', null, [
                 'Diisi penerima sendiri: lanjutkan mengisi hasil.',
                 'Diisi atasan: Anda memantau hasil; atasan yang mengisi. Riwayat tetap milik Anda.',
                 'Harian: isi pada hari kerja yang dijadwalkan. Sekali baru: isi hanya pada Tanggal Tugas. Kumulatif: isi selama rentang tugas. Tugas lama tetap mengikuti periode yang tersimpan.',
             ]),
             $step('Isi hasil dan kirim', 'Jika diisi sendiri, isi angka atau laporkan checklist sesuai pekerjaan; tambahkan bukti yang diminta, lalu simpan.'),
-            $step('Pantau keputusan :penilai', 'Sesudah dikirim, laporan langsung muncul di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan :penilai. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.', null, [
+            $step('Pantau keputusan :penilai', 'Sesudah dikirim, laporan tetap terlihat di Status Hari Ini sampai hari berganti. Pengingat laporan lama yang menunggu keputusan membuka riwayat bulan KPI terkait. Seluruh laporan tersedia di KPI Saya → tab Riwayat Tugas dengan status Menunggu keputusan :penilai. Menyimpan belum berarti tugas mendapat nilai. Buka Detail Harian untuk rincian per tanggal.', null, [
                 'Masih menunggu: koreksi hanya pada hari pengisian yang sama selama jadwal/periode masih memungkinkan.',
                 'Diisi atasan: pengiriman atasan langsung menjadi keputusan final.',
             ]),
@@ -66,9 +66,9 @@ $flows = [
             $step('Buka KPI Saya', 'Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil, serta rincian penilaian per divisi. Periode final mengikuti snapshot tersimpan.', 'kpi-saya'),
             $step('Periksa keputusan tugas', 'Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.'),
             $step('Periksa target dan mode', 'Untuk angka, bandingkan hasil dengan target. Periksa apakah tugas sekali, harian, atau kumulatif.', null, [
-                'Sekali: target 10, diterima 8 → belum tercapai (0%).',
+                'Sekali: target 10, diterima 8 menghasilkan 80% bila proporsional; tanpa proporsional belum tercapai (0%).',
                 'Kumulatif: target 10, diterima 8 → 80%.',
-                'Harian: periksa jumlah hari tercapai dibanding hari kerja yang dihitung.',
+                'Harian: periksa rata-rata capaian tiap hari kerja. Metode proporsional memakai rasio per hari; tanpa proporsional tiap hari bernilai 0 atau 100%.',
             ]),
             $step('Lihat gabungan Tugas dan Hasil', 'Buka Rekonsiliasi KPI Tugas & Hasil pada bulan yang sama untuk membaca kontribusi divisi dan kelengkapan.', 'rekonsiliasi'),
         ], ['Anda mengetahui apakah angka tersebut capaian tugas, skor indikator, kontribusi bobot, atau total KPI.', 'Nilai 0 berbeda dari Belum lengkap; hasil final memakai rekaman final.'], [
@@ -198,7 +198,8 @@ foreach ($taskCases as $slug => [$title, $summary, $tracking, $repeat, $input, $
             $step('Tentukan bukti dan bobot', 'Tentukan apakah bukti diperlukan dan isi bobot asli tugas.', null,
                 ['Tidak diperlukan: tanpa file. Opsional: boleh menambahkan bukti. Wajib: bukti harus tersedia saat pengiriman.', 'Jika hanya satu tugas, gunakan seluruh porsi Tugas. Jika beberapa tugas, jumlah bobotnya tetap harus sesuai komposisi.'],
                 [['Lampiran', 'Tidak diperlukan/Opsional/Wajib sesuai bukti pekerjaan'], ['Bobot default', 'Contoh porsi Tugas 40: satu tugas berbobot 40; atau dua tugas 24 dan 16']]),
-            $step('Pilih penerima', 'Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Periksa daftar akhir.'),
+            $step('Pilih penerima', 'Filter role dan cabang, pilih satu atau massal, lalu keluarkan penerima yang tidak ditugaskan. Untuk tugas Angka, isi Target umum dan klik Isi target yang kosong. Berlaku bagi semua penerima terpilih, termasuk yang tersembunyi oleh filter; target yang sudah terisi, termasuk 0, tetap dipertahankan. Target berbeda bisa diedit per orang. Jika memilih penerima tambahan, klik lagi untuk mengisi targetnya. Periksa daftar akhir.'),
+            $step('Periksa pembagian bobot penerima', 'Kadiv/Superadmin melihat kelompok penerima dengan role, jatah, dan pembagian tugas lama yang sama. Periksa kelompok berbeda dan nama anggotanya. Jika bobot baru melebihi jatah, buka Sesuaikan Bobot Lama sebelum menyimpan.', null, ['Contoh 205 FO: jatah Tugas 20%, tugas lama 20%, tugas baru 5%. Ubah tugas lama menjadi 15% pada kelompok tersebut; total tepat 20%. Satu bobot default tugas baru berlaku bagi semua penerima terpilih.', 'Tanpa penyesuaian massal, total kurang dari jatah boleh disimpan untuk pembuatan bertahap. Jika penyesuaian massal dibuka, semua kelompok wajib tepat sesuai jatah. Kelompok tanpa komposisi perlu dilengkapi dahulu.', 'Perubahan hanya bobot personal tugas divisi/bulan terpilih. Kontribusi seluruh bulan ikut berubah, termasuk laporan diterima; isian, target, dan keputusan tetap utuh. Jika pratinjau kedaluwarsa, muat ulang dan periksa kembali.']),
             $step('Simpan dan periksa distribusi', 'Pastikan total bobot sesuai komposisi dan penerima benar. Simpan, lalu periksa Tugas & Bobot Personal.', 'atur-bobot'),
             $step('Pantau pengisian dan capaian', $example, null, ['Diisi sendiri: penerima mengirim, atasan berwenang memutuskan.', 'Diisi atasan: atasan mengisi dan mengirim keputusan langsung final.']),
         ], ['Tugas mendatang tampil di Akan Datang dan belum dapat diisi. Pada jadwalnya, tugas belum diisi tampil di Perlu Dikerjakan. Laporan serta jadwal terlewat tampil di KPI Saya → tab Riwayat Tugas.', $example],

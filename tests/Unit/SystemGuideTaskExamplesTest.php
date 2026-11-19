@@ -71,4 +71,36 @@ class SystemGuideTaskExamplesTest extends TestCase
         DB::table('period_working_days')->where('tanggal', '2026-11-05')->delete();
         $this->assertSame(100.0, $progress->currentPercentage($this->assignee('daily_split')));
     }
+
+    public function test_proportional_daily_scores_are_capped_per_day_and_only_accepted_values_count(): void
+    {
+        $progress = new TaskProgressService;
+        foreach (range(1,6) as $day) DB::table('period_working_days')->insert(['tanggal'=>'2026-11-0'.$day]);
+        foreach ([1=>[8,'approved'],2=>[12,'approved'],3=>[7,'pending'],4=>[10,'rejected'],6=>[10,'approved']] as $day=>[$value,$status]) {
+            DB::table('task_entries')->insert(['task_assignee_id'=>42,'entry_date'=>'2026-11-0'.$day,'value_number'=>$value,'validation_status'=>$status]);
+        }
+        $assignee=$this->assignee('daily_split');$assignee->task->numeric_scoring='proportional';
+        $this->assertSame(36.0,$progress->currentPercentage($assignee)); // (80+100+0+0+0)/5; day 6 is future.
+        DB::table('period_working_days')->where('tanggal','2026-11-05')->delete();
+        $this->assertSame(45.0,$progress->currentPercentage($assignee));
+        $assignee->finalized_at=now();$assignee->final_percentage=17.25;
+        $this->assertSame(17.25,$progress->currentPercentage($assignee));
+    }
+
+    public function test_proportional_once_and_legacy_threshold_coexist(): void
+    {
+        $id=DB::table('task_entries')->insertGetId(['task_assignee_id'=>42,'value_number'=>8,'validation_status'=>'approved']);
+        $progress=new TaskProgressService;
+        $proportional=$this->assignee('once');$proportional->task->numeric_scoring='proportional';
+        $this->assertSame(80.0,$progress->currentPercentage($proportional));
+        $this->assertSame(0.0,$progress->currentPercentage($this->assignee('once')));
+        foreach ([0=>0.0,10=>100.0,12=>100.0] as $value=>$expected) {
+            DB::table('task_entries')->where('id',$id)->update(['value_number'=>$value]);
+            $this->assertSame($expected,$progress->currentPercentage($proportional));
+        }
+        DB::table('task_entries')->where('id',$id)->update(['validation_status'=>'pending']);
+        $this->assertSame(0.0,$progress->currentPercentage($proportional));
+        $proportional->individual_target=0;
+        $this->assertSame(0.0,$progress->currentPercentage($proportional));
+    }
 }

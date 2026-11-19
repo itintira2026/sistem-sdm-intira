@@ -49,6 +49,9 @@ class TaskApproveQueueController extends Controller
             'entry_ids.*' => 'exists:task_entries,id',
             'result' => 'required|in:approved,rejected',
             'reason' => 'nullable|string|max:500',
+            'corrections' => 'nullable|array',
+            'corrections.*' => 'array',
+            'corrections.*.enabled' => 'nullable|boolean',
         ]);
 
         if ($validated['result'] === 'rejected' && empty($validated['reason'])) {
@@ -59,7 +62,12 @@ class TaskApproveQueueController extends Controller
             ->whereIn('id', $validated['entry_ids'])
             ->get();
 
-        $results = $validationService->bulkApprove($user, $entries, $validated['result'], $validated['reason'] ?? null);
+        $corrections = collect($request->input('corrections', []))->filter(fn ($row) => ! empty($row['enabled']))->all();
+        if (array_diff(array_map('intval', array_keys($corrections)), array_map('intval', $validated['entry_ids']))) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['corrections' => 'Pilih laporan yang angkanya akan dikoreksi.']);
+        }
+
+        $results = $validationService->bulkApprove($user, $entries, $validated['result'], $validated['reason'] ?? null, $corrections);
 
         $successCount = collect($results)->where('success', true)->count();
         $failCount = collect($results)->where('success', false)->count();

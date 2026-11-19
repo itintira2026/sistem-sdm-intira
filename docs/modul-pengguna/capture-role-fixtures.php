@@ -15,7 +15,7 @@ $makeEntries=function($worker,$input) use($task,$branch) {
         $a=(new App\Models\TaskAssignee)->forceFill(['id'=>$id,'task_id'=>$t->id,'user_id'=>$u->id,'individual_target'=>$input==='supervisor'?null:10]);
         $a->setRelation('user',$u)->setRelation('task',$t);
         $e=(new App\Models\TaskEntry)->forceFill(['id'=>$id,'task_assignee_id'=>$id,'entry_date'=>'2026-11-15','value_number'=>$input==='supervisor'?null:($id===1?10:8),'validation_status'=>'pending','comparison'=>null]);
-        $e->setRelation('taskAssignee',$a)->setRelation('attachments',collect());
+        $e->setRelation('taskAssignee',$a)->setRelation('attachments',collect())->setRelation('corrections',collect());
         $rows[]=$e;
     }
     return collect($rows);

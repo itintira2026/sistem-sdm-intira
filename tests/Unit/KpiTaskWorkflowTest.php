@@ -47,6 +47,7 @@ class KpiTaskWorkflowTest extends TestCase
             '2026_11_02_142306_create_kpi_result_snapshots_table.php',
             '2026_11_13_000001_add_kpi_compositions_and_task_input_policy.php',
             '2026_11_19_000001_add_numeric_scoring_to_tasks.php',
+            '2026_11_21_000001_add_task_delegations.php',
         ] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
@@ -133,6 +134,208 @@ class KpiTaskWorkflowTest extends TestCase
             foreach ($group['tasks'] as $task) $groups[$group['key']][$task['task_id']]=$oldWeight;
         }
         return json_encode(['fingerprint'=>$preview['fingerprint'],'groups'=>$groups]);
+    }
+
+
+    private function delegatedFixture(int $count = 2): array
+    {
+        [$kadiv,$people,$task,$data] = $this->weightFixture($count);
+        $korwil = $this->user('delegated-korwil',['manager','korwil']);
+        $this->actingAs($kadiv)->post(route('task-delegations.store'),['korwil_id'=>$korwil->id,'month'=>'2026-11'])->assertSessionHasNoErrors();
+        $grant = \App\Models\TaskDelegation::firstOrFail();
+        return [$kadiv,$korwil,$people,$task,$data,$grant];
+    }
+
+    public function test_delegation_creates_fo_tasks_and_rebalances_205_people_without_changing_other_data(): void
+    {
+        [$kadiv,$korwil,$people,$old,$data,$grant]=$this->delegatedFixture(205);
+        DB::enableQueryLog();$preview=$this->weightPreview($korwil,$data);$queries=DB::getQueryLog();DB::disableQueryLog();
+        $this->assertCount(1,$preview['groups']);$this->assertCount(205,$preview['groups'][0]['members']);
+        $this->assertLessThan(35,count($queries),'No query per FO in delegated preview.');
+        $data['weight_plan']=$this->weightPayload($preview,15);
+        $this->post(route('tasks.store'),$data)->assertSessionHasNoErrors();
+        $task=Task::where('title','New plan task')->firstOrFail();
+        $this->assertEquals($grant->id,$task->task_delegation_id);$this->assertEquals($korwil->id,$task->created_by);
+        $this->assertSame(205,$old->assignees()->where('weight_percent',15)->count());
+        $this->assertSame(205,TaskEntry::where('validation_status','approved')->where('value_number',80)->count());
+        $this->assertEquals(20,$old->fresh()->default_weight);
+        $this->assertDatabaseHas('task_status_logs',['action'=>'weight_rebalanced','performed_by'=>$korwil->id]);
+        $this->assertEquals(20,KpiComposition::where('subject_key','role:fo')->first()->task_percent);
+    }
+
+    public function test_delegation_management_ui_and_personal_weights_are_scoped_and_targets_read_only(): void
+    {
+        $this->withoutVite();[$kadiv,$korwil,$people,$old,$data,$grant]=$this->delegatedFixture();
+        $this->actingAs($kadiv)->get(route('tasks.assigned'))->assertOk()->assertSee('Delegasi Korwil')->assertSee($korwil->name);
+        $this->actingAs($korwil)->get(route('tasks.create'))->assertOk()->assertSee('Delegasi Korwil')->assertSee($people->first()->name);
+        $this->get(route('tasks.assigned'))->assertOk()->assertSee('Atur Bobot Personal');
+        $fo=$people->first();
+        $outside=Division::create(['name'=>'Operasional','code'=>'operasional']);
+        $other=$this->entry($fo,'self','numeric',$outside);
+        $a=$old->assignees()->where('user_id',$fo->id)->first();
+        $url=route('tasks.weight-reinput',['user'=>$fo,'month'=>'2026-11','division_scope'=>$kadiv->division_id]);
+        $this->get($url)->assertOk()->assertSee('Delegasi FO')->assertViewHas('assignments',fn($rows)=>$rows->count()===1);
+        $payload=['month'=>'2026-11','division_scope'=>$kadiv->division_id,'weights'=>[$a->id=>20]];
+        $this->put(route('tasks.weight-reinput.update',$fo),$payload+['targets'=>[$a->id=>300]])->assertForbidden();
+        $this->put(route('tasks.weight-reinput.update',$fo),$payload)->assertSessionHasNoErrors();
+        $this->assertEquals(100,$a->fresh()->individual_target);$this->assertEquals(10,$other->taskAssignee->fresh()->weight_percent);
+        $payload['weights'][$other->task_assignee_id]=0;
+        $this->put(route('tasks.weight-reinput.update',$fo),$payload)->assertSessionHasErrors('weights');
+    }
+
+    public function test_delegation_denies_foreign_divisions_branches_roles_inactive_accounts_and_missing_composition(): void
+    {
+        [$kadiv,$korwil,$people,$old,$data,$grant]=$this->delegatedFixture(1);
+        $this->actingAs($korwil);
+        foreach ([$this->user('delegate-am',['manager']),$this->user('delegate-double',['manager','korwil']),$korwil] as $person) {
+            $bad=$data;$bad['assignee_ids']=[$person->id];
+            $this->postJson(route('tasks.weight-plan'),['period_end'=>$data['task_date'],'division_scope'=>$data['division_scope'],'assignee_ids'=>$bad['assignee_ids']])->assertForbidden();
+            $this->post(route('tasks.store'),$bad)->assertForbidden();
+        }
+        $fo=$people->first();$fo->update(['is_active'=>false]);
+        $this->post(route('tasks.store'),$data)->assertForbidden();$fo->update(['is_active'=>true]);
+        DB::table('branch_users')->where('user_id',$fo->id)->update(['is_active'=>false]);
+        $this->post(route('tasks.store'),$data)->assertForbidden();DB::table('branch_users')->where('user_id',$fo->id)->update(['is_active'=>true]);
+        $other=Division::create(['name'=>'HR','code'=>'hr']);$bad=$data;$bad['division_scope']=$other->id;
+        $this->post(route('tasks.store'),$bad)->assertForbidden();
+        KpiComposition::query()->delete();$this->post(route('tasks.store'),$data)->assertSessionHasErrors('division_scope');
+        $this->assertSame(1,Task::count());
+        $this->assertSame(1,TaskEntry::count()); // Original report remains; no failed task written.
+    }
+
+    public function test_delegation_stale_preview_is_rejected_after_branch_role_or_grant_changes(): void
+    {
+        [$kadiv,$korwil,$people,$old,$data,$grant]=$this->delegatedFixture(1);
+        $preview=$this->weightPreview($korwil,$data);$data['weight_plan']=$this->weightPayload($preview);
+        DB::table('branches')->insert(['id'=>2,'name'=>'Second']);
+        DB::table('branch_users')->insert(['user_id'=>$people->first()->id,'branch_id'=>2,'is_active'=>true,'is_manager'=>false]);
+        $this->actingAs($korwil)->post(route('tasks.store'),$data)->assertSessionHasErrors('weight_plan');
+        $fresh=$this->weightPreview($korwil,$data);$data['weight_plan']=$this->weightPayload($fresh);
+        $this->actingAs($kadiv)->delete(route('task-delegations.destroy',$grant))->assertSessionHasNoErrors();
+        $this->actingAs($korwil)->post(route('tasks.store'),$data)->assertForbidden();
+        $this->actingAs($kadiv)->post(route('task-delegations.store'),['korwil_id'=>$korwil->id,'month'=>'2026-11'])->assertSessionHasNoErrors();
+        $this->actingAs($korwil)->post(route('tasks.store'),$data)->assertSessionHasErrors('weight_plan');
+        $people->first()->assignRole('manager');$this->post(route('tasks.store'),$data)->assertForbidden();
+        $this->assertSame(1,Task::count());$this->assertEquals(20,$old->assignees()->first()->weight_percent);
+    }
+
+    public function test_delegation_does_not_grant_creator_backdoors_or_fo_evaluation_and_kadiv_can_manage_task(): void
+    {
+        $this->withoutVite();[$kadiv,$korwil,$people,$old,$data,$grant]=$this->delegatedFixture(1);
+        $old->assignees()->update(['weight_percent'=>10]);
+        $this->actingAs($korwil)->post(route('tasks.store'),$data)->assertSessionHasNoErrors();
+        $task=Task::where('title','New plan task')->firstOrFail();$entry=$task->assignees()->first()->entries()->first();
+        $this->get(route('tasks.edit',$task))->assertOk()->assertSee('Edit Keterangan Tugas');
+        $this->put(route('tasks.update',$task),['title'=>'Renamed','description'=>'Notes'])->assertSessionHasNoErrors();
+        $this->put(route('tasks.update',$task),['title'=>'Unsafe','default_weight'=>90])->assertForbidden();
+        $this->delete(route('tasks.destroy',$task))->assertForbidden();
+        $this->post(route('task-assignees.remove',$entry->task_assignee_id),['reason'=>'No'])->assertForbidden();
+        $entry->update(['value_checklist'=>true,'submitted_at'=>now()]);
+        $this->assertFalse(app(TaskValidationService::class)->canApprove($korwil,$entry->fresh()));
+        $am=$this->user('delegated-task-am',['manager']);$this->assertTrue(app(TaskValidationService::class)->canApprove($am,$entry->fresh()));
+        $this->actingAs($kadiv)->get(route('tasks.assigned'))->assertOk()->assertSee('Renamed');
+        $this->put(route('tasks.update',$task),['title'=>'Kadiv revised','description'=>'Updated','division_scope'=>$kadiv->division_id])->assertSessionHasNoErrors();
+        $this->delete(route('task-delegations.destroy',$grant))->assertSessionHasNoErrors();
+        $this->actingAs($korwil)->put(route('tasks.update',$task),['title'=>'No longer permitted'])->assertForbidden();
+        $this->assertEquals('Kadiv revised',$task->fresh()->title);$this->assertEquals('approved', $old->assignees()->first()->entries()->first()->validation_status);
+    }
+
+    public function test_delegation_four_divisions_multiple_grants_preserve_independent_budgets_and_permissions(): void
+    {
+        [$kadiv,$korwil,$people,$old,$data,$grant]=$this->delegatedFixture(1);
+        $grants=[$grant];
+        foreach (['bisnis','hr','operasional'] as $code) {
+            $division=Division::create(['name'=>ucfirst($code),'code'=>$code]);$issuer=$this->user('issuer-'.$code,['kadiv']);$issuer->update(['division_id'=>$division->id]);
+            KpiComposition::create(['subject_key'=>'role:fo','period_month'=>'2026-11-01','division'=>$code,'task_percent'=>30]);
+            $this->actingAs($issuer)->post(route('task-delegations.store'),['korwil_id'=>$korwil->id,'month'=>'2026-11'])->assertSessionHasNoErrors();
+            $grants[]=\App\Models\TaskDelegation::where('division_id',$division->id)->firstOrFail();
+            $new=$data;$new['division_scope']=$division->id;$new['default_weight']=30;$new['title']='Task '.$code;
+            $this->actingAs($korwil)->post(route('tasks.store'),$new)->assertSessionHasNoErrors();
+        }
+        $this->assertSame(4,\App\Models\TaskDelegation::count());
+        $this->actingAs($kadiv)->delete(route('task-delegations.destroy',$grants[1]))->assertForbidden();
+        $this->actingAs($people->first())->post(route('task-delegations.store'),['korwil_id'=>$korwil->id,'month'=>'2026-11'])->assertForbidden();
+        $this->assertEquals(20,$old->assignees()->first()->weight_percent);
+        $this->assertEquals(90,TaskAssignee::where('task_id','!=',$old->id)->sum('weight_percent'));
+    }
+
+
+    public function test_delegation_branch_transfer_keeps_history_and_switches_active_management_and_am_evaluator(): void
+    {
+        [$kadiv,$korwil,$people,$old,$data,$grant]=$this->delegatedFixture(1);$fo=$people->first();
+        $amOld=$this->user('old-branch-am',['manager']);$amNew=$this->user('new-branch-am',['manager']);
+        DB::table('branches')->insert(['id'=>2,'name'=>'New territory']);
+        $otherKorwil=$this->user('new-territory-korwil',['manager','korwil']);
+        DB::table('branch_users')->whereIn('user_id',[$otherKorwil->id,$amNew->id])->update(['branch_id'=>2]);
+        $pending=$this->entry($fo);$pending->update(['value_checklist'=>true,'submitted_at'=>now()]);
+        $admin=$this->user('transfer-admin',['superadmin']);
+        $this->actingAs($admin)->put(route('users.update',$fo),['name'=>$fo->name,'username'=>$fo->username,'email'=>$fo->email,'role'=>'fo','branches'=>[2],'is_active'=>true])->assertSessionHasNoErrors();
+        $this->assertNull($old->assignees()->first()->finalized_at);
+        $this->assertSame(1,$old->assignees()->first()->entries()->count());
+        $this->actingAs($korwil)->post(route('tasks.store'),$data)->assertForbidden();
+        $this->assertFalse(app(TaskValidationService::class)->canApprove($amOld,$pending->fresh()));
+        $this->assertTrue(app(TaskValidationService::class)->canApprove($amNew,$pending->fresh()));
+        $this->actingAs($kadiv)->post(route('task-delegations.store'),['korwil_id'=>$otherKorwil->id,'month'=>'2026-11'])->assertSessionHasNoErrors();
+        $this->weightPreview($otherKorwil,$data);
+    }
+
+    public function test_delegation_role_transitions_freeze_current_assignments_once_and_leave_closed_months_and_history_untouched(): void
+    {
+        [$kadiv,$korwil,$people,$old,$data,$grant]=$this->delegatedFixture(1);$fo=$people->first();
+        $old->update(['numeric_scoring'=>'proportional']);
+        $past=$this->entry($fo,'self','numeric');$past->taskAssignee->task->update(['period_start'=>'2026-10-01','period_end'=>'2026-10-31']);
+        $locked=$this->entry($fo,'self','numeric');$locked->taskAssignee->task->update(['period_start'=>'2026-12-01','period_end'=>'2026-12-31']);
+        DB::table('kpi_result_snapshots')->insert(['period_month'=>'2026-12-01','role'=>'fo','user_id'=>$fo->id,'user_name'=>'Preserved','username'=>'Preserved','payload'=>'{"total":77}','finalized_at'=>now()]);
+        $admin=$this->user('mutation-admin',['superadmin']);$this->actingAs($admin);
+        $payload=['name'=>$fo->name,'username'=>$fo->username,'email'=>$fo->email,'role'=>'manager','branches'=>[1],'branch_managers'=>[1=>true],'is_active'=>true];
+        $this->put(route('users.update',$fo),$payload)->assertSessionHasNoErrors();
+        $assignment=$old->assignees()->first();$this->assertNotNull($assignment->finalized_at);$this->assertEquals(80,$assignment->final_percentage);
+        $this->assertNull($past->taskAssignee->fresh()->finalized_at);$this->assertNull($locked->taskAssignee->fresh()->finalized_at);
+        $this->assertDatabaseHas('kpi_result_snapshots',['payload'=>'{"total":77}']);
+        $payload['role']='fo';$payload['branch_managers']=[];
+        $this->put(route('users.update',$fo),$payload)->assertSessionHasNoErrors();
+        $this->assertNotNull($assignment->fresh()->finalized_at);$this->assertEquals(80,$assignment->fresh()->final_percentage);
+        $this->assertSame(1,DB::table('task_status_logs')->where('task_assignee_id',$assignment->id)->where('action','frozen_due_to_mutation')->count());
+        $this->assertSame(1,$assignment->entries()->count());
+        $this->postJson(route('tasks.weight-plan'),['period_end'=>$data['task_date'],'division_scope'=>$kadiv->division_id,'assignee_ids'=>[$fo->id]])->assertOk();
+    }
+
+    public function test_delegation_revoke_on_korwil_or_grantor_role_change_and_inactivity_does_not_erase_pending_reports(): void
+    {
+        [$kadiv,$korwil,$people,$old,$data,$grant]=$this->delegatedFixture(1);$fo=$people->first();
+        $admin=$this->user('revoke-admin',['superadmin']);$this->actingAs($admin);
+        $this->put(route('kpi-roles.update',$korwil),['structural_role'=>'','korwil'=>false])->assertSessionHasNoErrors();
+        $this->assertNotNull($grant->fresh()->revoked_at);
+        $this->put(route('kpi-roles.update',$korwil),['structural_role'=>'','korwil'=>true])->assertSessionHasNoErrors();
+        $this->actingAs($korwil)->post(route('tasks.store'),$data)->assertForbidden();
+        $this->actingAs($kadiv)->post(route('task-delegations.store'),['korwil_id'=>$korwil->id,'month'=>'2026-11'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->put(route('kpi-roles.update',$kadiv),['structural_role'=>'staff','division_id'=>$kadiv->division_id])->assertSessionHasNoErrors();
+        $this->assertNotNull($grant->fresh()->revoked_at);
+        $pending=$this->entry($fo);$pending->update(['value_checklist'=>false,'submitted_at'=>now()]);
+        $this->patch(route('users.deactivate',$fo))->assertSessionHasNoErrors();
+        $this->assertFalse($fo->fresh()->is_active);$this->assertNull($pending->taskAssignee->fresh()->finalized_at);
+        $this->assertSame('pending',$pending->fresh()->validation_status);
+        $am=$this->user('inactive-report-am',['manager']);$this->assertTrue(app(TaskValidationService::class)->canApprove($am,$pending->fresh()));
+    }
+
+    public function test_delegation_final_month_expiry_and_failed_assignment_keep_grant_and_weights_consistent(): void
+    {
+        [$kadiv,$korwil,$people,$old,$data,$grant]=$this->delegatedFixture(2);
+        $preview=$this->weightPreview($korwil,$data);$data['weight_plan']=$this->weightPayload($preview);
+        $failFor=$people->last()->id;
+        TaskAssignee::creating(function ($a) use ($old,$failFor) {if($a->task_id!==$old->id && $a->user_id===$failFor) throw new \RuntimeException('Delegated rollback');});
+        $this->withoutExceptionHandling();
+        try {$this->post(route('tasks.store'),$data);$this->fail('Expected rollback');}
+        catch(\RuntimeException $e){$this->assertSame('Delegated rollback',$e->getMessage());}
+        finally {TaskAssignee::flushEventListeners();$this->withExceptionHandling();}
+        $this->assertSame(1,Task::count());$this->assertSame(2,$old->assignees()->where('weight_percent',20)->count());
+        $this->assertSame(0,DB::table('task_status_logs')->where('action','weight_rebalanced')->count());
+        DB::table('kpi_result_snapshots')->insert(['period_month'=>'2026-11-01','role'=>'fo','user_id'=>$people->first()->id,'user_name'=>'Final','username'=>'Final','payload'=>'{}','finalized_at'=>now()]);
+        $this->post(route('tasks.store'),$data)->assertSessionHasErrors('month');
+        Carbon::setTestNow('2026-12-01 10:00:00');
+        $this->post(route('tasks.store'),$data)->assertSessionHasErrors('month'); // Final month remains protected.
+        DB::table('kpi_result_snapshots')->delete();
+        $this->post(route('tasks.store'),$data)->assertForbidden(); // Expired month grant.
     }
 
     public function test_bulk_weight_plan_groups_205_people_and_only_changes_selected_assignments_with_audit(): void

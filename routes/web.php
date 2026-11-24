@@ -242,6 +242,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/tugas-penilaian-bawahan', [App\Http\Controllers\TaskSupervisorController::class, 'index'])->name('tasks.supervisor');
     Route::post('/tugas-penilaian-bawahan', [App\Http\Controllers\TaskSupervisorController::class, 'store'])->name('tasks.supervisor.store');
 
+    Route::post('/task-delegations', [App\Http\Controllers\TaskDelegationController::class, 'store'])->name('task-delegations.store');
+    Route::delete('/task-delegations/{delegation}', [App\Http\Controllers\TaskDelegationController::class, 'destroy'])->name('task-delegations.destroy');
     Route::get('/tasks/weight-guidance', [App\Http\Controllers\TaskController::class, 'weightGuidance'])->name('tasks.weight-guidance');
     Route::post('/tasks/weight-plan', [App\Http\Controllers\TaskController::class, 'weightPlan'])->name('tasks.weight-plan');
     Route::get('/tasks/templates/search', [App\Http\Controllers\TaskController::class, 'searchTemplates'])->name('tasks.templates.search');

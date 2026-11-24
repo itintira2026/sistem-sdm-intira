@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 class PersonalTaskWeightService
 {
     /** Aggregate visible candidates in a bounded number of queries, without hydrating their tasks. */
-    public function summaries(Collection $people, User $actor, Carbon $month): Collection
+    public function summaries(Collection $people, User $actor, Carbon $month, ?int $divisionId = null): Collection
     {
         if ($people->isEmpty()) {
             return collect();
@@ -26,9 +26,10 @@ class PersonalTaskWeightService
         $keys = $people->map(fn ($person) => $compositions->subject($compositions->role($person) ?? 'unknown', $person))->unique();
         $settings = \App\Models\KpiComposition::whereIn('subject_key', $keys)->whereDate('period_month', $month->toDateString())->get()->groupBy('subject_key');
 
-        return $people->mapWithKeys(function ($person) use ($groups, $actor, $settings, $compositions) {
+        return $people->mapWithKeys(function ($person) use ($groups, $actor, $settings, $compositions, $month, $divisionId) {
             $all = $groups->get($person->id, collect());
             $owned = $actor->hasRole('kadiv') && ! $actor->hasRole('superadmin') ? $all->where('division_scope', $actor->division_id) : $all;
+            if (app(TaskDelegationService::class)->isDelegate($actor)) $owned = $all->where('division_scope', $divisionId);
             $rows = $settings->get($compositions->subject($compositions->role($person) ?? 'unknown', $person), collect())->keyBy('division');
             $expected = 100 - ((float) $all->sum('total') - (float) $owned->sum('total'));
             if ($rows->isNotEmpty()) {
@@ -42,6 +43,7 @@ class PersonalTaskWeightService
                     $expected += $rows[$division]->task_percent;
                 }
             }
+            if (app(TaskDelegationService::class)->isDelegate($actor) && $rows->isEmpty()) $expected = null;
             $row = (object) ['total' => (float) $owned->sum('total'), 'jumlah' => (int) $owned->sum('jumlah'), 'belum_diatur' => (int) $owned->sum('belum_diatur'), 'expected' => $expected];
             $row->status = ! $row->jumlah ? 'no_tasks' : ($expected === null ? 'missing_composition' : ($row->belum_diatur ? 'unweighted' : (abs($row->total - $expected) < 0.000001 ? 'complete' : 'incomplete')));
 
@@ -49,12 +51,13 @@ class PersonalTaskWeightService
         });
     }
 
-    public function assignments(User $user, User $actor, Carbon $month, bool $lock = false): Collection
+    public function assignments(User $user, User $actor, Carbon $month, bool $lock = false, ?int $divisionId = null): Collection
     {
         $query = TaskAssignee::with('task.division')->where('user_id', $user->id)->whereNull('finalized_at')
-            ->whereHas('task', function ($q) use ($actor, $month) {
+            ->whereHas('task', function ($q) use ($actor, $month, $divisionId) {
                 $q->where('has_weight', true)->where('status', 'active')
                     ->whereDate('period_end', '>=', $month->toDateString())->whereDate('period_end', '<=', $month->copy()->endOfMonth()->toDateString());
+                if (app(TaskDelegationService::class)->isDelegate($actor)) $q->where('division_scope', $divisionId ?? 0);
                 if ($actor->hasRole('kadiv') && ! $actor->hasRole('superadmin')) {
                     $q->where('division_scope', $actor->division_id);
                 }
@@ -66,8 +69,12 @@ class PersonalTaskWeightService
         return $query->get();
     }
 
-    public function budgets(User $user, User $actor, Carbon $month, Collection $assignments): array
+    public function budgets(User $user, User $actor, Carbon $month, Collection $assignments, ?int $divisionId = null): array
     {
+        if (app(TaskDelegationService::class)->isDelegate($actor)) {
+            $preview = app(TaskWeightPlanService::class)->preview($actor, [$user->id], $divisionId ?? 0, $month);
+            return [['label'=>$preview['division'], 'expected'=>$preview['groups'][0]['budget'], 'ids'=>$assignments->pluck('id')->all()]];
+        }
         $compositions = app(KpiCompositionService::class);
         $settings = $compositions->settings($compositions->subject($compositions->role($user) ?? 'unknown', $user), $month);
         if ($settings->isEmpty()) {
@@ -91,18 +98,22 @@ class PersonalTaskWeightService
         ])->values()->all();
     }
 
-    public function save(User $user, User $actor, Carbon $month, array $weights, array $targets): void
+    public function save(User $user, User $actor, Carbon $month, array $weights, array $targets, ?int $divisionId = null): void
     {
-        DB::transaction(function () use ($user, $actor, $month, $weights, $targets) {
+        DB::transaction(function () use ($user, $actor, $month, $weights, $targets, $divisionId) {
+            if (app(TaskDelegationService::class)->isDelegate($actor)) {
+                abort_if($targets !== [], 403, 'Delegasi tidak memberikan izin mengubah target personal.');
+                app(TaskDelegationService::class)->authorize($actor, $month, $divisionId ?? 0, collect([$user]), true);
+            }
             app(KpiCompositionService::class)->assertEditable($month);
-            $assignments = $this->assignments($user, $actor, $month, true);
+            $assignments = $this->assignments($user, $actor, $month, true, $divisionId);
             $ids = $assignments->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
             $provided = array_map('intval', array_keys($weights));
             sort($provided);
             if (! $ids || $ids !== $provided || array_diff(array_map('intval', array_keys($targets)), $ids)) {
                 throw ValidationException::withMessages(['weights' => 'Isi semua tugas yang ditampilkan. Tugas divisi lain atau tugas terkunci tidak boleh diubah.']);
             }
-            foreach ($this->budgets($user, $actor, $month, $assignments) as $budget) {
+            foreach ($this->budgets($user, $actor, $month, $assignments, $divisionId) as $budget) {
                 $total = array_sum(array_intersect_key($weights, array_flip($budget['ids'])));
                 if ($budget['expected'] === null || abs($total - $budget['expected']) > 0.000001) {
                     throw ValidationException::withMessages(['weights' => $budget['label'].': total bobot harus sesuai porsi Tugas ('.($budget['expected'] ?? 'komposisi belum diatur').'%).']);
@@ -119,6 +130,9 @@ class PersonalTaskWeightService
                 $changes = ['weight_percent' => $weights[$a->id]];
                 if (array_key_exists($a->id, $targets)) {
                     $changes['individual_target'] = $targets[$a->id];
+                }
+                if (app(TaskDelegationService::class)->isDelegate($actor) && (string)$a->weight_percent !== (string)$weights[$a->id]) {
+                    \App\Models\TaskStatusLog::record($a->task_id, null, 'weight_rebalanced', $a->weight_percent, (string)$weights[$a->id], $actor->id, 'Penyesuaian bobot personal melalui delegasi FO.', $a->id);
                 }
                 $a->update($changes);
             }

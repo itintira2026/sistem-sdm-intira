@@ -16,6 +16,12 @@ class TaskWeightController extends Controller
     private function context(Request $request, User $user): \Carbon\Carbon
     {
         $actor = Auth::user();
+        if (app(\App\Services\TaskDelegationService::class)->isDelegate($actor)) {
+            $request->validate(['month'=>'required|date_format:Y-m','division_scope'=>'required|integer|exists:divisions,id']);
+            $month = app(ReportTemplateService::class)->month($request->input('month'));
+            app(\App\Services\TaskDelegationService::class)->authorize($actor, $month, (int)$request->division_scope, collect([$user]));
+            return $month;
+        }
         abort_unless($actor->hasRole('superadmin') || ($actor->hasRole('kadiv') && $this->permissions->canAssign($actor, $user)), 403, 'Anda tidak berwenang mengatur bobot personal orang ini.');
         $request->validate(['month' => 'nullable|date_format:Y-m']);
 
@@ -25,10 +31,11 @@ class TaskWeightController extends Controller
     public function edit(Request $request, User $user)
     {
         $month = $this->context($request, $user);
-        $assignments = $this->weights->assignments($user, Auth::user(), $month);
-        $budgets = $this->weights->budgets($user, Auth::user(), $month, $assignments);
+        $assignments = $this->weights->assignments($user, Auth::user(), $month, false, $request->integer('division_scope') ?: null);
+        $budgets = $this->weights->budgets($user, Auth::user(), $month, $assignments, $request->integer('division_scope') ?: null);
 
         return view('tasks.weight-reinput', ['targetUser' => $user, 'month' => $month, 'assignments' => $assignments, 'budgets' => $budgets,
+            'delegatedWeights' => app(\App\Services\TaskDelegationService::class)->isDelegate(Auth::user()), 'divisionScope'=>$request->integer('division_scope') ?: null,
             'editable' => app(ReportTemplateService::class)->isMonthEditable(Auth::user(), $month)]);
     }
 
@@ -38,8 +45,8 @@ class TaskWeightController extends Controller
         abort_unless(app(ReportTemplateService::class)->isMonthEditable(Auth::user(), $month), 403, 'Bulan lewat hanya dapat diubah Superadmin.');
         $data = $request->validate(['weights' => 'required|array', 'weights.*' => 'required|numeric|decimal:0,2|min:0|max:100',
             'targets' => 'nullable|array', 'targets.*' => 'nullable|numeric|min:0']);
-        $this->weights->save($user, Auth::user(), $month, $data['weights'], $data['targets'] ?? []);
+        $this->weights->save($user, Auth::user(), $month, $data['weights'], $data['targets'] ?? [], $request->integer('division_scope') ?: null);
 
-        return redirect()->route('tasks.weight-reinput', ['user' => $user->id, 'month' => $month->format('Y-m')])->with('success', 'Bobot personal dan target tersimpan. Penerima lain tetap memakai bobotnya masing-masing.');
+        return redirect()->route('tasks.weight-reinput', ['user' => $user->id, 'month' => $month->format('Y-m'), 'division_scope'=>$request->integer('division_scope') ?: null])->with('success', 'Bobot personal dan target tersimpan. Penerima lain tetap memakai bobotnya masing-masing.');
     }
 }

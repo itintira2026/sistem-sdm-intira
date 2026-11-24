@@ -25,7 +25,7 @@ class TaskAssignmentPermissionService
     /**
      * Cek apakah $assigner boleh assign Tugas KPI ke $assignee.
      */
-    public function canAssign(User $assigner, User $assignee): bool
+    public function canAssign(User $assigner, User $assignee, ?\Carbon\Carbon $month = null, ?int $division = null): bool
     {
         if ($assigner->hasRole('superadmin')) {
             return true;
@@ -40,6 +40,12 @@ class TaskAssignmentPermissionService
             if (!$assigner->division_id) return false;
             return $assignee->hasAnyRole(['fo', 'manager', 'korwil'])
                 || ($assignee->hasRole('staff') && $assigner->division_id === $assignee->division_id);
+        }
+
+        $delegations = app(TaskDelegationService::class);
+        if ($delegations->isDelegate($assigner) && $month && $division) {
+            return $delegations->grants($assigner, $month)->where('division_id', $division)->exists()
+                && $delegations->foQuery($assigner)->whereKey($assignee->id)->exists();
         }
 
         // AM (manager biasa, bukan Korwil), Staff, FO, dan role lainnya:
@@ -79,7 +85,7 @@ class TaskAssignmentPermissionService
      * tugas — sudah difilter sesuai role $assigner. UI tinggal tambah
      * ->whereNotIn('id', $excludedIds) sendiri buat fitur "exclude" (§5).
      */
-    public function eligibleAssignees(User $assigner): Builder
+    public function eligibleAssignees(User $assigner, ?\Carbon\Carbon $month = null, ?int $division = null): Builder
     {
         if ($assigner->hasRole('superadmin')) {
             return User::query();
@@ -91,6 +97,13 @@ class TaskAssignmentPermissionService
 
         if ($assigner->hasRole('kadiv')) {
             return User::where('is_active', true)->where(fn($q) => $q->role(['fo', 'manager', 'korwil'])->orWhere(fn($q) => $q->role('staff')->where('division_id', $assigner->division_id)));
+        }
+
+        $delegations = app(TaskDelegationService::class);
+        if ($delegations->isDelegate($assigner)) {
+            $grants = $delegations->grants($assigner, $month);
+            if ($division) $grants->where('division_id', $division);
+            return $grants->exists() ? $delegations->foQuery($assigner) : User::whereRaw('1=0');
         }
 
         // Role tanpa hak assign sama sekali -> query kosong

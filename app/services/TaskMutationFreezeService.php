@@ -28,7 +28,7 @@ class TaskMutationFreezeService
      * di-freeze/finalize sebelumnya. Idempotent — aman dipanggil ulang,
      * gak akan nge-lock ulang assignee yang sudah finalized_at.
      */
-    public function freezeActiveTasksFor(User $user, ?string $reason = null): int
+    public function freezeActiveTasksFor(User $user, ?string $reason = null, bool $preserveClosedPeriods = false): int
     {
         $assignees = TaskAssignee::with('task')
             ->where('user_id', $user->id)
@@ -45,7 +45,10 @@ class TaskMutationFreezeService
             //         // bulanan dan itu akan mengubah angka KPI bulan lalu.
             //         ->whereDate('period_end', '>=', now()->startOfMonth()->toDateString());
             // })
-            ->get();
+            ->when($preserveClosedPeriods, fn ($q) => $q->whereHas('task', fn ($t) => $t
+                ->where('period_end','>=',now()->startOfMonth()->toDateString())
+                ->whereNotExists(fn ($s) => $s->selectRaw('1')->from('kpi_result_snapshots as snapshots')->whereRaw('SUBSTR(snapshots.period_month,1,7) = SUBSTR(tasks.period_end,1,7)'))))
+            ->orderBy('id')->lockForUpdate()->get();
 
         $count = 0;
 

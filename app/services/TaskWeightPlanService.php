@@ -16,7 +16,7 @@ class TaskWeightPlanService
 {
     public function available(User $actor): bool
     {
-        return $actor->hasAnyRole(['kadiv', 'superadmin']);
+        return $actor->hasAnyRole(['kadiv', 'superadmin']) || app(TaskDelegationService::class)->isDelegate($actor);
     }
 
     public function preview(User $actor, array $ids, int $divisionId, Carbon $month, bool $lock = false): array
@@ -25,11 +25,13 @@ class TaskWeightPlanService
         abort_if($actor->hasRole('kadiv') && ! $actor->hasRole('superadmin') && (int) $actor->division_id !== $divisionId, 403);
         $ids = array_map('intval', $ids);
         sort($ids);
-        $peopleQuery = app(TaskAssignmentPermissionService::class)->eligibleAssignees($actor)->whereIn('id', $ids)->orderBy('id');
+        $delegations = app(TaskDelegationService::class);
+        $grant = $delegations->isDelegate($actor) ? $delegations->authorize($actor, $month, $divisionId, User::whereIn('id',$ids)->get(), $lock) : null;
+        $peopleQuery = app(TaskAssignmentPermissionService::class)->eligibleAssignees($actor, $month, $divisionId)->whereIn('id', $ids)->orderBy('id');
         if ($lock) {
             $peopleQuery->lockForUpdate();
         }
-        $people = $peopleQuery->with('roles')->get();
+        $people = $peopleQuery->with(['roles','branches'])->get();
         abort_unless($people->count() === count($ids), 403);
         $composition = app(KpiCompositionService::class);
         $composition->assertEditable($month);
@@ -56,7 +58,7 @@ class TaskWeightPlanService
         $all = $query->get();
         $byPerson = $all->groupBy('user_id');
         $groups = [];
-        $state = [];
+        $state = $grant ? [[$grant->id, $grant->revision, $grant->granted_by, $actor->managedBranches()->orderBy('branches.id')->pluck('branches.id')->all()]] : [];
         foreach ($people as $person) {
             $role = $composition->role($person);
             $rows = $settings->get($composition->subject($role ?? 'unknown', $person), collect());
@@ -81,6 +83,7 @@ class TaskWeightPlanService
                 $groups[$signature]['_assignments'][$a->task_id][] = $a;
             }
             $state[] = [$person->id, $role, $person->is_active, $person->division_id,
+                $grant ? $person->branches->pluck('id')->sort()->values()->all() : null,
                 $rows->map(fn ($s) => [$s->id, $s->division, $s->task_percent])->all(),
                 $assignments->map(fn ($a) => [$a->id, $a->task_id, $a->weight_percent, $a->finalized_at, $a->removed_reason,
                     $tasks[$a->task_id]->status, $tasks[$a->task_id]->division_scope, $tasks[$a->task_id]->updated_at])->all()];

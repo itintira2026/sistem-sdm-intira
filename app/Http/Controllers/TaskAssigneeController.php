@@ -39,6 +39,7 @@ class TaskAssigneeController extends Controller
         $currentUser = Auth::user();
         $pengerja = $taskAssignee->user;
         $task = $taskAssignee->task;
+        abort_if(app(\App\Services\TaskDelegationService::class)->limitedCreator($currentUser,$task),403,'Penonaktifan penerima dikelola Kadiv atau Superadmin.');
 
         $authorized = $currentUser->hasRole('superadmin')
             || $task->created_by === $currentUser->id

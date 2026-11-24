@@ -49,9 +49,10 @@
 
             <form action="{{ route('tasks.store') }}" method="POST" @submit="guardWeightSubmit($event)" x-data="{
                 ...taskTargets(),
-                ...taskWeightPlan(@js(['enabled'=>auth()->user()->hasAnyRole(['kadiv','superadmin']), 'previewUrl'=>route('tasks.weight-plan'), 'guidanceUrl'=>route('tasks.weight-guidance'), 'csrf'=>csrf_token()])),
+                ...taskWeightPlan(@js(['enabled'=>auth()->user()->hasAnyRole(['kadiv','superadmin']) || app(\App\Services\TaskDelegationService::class)->isDelegate(auth()->user()), 'previewUrl'=>route('tasks.weight-plan'), 'guidanceUrl'=>route('tasks.weight-guidance'), 'csrf'=>csrf_token()])),
                 ...taskPeriod(@js(['month'=>old('kpi_month', now()->format('Y-m')), 'mode'=>old('repeat_mode','once'), 'taskDate'=>old('task_date',''), 'periodStart'=>old('period_start',''), 'periodEnd'=>old('period_end','')])),
             
+                delegatedMonths: @js($delegatedMonths ?? collect()),
                 title: @js(old('title', '')),
             
                 description: @js(old('description', '')),
@@ -188,6 +189,7 @@
                 class="space-y-5 lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0">
 
                 @csrf
+                @if(isset($delegatedMonths) && $delegatedMonths->isNotEmpty())<p class="p-4 text-sm text-teal-900 bg-teal-50 border border-teal-100 rounded-xl lg:col-span-12">Delegasi Korwil: pilih divisi dan bulan yang diizinkan. Hanya FO aktif di cabang Anda. Komposisi harus tersedia; target dan bobot ditetapkan sebelum tugas disimpan. Izin tersedia: <span x-text="delegatedMonths.filter(g => String(g.division) === String(divisionScope)).map(g => g.month).join(', ')"></span></p>@endif
 
                 {{-- Salin dari Tugas Sebelumnya --}}
 

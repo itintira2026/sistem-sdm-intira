@@ -93,7 +93,7 @@
                         'tasks.supervisor',
                         'task-approve-queue.*',
                     )">
-                        @role('ketua|' . $dir . '|kadiv|superadmin')
+                        @role('ketua|' . $dir . '|kadiv|superadmin|korwil')
                             <x-sidebar.link sub :href="route('tasks.create')" icon="plus-circle" :active="request()->routeIs('tasks.create')">Bikin Tugas
                                 KPI</x-sidebar.link>
                             <x-sidebar.link sub :href="route('tasks.assigned')" icon="scale" :active="request()->routeIs('tasks.assigned')">Tugas &amp; Bobot

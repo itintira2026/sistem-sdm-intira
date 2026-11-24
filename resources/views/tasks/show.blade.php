@@ -6,7 +6,7 @@
     <section class="p-5 bg-white border border-gray-200 rounded-2xl space-y-4">
         <div class="flex flex-wrap justify-between gap-3 items-center">
             <div class="flex flex-wrap gap-2"><x-kpi.badge tone="neutral">{{ $task->has_weight ? 'Tugas KPI' : 'Tugas Tambahan' }}</x-kpi.badge><x-kpi.badge :tone="$task->status === 'active' ? 'success' : 'neutral'">{{ $task->status === 'active' ? 'Aktif' : 'Dibekukan' }}</x-kpi.badge></div>
-            @if($canManage)<div class="flex flex-wrap gap-2"><a href="{{ route('tasks.edit',$task) }}" class="px-4 py-2 text-sm text-teal-800 border border-teal-200 rounded-lg">Edit tugas</a><form action="{{ route('tasks.destroy',$task) }}" method="POST" onsubmit="return confirm('Hapus tugas ini?')">@csrf @method('DELETE')<button class="px-4 py-2 text-sm text-red-700 border border-red-200 rounded-lg">Hapus</button></form></div>@endif
+            @if($canManage)<div class="flex flex-wrap gap-2"><a href="{{ route('tasks.edit',$task) }}" class="px-4 py-2 text-sm text-teal-800 border border-teal-200 rounded-lg">Edit tugas</a>@if($canDelete ?? $canManage)<form action="{{ route('tasks.destroy',$task) }}" method="POST" onsubmit="return confirm('Hapus tugas ini?')">@csrf @method('DELETE')<button class="px-4 py-2 text-sm text-red-700 border border-red-200 rounded-lg">Hapus</button></form>@endif</div>@endif
         </div>
         @if($task->description)<p class="text-sm text-gray-700 whitespace-pre-line">{{ $task->description }}</p>@endif
         <dl class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">

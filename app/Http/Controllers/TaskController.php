@@ -28,6 +28,8 @@ class TaskController extends Controller
     public function create()
     {
         $user = Auth::user();
+        $delegations = app(\App\Services\TaskDelegationService::class);
+        $delegatedDivisions = $delegations->isDelegate($user) ? $delegations->grants($user)->pluck('division_id') : null;
         $eligibleAssignees = $this->permissionService->eligibleAssignees($user)->with('roles', 'branches', 'division')->orderBy('name')->get();
 
         if ($eligibleAssignees->isEmpty()) {
@@ -42,7 +44,8 @@ class TaskController extends Controller
 
         return view('tasks.create', [
             'eligibleAssignees' => $eligibleAssignees,
-            'divisions' => Division::when($user->hasRole('kadiv') && !$user->hasRole('superadmin'), fn($q) => $q->where('id', $user->division_id))->orderBy('name')->get(),
+            'delegatedMonths' => $delegatedDivisions !== null ? $delegations->grants($user)->get()->map(fn($g)=>['division'=>(string)$g->division_id,'month'=>$g->period_month->format('Y-m')])->values() : collect(),
+            'divisions' => Division::when($delegatedDivisions !== null, fn($q)=>$q->whereIn('id',$delegatedDivisions))->when($user->hasRole('kadiv') && !$user->hasRole('superadmin'), fn($q) => $q->where('id', $user->division_id))->orderBy('name')->get(),
             'branches' => \App\Models\Branch::orderBy('name')->get(),
             'previousTasks' => $previousTasks,
         ]);
@@ -59,6 +62,7 @@ class TaskController extends Controller
         $actor = Auth::user();
         abort_if($actor->hasRole('kadiv') && ! $actor->hasRole('superadmin')
             && (int) $data['division_scope'] !== (int) $actor->division_id, 403);
+        if (app(\App\Services\TaskDelegationService::class)->isDelegate($actor)) return $this->weightPlan($request, app(\App\Services\TaskWeightPlanService::class));
         $people = $this->permissionService->eligibleAssignees($actor)->with('roles')->whereIn('id', $data['assignee_ids'])->get();
         abort_unless($people->count() === count($data['assignee_ids']), 403);
         $service = app(\App\Services\KpiCompositionService::class);
@@ -215,6 +219,10 @@ class TaskController extends Controller
             }
         }
 
+        $delegations = app(\App\Services\TaskDelegationService::class);
+        $delegated = $delegations->isDelegate($user);
+        if ($delegated) $delegations->authorize($user, \Carbon\Carbon::parse($validated['period_end'])->startOfMonth(), (int)$validated['division_scope'], $assignees);
+
         foreach ($validated['assignee_ids'] as $assigneeId) {
             $assignee = $assignees->get((int) $assigneeId);
 
@@ -222,7 +230,7 @@ class TaskController extends Controller
                 return back()->withInput()->with('error', 'Assignee tidak ditemukan.');
             }
 
-            if (! $this->permissionService->canAssign($user, $assignee)) {
+            if (! $delegated && ! $this->permissionService->canAssign($user, $assignee)) {
                 $reason = $this->permissionService->denialReason($user, $assignee);
 
                 return back()->withInput()->with('error', "Gagal assign ke {$assignee->name}: {$reason}");
@@ -232,7 +240,10 @@ class TaskController extends Controller
         $task = DB::transaction(function () use ($validated, $user) {
             $weights = app(\App\Services\TaskWeightPlanService::class);
             $weightChanges = $weights->prepare($user, $validated);
+            $grant = app(\App\Services\TaskDelegationService::class)->isDelegate($user)
+                ? app(\App\Services\TaskDelegationService::class)->authorize($user, \Carbon\Carbon::parse($validated['period_end'])->startOfMonth(), (int)$validated['division_scope'], User::whereIn('id',$validated['assignee_ids'])->get(), true) : null;
             $task = Task::create([
+                'task_delegation_id' => $grant?->id,
                 'title' => $validated['title'],
                 'description' => $validated['description'] ?? null,
                 'tracking_mode' => $validated['tracking_mode'],

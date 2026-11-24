@@ -11,6 +11,7 @@ class Task extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'task_delegation_id',
         'input_by',
         'attachment_policy',
         'default_weight',

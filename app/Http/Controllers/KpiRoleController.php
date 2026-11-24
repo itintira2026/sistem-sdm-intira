@@ -74,12 +74,11 @@ class KpiRoleController extends Controller
             'division_id.required_if' => 'Divisi wajib dipilih untuk role Kadiv/Staff.',
         ]);
 
-        // BARU (G4): rekam kondisi SEBELUM diubah, buat dibandingkan nanti
-        $previousStructuralRole = collect(self::STRUCTURAL_ROLES)->first(fn($r) => $user->hasRole($r));
-        $previousDivisionId = $user->division_id;
-        $previousKorwil = $user->hasRole('korwil');
-
-        DB::transaction(function () use ($validated, $request, $user) {
+        $mutation = app(\App\Services\TaskAccountMutationService::class);
+        $frozenCount = 0;
+        DB::transaction(function () use ($validated, $request, $user, $mutation, &$frozenCount) {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $before = $mutation->capture($user);
             foreach (self::STRUCTURAL_ROLES as $role) {
                 if ($user->hasRole($role)) {
                     $user->removeRole($role);
@@ -101,27 +100,9 @@ class KpiRoleController extends Controller
             } elseif (! $wantsKorwil && $user->hasRole('korwil')) {
                 $user->removeRole('korwil');
             }
+            $frozenCount = $mutation->sync($user,$before);
         });
-
-        // BARU (G4): cek ada mutasi apa enggak, kalau ada -> auto-freeze
-        $user->refresh();
-        $newStructuralRole = $validated['structural_role'] ?? null;
-        $newDivisionId = $user->division_id;
-        $newKorwil = $request->boolean('korwil');
-
-        $isMutated = $previousStructuralRole !== $newStructuralRole
-            || $previousDivisionId !== $newDivisionId
-            || $previousKorwil !== $newKorwil;
-
-        $frozenMessage = '';
-
-        if ($isMutated) {
-            $frozenCount = $freezeService->freezeActiveTasksFor($user, 'Perubahan role/divisi/Korwil via halaman Set Role KPI');
-
-            if ($frozenCount > 0) {
-                $frozenMessage = " {$frozenCount} Tugas KPI aktif otomatis di-freeze (rolling % dikunci).";
-            }
-        }
+        $frozenMessage = $frozenCount ? " {$frozenCount} Tugas KPI aktif otomatis di-freeze (rolling % dikunci)." : '';
 
         return back()->with('success', "Role KPI untuk {$user->name} berhasil diperbarui.{$frozenMessage}");
     }

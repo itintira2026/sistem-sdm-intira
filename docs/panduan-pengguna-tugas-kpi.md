@@ -73,7 +73,7 @@ Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil
 
 #### 2. Periksa keputusan tugas
 
-Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tab Tugas Tambahan menampilkan catatan di luar KPI; pengelolaannya tetap melalui Tugas Saya.
 
 #### 3. Periksa target dan mode
 
@@ -327,7 +327,7 @@ Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil
 
 #### 2. Periksa keputusan tugas
 
-Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tab Tugas Tambahan menampilkan catatan di luar KPI; pengelolaannya tetap melalui Tugas Saya.
 
 #### 3. Periksa target dan mode
 
@@ -605,7 +605,7 @@ Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil
 
 #### 2. Periksa keputusan tugas
 
-Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tab Tugas Tambahan menampilkan catatan di luar KPI; pengelolaannya tetap melalui Tugas Saya.
 
 #### 3. Periksa target dan mode
 
@@ -956,7 +956,7 @@ Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil
 
 #### 2. Periksa keputusan tugas
 
-Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tab Tugas Tambahan menampilkan catatan di luar KPI; pengelolaannya tetap melalui Tugas Saya.
 
 #### 3. Periksa target dan mode
 
@@ -1316,7 +1316,7 @@ Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil
 
 #### 2. Periksa keputusan tugas
 
-Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tab Tugas Tambahan menampilkan catatan di luar KPI; pengelolaannya tetap melalui Tugas Saya.
 
 #### 3. Periksa target dan mode
 
@@ -4862,7 +4862,7 @@ Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil
 
 #### 2. Periksa keputusan tugas
 
-Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.
+Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tab Tugas Tambahan menampilkan catatan di luar KPI; pengelolaannya tetap melalui Tugas Saya.
 
 #### 3. Periksa target dan mode
 
@@ -7029,7 +7029,7 @@ Pilih bulan penilaian. Ringkasan KPI menampilkan total, komponen Tugas dan Hasil
 
 Riwayat Tugas menampilkan laporan dan keputusan. Gunakan pencarian judul atau filter status; buka Detail Harian untuk alasan dan lampiran. Koreksi mengikuti izin yang sudah berlaku.
 
-Persentase harian dapat berubah seiring bertambahnya hari kerja. Menunggu keputusan belum berarti gagal. Rincian nilai dan status laporan memiliki tujuan berbeda; Tugas Tambahan tetap di Tugas Saya.
+Tab Tugas Tambahan menampilkan catatan di luar KPI untuk bulan terpilih. Catatan dapat dikelola melalui Tugas Saya. Persentase harian dapat berubah seiring bertambahnya hari kerja; menunggu keputusan belum berarti gagal.
 
 #### Belum lengkap dan riwayat
 

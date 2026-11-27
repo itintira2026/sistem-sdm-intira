@@ -7,6 +7,7 @@ use App\Models\TaskAssignee;
 use App\Models\User;
 use App\Services\Scoring\KpiCompositionCalculator;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 class KpiCompositionService
 {
@@ -38,6 +39,59 @@ class KpiCompositionService
     public function settings(string $subject, Carbon $month)
     {
         return KpiComposition::where('subject_key', $subject)->whereDate('period_month', $month->toDateString())->get()->keyBy('division');
+    }
+
+    /** Load settings for several visible users in one query. */
+    public function settingsForUsers(Collection $subjects, Carbon $month): Collection
+    {
+        $keys = $subjects->filter(fn ($subject) => ! empty($subject['key']))
+            ->pluck('key')->unique()->values();
+
+        if ($keys->isEmpty()) {
+            return collect();
+        }
+
+        return KpiComposition::whereIn('subject_key', $keys)
+            ->whereDate('period_month', $month->toDateString())
+            ->get()->groupBy('subject_key')->map(fn ($settings) => $settings->keyBy('division'));
+    }
+
+    /** Compute only the task component for a page row, using preloaded inputs. */
+    public function taskScoreForUser(
+        User $user,
+        string $role,
+        Collection $settings,
+        Collection $assignments,
+        array $percentages,
+        array $pending,
+    ): ?float {
+        $keys = in_array($role, ['staff', 'kadiv'], true)
+            ? [app(UserTemplateService::class)->scoreDivision($user)]
+            : array_keys(config('daily_report_fo.score_divisions', []));
+        if (! $keys || collect($keys)->contains(fn ($key) => ! $settings->has($key))) {
+            return null;
+        }
+
+        $input = [];
+        foreach (array_filter($keys) as $key) {
+            $ratio = (float) ($settings->get($key)?->task_percent ?? 0) / 100;
+            $tasks = $assignments->filter(function (TaskAssignee $assignment) use ($key) {
+                $code = $assignment->task->division?->code;
+                return (config("daily_report_fo.division_aliases.{$code}") ?? $code) === $key;
+            });
+            $weight = (float) $tasks->sum('weight_percent');
+            $task = null;
+            if ($ratio > 0 && abs($weight - $ratio * 100) < 0.000001
+                && ! $tasks->contains(fn ($assignment) => $assignment->weight_percent === null)) {
+                $task = $tasks->sum(fn ($assignment) => ($percentages[$assignment->id] ?? 0) / 100 * (float) $assignment->weight_percent) / $weight;
+            }
+            if ($tasks->contains(fn ($assignment) => $pending[$assignment->id] ?? false)) {
+                $task = null;
+            }
+            $input[$key] = ['ratio' => $ratio, 'task' => $task, 'result' => null];
+        }
+
+        return $this->calculator->calculate($input)['task'];
     }
 
     /** Legacy periods without settings keep their existing result-only calculation. */

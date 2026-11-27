@@ -24,7 +24,7 @@ class KpiSnapshotService2
     }
 
     /** Laporan dari simpanan, atau null kalau role dan bulan ini belum final. */
-    public function load(string $role, Carbon $month, ?int $branchId = null): ?array
+    public function load(string $role, Carbon $month, ?int $branchId = null, ?array $userIds = null): ?array
     {
         $base = KpiResultSnapshot::where('period_month', $month->toDateString())->where('role', $role);
 
@@ -34,6 +34,7 @@ class KpiSnapshotService2
 
         $records = (clone $base)
             ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+            ->when($userIds !== null, fn($q) => $q->whereIn('user_id', $userIds))
             ->orderBy('user_name')
             ->get();
 

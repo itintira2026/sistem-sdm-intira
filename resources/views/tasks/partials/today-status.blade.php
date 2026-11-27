@@ -2,12 +2,12 @@
     $todayCounts = $todayCounts ?? ['pending'=>0, 'approved'=>0, 'rejected'=>0];
     $todayStatus = $todayStatus ?? 'all';
     $previousPending = $previousPending ?? collect();
-    $statusLabels = ['all'=>'Semua', 'pending'=>'Menunggu keputusan', 'approved'=>'Diterima', 'rejected'=>'Tidak diterima'];
+    $statusLabels = ['all'=>'Semua', 'pending'=>'Menunggu keputusan', 'approved'=>'Diterima', 'corrected'=>'Diterima · Dikoreksi', 'rejected'=>'Tidak diterima'];
 @endphp
 <section class="min-w-0 p-4 space-y-4 bg-white border border-gray-200 shadow-sm rounded-2xl sm:p-5" data-board-section="today">
-    <x-kpi.section-heading title="Status Hari Ini" :count="array_sum($todayCounts)" icon="history" description="Laporan hari ini tetap terlihat setelah dikirim dan diputuskan atasan." />
+    <x-kpi.section-heading title="Status Hari Ini" :count="$todayCounts['pending'] + $todayCounts['approved'] + $todayCounts['corrected'] + $todayCounts['rejected']" icon="history" description="Laporan hari ini tetap terlihat setelah dikirim dan diputuskan atasan." />
     <div class="flex flex-wrap gap-2 text-xs">
-        @foreach($todayCounts as $key=>$count)<x-kpi.badge :tone="match($key) {'approved'=>'success','rejected'=>'danger',default=>'warning'}">{{ $statusLabels[$key] }}: {{ $count }}</x-kpi.badge>@endforeach
+        @foreach($todayCounts as $key=>$count)<x-kpi.badge :tone="match($key) {'approved'=>'success','corrected'=>'success','rejected'=>'danger',default=>'warning'}">{{ $statusLabels[$key] ?? $key }}: {{ $count }}</x-kpi.badge>@endforeach
     </div>
     <nav aria-label="Filter status hari ini" class="flex flex-wrap gap-2 text-xs">
         @foreach($statusLabels as $key=>$label)
@@ -25,10 +25,22 @@
             <article class="p-3 space-y-2 border border-gray-200 rounded-xl" data-today-entry="{{ $entry->id }}">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <div class="min-w-0"><p class="font-semibold text-gray-800 break-words">{{ $task->title }}</p><p class="text-xs text-gray-500">{{ $task->division?->name ?? 'Divisi belum tersedia' }}</p></div>
-                    <x-kpi.badge :tone="match($status) {'approved'=>'success','rejected'=>'danger',default=>'warning'}">{{ $statusLabels[$status] ?? 'Menunggu keputusan' }}</x-kpi.badge>
+                    <x-kpi.badge :tone="match($status) {'approved'=>'success','rejected'=>'danger',default=>'warning'}">{{ $status === 'approved' && $entry->corrections->isNotEmpty() ? 'Diterima · Dikoreksi' : ($statusLabels[$status] ?? 'Menunggu keputusan') }}</x-kpi.badge>
                 </div>
                 @if($entry->hasSubmittedValue())
                     <p class="text-xs text-gray-700">Isian: {{ $task->tracking_mode==='checklist' ? ($entry->value_checklist ? 'Selesai' : 'Tidak selesai') : $task->formatValue($entry->value_number) }}@if($task->tracking_mode==='numeric' && $assignment->individual_target!==null) · Target: {{ $task->formatValue($assignment->individual_target) }}@endif</p>
+                @endif
+                @if($status === 'approved')
+                    <p class="text-xs text-green-800">{{ $entry->corrections->isNotEmpty() ? 'Laporan diterima setelah koreksi; angka akhir masuk ke progres tugas.' : 'Laporan diterima dan masuk ke progres tugas.' }} Dampak KPI akhir mengikuti kelengkapan dan finalisasi periode.</p>
+                @elseif($status === 'rejected')
+                    <p class="text-xs text-red-700">Laporan tidak diterima dan tidak menambah progres tugas.@if($entry->rejected_reason) Alasan: {{ $entry->rejected_reason }}@endif</p>
+                @elseif($status === 'pending')
+                    <p class="text-xs text-amber-800">Belum masuk ke progres tugas; menunggu keputusan atasan.</p>
+                @endif
+                @if($status === 'approved' && $entry->corrections->isNotEmpty())
+                    <div class="space-y-2" aria-label="Riwayat koreksi">
+                        @include('tasks.partials.entry-corrections', ['task' => $task])
+                    </div>
                 @endif
                 <div class="flex flex-wrap items-center gap-3">
                     <a href="{{ route('tasks.my-kpi', ['tab'=>'history','month'=>$historyMonth->month,'year'=>$historyMonth->year,'assignee'=>$assignment->id]) }}" class="inline-flex items-center min-h-11 text-xs font-semibold text-teal-700">Lihat detail &amp; riwayat →</a>

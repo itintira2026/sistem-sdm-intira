@@ -35,6 +35,12 @@ class MyTaskTodayService
                     });
                 });
         });
+        if ($request->filled('task_search')) {
+            $base->where('t.title', 'like', '%'.addcslashes($request->string('task_search')->toString(), '%_').'%');
+        }
+        if ($request->filled('task_division')) {
+            $base->where('t.division_scope', $request->integer('task_division'));
+        }
         $counts = ['pending' => 0, 'approved' => 0, 'rejected' => 0];
         foreach ((clone $base)->selectRaw('task_entries.validation_status, COUNT(*) as total')->groupBy('task_entries.validation_status')->get() as $row) {
             $key = in_array($row->validation_status, ['pending', 'checked'], true) ? 'pending' : $row->validation_status;
@@ -42,11 +48,25 @@ class MyTaskTodayService
                 $counts[$key] += (int) $row->total;
             }
         }
+        $counts['corrected'] = (clone $base)->where('task_entries.validation_status', 'approved')
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('task_status_logs as correction_logs')
+                ->whereColumn('correction_logs.task_entry_id', 'task_entries.id')
+                ->whereIn('correction_logs.action', ['corrected_by_evaluator', 'corrected_by_superadmin']))->count();
+        $counts['approved'] = max(0, $counts['approved'] - $counts['corrected']);
         $status = $request->query('today_status', 'all');
         if ($status !== 'all') {
-            $base->whereIn('task_entries.validation_status', $status === 'pending' ? ['pending', 'checked'] : [$status]);
+            if ($status === 'pending') $base->whereIn('task_entries.validation_status', ['pending', 'checked']);
+            elseif ($status === 'corrected') $base->where('task_entries.validation_status', 'approved')
+                ->whereExists(fn ($q) => $q->selectRaw('1')->from('task_status_logs as correction_logs')
+                    ->whereColumn('correction_logs.task_entry_id', 'task_entries.id')
+                    ->whereIn('correction_logs.action', ['corrected_by_evaluator', 'corrected_by_superadmin']));
+            elseif ($status === 'approved') $base->where('task_entries.validation_status', 'approved')
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('task_status_logs as correction_logs')
+                    ->whereColumn('correction_logs.task_entry_id', 'task_entries.id')
+                    ->whereIn('correction_logs.action', ['corrected_by_evaluator', 'corrected_by_superadmin']));
+            else $base->where('task_entries.validation_status', $status);
         }
-        $entries = $base->select('task_entries.*')->with('taskAssignee.task.division')
+        $entries = $base->select('task_entries.*')->with(['taskAssignee.task.division', 'corrections.performer'])
             ->orderByRaw("CASE WHEN task_entries.validation_status IN ('pending','checked') THEN 0 ELSE 1 END")
             ->orderByRaw('COALESCE(task_entries.submitted_at, task_entries.entry_date, task_entries.created_at) DESC')
             ->orderByDesc('task_entries.id')->paginate(5, ['task_entries.*'], 'today_page', $request->integer('today_page', 1))->withQueryString();

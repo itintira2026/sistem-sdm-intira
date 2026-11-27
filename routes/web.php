@@ -210,6 +210,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:superadmin|marketing|owner|ketua|direktur_utama|direktur_bisnis|direktur_operasional|kadiv|staff|korwil|manager|fo')->group(function () {
         Route::get('/rekonsiliasi-kpi', [KpiReconciliationController::class, 'index'])->name('kpi-reconciliation.index');
         Route::get('/rekonsiliasi-kpi/export', [KpiReconciliationController::class, 'export'])->name('kpi-reconciliation.export');
+        Route::get('/rekonsiliasi-kpi/stats', [KpiReconciliationController::class, 'stats'])->name('kpi-reconciliation.stats');
+        Route::get('/rekonsiliasi-kpi/detail/{user}', [KpiReconciliationController::class, 'detail'])->whereNumber('user')->name('kpi-reconciliation.detail');
         Route::post('/rekonsiliasi-kpi/finalize', [KpiReconciliationController::class, 'finalize'])->name('kpi-reconciliation.finalize');
         Route::post('/rekonsiliasi-kpi/reopen', [KpiReconciliationController::class, 'reopen'])->name('kpi-reconciliation.reopen');
     });
@@ -284,6 +286,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/tugas-saya', [App\Http\Controllers\MyTasksController::class, 'index'])->name('tasks.my-tasks');
     Route::get('/kpi-saya', [App\Http\Controllers\MyKpiController::class, 'index'])->name('tasks.my-kpi');
     Route::get('/kpi-tim', [App\Http\Controllers\TeamDrilldownController::class, 'index'])->name('tasks.team-drilldown');
+    Route::get('/kpi-tim/export-tugas', App\Http\Controllers\TeamTaskExportController::class)
+        ->middleware('role:superadmin|marketing|owner|ketua|direktur_utama|direktur_bisnis|direktur_operasional|kadiv|manager|korwil')
+        ->name('tasks.team-drilldown.export');
     Route::get('/kpi-tim/{user}', [App\Http\Controllers\TeamMemberDetailController::class, 'index'])
         ->name('tasks.team-member-detail');
     Route::get('/tugas-diberikan', [App\Http\Controllers\AssignedTasksController::class, 'index'])->name('tasks.assigned');

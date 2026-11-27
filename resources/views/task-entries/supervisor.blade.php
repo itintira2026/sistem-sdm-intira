@@ -13,8 +13,6 @@
         $rowData = $entries->mapWithKeys(
             fn($e) => [
                 (string) $e->id => [
-                    'name' => strtolower($e->taskAssignee->user->name . ' ' . $e->taskAssignee->task->title),
-                    'branches' => $e->taskAssignee->user->branches->pluck('id')->map(fn($id) => (string) $id)->all(),
                     'result' => old('entries.' . $e->id . '.result', ''),
                 ],
             ],
@@ -22,12 +20,8 @@
     @endphp
     <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-4" x-data="{
         rows: @js($rowData),
-        search: '',
-        branch: '',
-        visible(row) { return row.name.includes(this.search.toLowerCase()) &amp;&amp;
-            (!this.branch || row.branches.includes(this.branch)); },
         get selectedCount() { return Object.values(this.rows).filter(r => r.result).length; },
-        acceptVisible() { Object.values(this.rows).filter(r => this.visible(r)).forEach(r => r.result = 'approved'); },
+        acceptVisible() { Object.values(this.rows).forEach(r => r.result = 'approved'); },
         clearAll() { Object.values(this.rows).forEach(r => r.result = ''); }
     }">
         @if (session('success'))
@@ -43,33 +37,65 @@
                 </ul>
             </div>
         @endif
+        <form method="GET" action="{{ route('tasks.supervisor') }}" class="p-4 bg-white border rounded-lg grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <label class="text-xs font-semibold text-gray-600">Cari bawahan atau tugas
+                    <input name="search" value="{{ $filters['search'] ?? '' }}" maxlength="120" type="search" placeholder="Nama atau judul tugas" class="block w-full mt-1 text-sm border-gray-300 rounded-lg">
+                </label>
+                <label class="text-xs font-semibold text-gray-600">Divisi
+                    <select name="division_id" class="block w-full mt-1 text-sm border-gray-300 rounded-lg">
+                        <option value="">Semua divisi</option>
+                        @foreach ($divisions as $division)
+                            <option value="{{ $division->id }}" @selected((string)($filters['division_id'] ?? '') === (string)$division->id)>{{ $division->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="text-xs font-semibold text-gray-600">Cabang
+                    <select name="branch_id" class="block w-full mt-1 text-sm border-gray-300 rounded-lg">
+                        <option value="">Semua cabang</option>
+                        @foreach ($branches as $b)
+                            <option value="{{ $b->id }}" @selected((string)($filters['branch_id'] ?? '') === (string)$b->id)>{{ $b->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="text-xs font-semibold text-gray-600">Kelompokkan
+                    <select name="group_by" class="block w-full mt-1 text-sm border-gray-300 rounded-lg">
+                        <option value="person" @selected($groupBy === 'person')>Per orang</option>
+                        <option value="task" @selected($groupBy === 'task')>Per tugas</option>
+                    </select>
+                </label>
+                <div class="flex items-center gap-2 sm:col-span-2 lg:col-span-4">
+                    <button class="min-h-10 px-4 text-sm font-semibold text-white bg-teal-700 rounded-lg">Terapkan</button>
+                    <a href="{{ route('tasks.supervisor') }}" class="inline-flex items-center min-h-10 px-3 text-sm text-gray-600">Reset</a>
+                </div>
+        </form>
         @if ($entries->isEmpty())
-            <p class="p-6 bg-white rounded-lg">Tidak ada tugas bawahan yang perlu diisi hari ini.</p>
+            <p class="p-6 bg-white rounded-lg">{{ ($filters['search'] ?? '') || ($filters['division_id'] ?? '') || ($filters['branch_id'] ?? '') ? 'Tidak ada penilaian yang cocok dengan filter ini.' : 'Tidak ada tugas bawahan yang perlu diisi hari ini.' }}</p>
         @else
             <div class="p-4 bg-white border rounded-lg flex flex-wrap items-center gap-3">
-                <input x-model="search" type="search" placeholder="Cari FO atau tugas..."
-                    class="border-gray-300 rounded-lg text-sm">
-                <select x-model="branch" class="border-gray-300 rounded-lg text-sm">
-                    <option value="">Semua cabang</option>
-                    @foreach ($branches as $b)
-                        <option value="{{ $b->id }}">{{ $b->name }}</option>
-                    @endforeach
-                </select>
                 <button type="button" @click="acceptVisible()"
-                    class="px-3 py-2 bg-green-50 text-green-800 border rounded-lg text-sm">Terima yang tampil</button>
+                    class="px-3 py-2 bg-green-50 text-green-800 border rounded-lg text-sm">Terima yang tampil (hasil filter)</button>
                 <button type="button" @click="clearAll()" class="text-sm text-gray-600">Kosongkan pilihan</button>
+                <span class="text-xs text-gray-500">Maksimal 100 penilaian per submit.</span>
             </div>
             <form method="POST" action="{{ route('tasks.supervisor.store') }}" enctype="multipart/form-data"
                 class="space-y-4">
-                @csrf<input type="hidden" name="selected_count" :value="selectedCount">
+                @csrf
+                @foreach (['search', 'division_id', 'branch_id', 'group_by'] as $filterKey)
+                    @if (!empty($filters[$filterKey]))<input type="hidden" name="{{ $filterKey }}" value="{{ $filters[$filterKey] }}">@endif
+                @endforeach
+                <input type="hidden" name="selected_count" :value="selectedCount">
                 <div class="bg-white border rounded-lg divide-y divide-gray-200">
-                    @foreach ($entries as $entry)
-                        @php
-                            $task = $entry->taskAssignee->task;
-                            $n = 'entries[' . $entry->id . ']';
-                            $r = "rows['" . $entry->id . "']";
-                        @endphp
-                        <div x-show="visible({{ $r }})" class="p-4 grid gap-3 md:grid-cols-3">
+                    @foreach ($groups as $group)
+                        <div class="sticky top-0 z-10 px-4 py-2 text-xs font-bold text-gray-700 border-b border-gray-200 bg-gray-100">
+                            {{ $group['label'] }} <span class="font-normal text-gray-500">· {{ $group['subtitle'] }} · {{ $group['entries']->count() }} laporan</span>
+                        </div>
+                        @foreach ($group['entries'] as $entry)
+                            @php
+                                $task = $entry->taskAssignee->task;
+                                $n = 'entries[' . $entry->id . ']';
+                                $r = "rows['" . $entry->id . "']";
+                            @endphp
+                        <div class="p-4 grid gap-3 md:grid-cols-3">
                             <div>
                                 <p class="font-semibold">{{ $entry->taskAssignee->user->name }}</p>
                                 <p class="text-sm">{{ $task->title }}</p>
@@ -133,6 +159,7 @@
                                 @endif
                             </div>
                         </div>
+                        @endforeach
                     @endforeach
                 </div>
                 <div

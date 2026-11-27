@@ -40,6 +40,7 @@ class KpiTaskWorkflowTest extends TestCase
             '2026_09_22_103006_create_task_attachments_table.php',
             '2026_09_22_103426_create_task_status_logs_table.php',
             '2026_09_22_103912_add_final_percentage_to_task_assignees_table.php',
+            '2026_09_22_103959_create_user_monthly_kpi_table.php',
             '2026_09_27_171356_add_task_assignee_id_to_task_status_logs.php',
             '2026_09_28_155446_add_unit_type_to_tasks_table.php',
             '2026_09_29_070902_add_removal_fields_to_task_assignees_table.php',
@@ -494,7 +495,7 @@ class KpiTaskWorkflowTest extends TestCase
         $old=$this->entry($owner);$old->update(['submitted_at'=>now()->subDay(),'value_checklist'=>true,'validation_status'=>'approved','approved_at'=>now()]);
         $service=app(\App\Services\MyTaskTodayService::class);
         $all=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya'));
-        $this->assertSame(['pending'=>4,'approved'=>2,'rejected'=>2],$all['todayCounts']);
+        $this->assertSame(['pending'=>4,'approved'=>2,'rejected'=>2,'corrected'=>0],$all['todayCounts']);
         $this->assertSame(8,$all['todayEntries']->total());$this->assertCount(5,$all['todayEntries']->items());
         $this->assertSame('pending',$all['todayEntries']->first()->validation_status);
         $page=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya?today_page=2'));
@@ -503,6 +504,58 @@ class KpiTaskWorkflowTest extends TestCase
         $filtered=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya?today_status=approved'));
         $this->assertSame(2,$filtered['todayEntries']->total());$this->assertSame($all['todayCounts'],$filtered['todayCounts']);
         $this->withoutVite();$this->actingAs($owner)->get(route('tasks.my-tasks'))->assertOk()->assertSee('Status Hari Ini')->assertSee('Menunggu keputusan: 4')->assertSee('Akan Datang');
+    }
+
+    public function test_today_approved_corrected_report_shows_corrected_status_and_audit_values(): void
+    {
+        $owner = $this->user('corrected-today-owner', ['fo']);
+        $entry = $this->entry($owner, 'self', 'numeric');
+        $entry->update(['value_number' => 80, 'submitted_at' => now(), 'validation_status' => 'approved']);
+        \App\Models\TaskStatusLog::record(null, $entry->id, 'corrected_by_evaluator',
+            json_encode(['value_number' => 80]), json_encode(['value_number' => 72]), $owner->id, 'Angka disesuaikan dengan bukti.');
+        $entry->update(['value_number' => 72]);
+
+        $this->withoutVite()->actingAs($owner)->get(route('tasks.my-tasks'))
+            ->assertOk()->assertSee('Diterima · Dikoreksi')->assertSee('angka akhir masuk ke progres tugas')->assertSee('Angka sebelumnya')
+            ->assertSee('80')->assertSee('72')->assertSee('Angka disesuaikan dengan bukti.');
+        $todayService = app(\App\Services\MyTaskTodayService::class);
+        $this->assertSame(['pending' => 0, 'approved' => 0, 'rejected' => 0, 'corrected' => 1],
+            $todayService->forOwner($owner, \Illuminate\Http\Request::create('/tugas-saya'))['todayCounts']);
+        $this->assertSame(1, $todayService->forOwner($owner, \Illuminate\Http\Request::create('/tugas-saya?today_status=corrected'))['todayEntries']->total());
+    }
+
+    public function test_corrected_approved_history_shows_decision_impact_and_stays_in_accepted_filter(): void
+    {
+        $owner = $this->user('corrected-history-owner', ['fo']);
+        $entry = $this->entry($owner, 'self', 'numeric');
+        $entry->update(['value_number' => 72, 'submitted_at' => now()->subDay(), 'validation_status' => 'approved']);
+        \App\Models\TaskStatusLog::record(null, $entry->id, 'corrected_by_evaluator',
+            json_encode(['value_number' => 80]), json_encode(['value_number' => 72]), $owner->id, 'Disesuaikan dengan bukti.');
+
+        $this->withoutVite()->actingAs($owner)->get(route('tasks.my-kpi', ['tab' => 'history', 'status' => 'approved']))
+            ->assertOk()->assertSee('Diterima · Dikoreksi')
+            ->assertSee('Cara membaca progres tugas')->assertSee('72')->assertSee('100')
+            ->assertSee('Nilai ke progres tugas: 0%')->assertSee('Target belum tercapai')->assertDontSee('Hasil hitung laporan yang diterima')
+            ->assertSee('Angka sebelumnya')->assertSee('Disesuaikan dengan bukti.')->assertViewHas('history', fn ($rows) => $rows->total() === 1);
+    }
+
+    public function test_my_tasks_search_and_division_filter_limit_task_board_and_today_status_together(): void
+    {
+        $owner = $this->user('filtering-fo', ['fo']);
+        $business = Division::create(['name' => 'Bisnis', 'code' => 'bisnis']);
+        $hr = Division::create(['name' => 'HR', 'code' => 'hr']);
+        $businessEntry = $this->entry($owner, 'self', 'checklist', $business);
+        $businessEntry->taskAssignee->task->update(['title' => 'Target Bisnis harian']);
+        $businessEntry->update(['value_checklist' => true, 'submitted_at' => now(), 'validation_status' => 'pending']);
+        $hrEntry = $this->entry($owner, 'self', 'checklist', $hr);
+        $hrEntry->taskAssignee->task->update(['title' => 'Arsip HR']);
+        $hrEntry->update(['value_checklist' => true, 'submitted_at' => now(), 'validation_status' => 'pending']);
+
+        $this->withoutVite()->actingAs($owner)->get(route('tasks.my-tasks', [
+            'task_search' => 'Target', 'task_division' => $business->id,
+        ]))->assertOk()->assertSee('Target Bisnis harian')->assertDontSee('Arsip HR')
+            ->assertViewHas('todayEntries', fn ($entries) => $entries->total() === 1)
+            ->assertViewHas('activeAssignees', fn ($assignments) => $assignments->count() === 0);
     }
 
 
@@ -517,7 +570,7 @@ class KpiTaskWorkflowTest extends TestCase
         $legacyApproved=$this->entry($owner);$legacyApproved->update(['value_checklist'=>true,'validation_status'=>'approved','approved_at'=>now()]);
         $direct=$this->entry($owner,'supervisor','numeric');$direct->update(['value_number'=>0,'submitted_at'=>now(),'validation_status'=>'approved']);
         $result=$service->forOwner($owner,\Illuminate\Http\Request::create('/tugas-saya'));
-        $this->assertSame(['pending'=>2,'approved'=>1,'rejected'=>0],$result['todayCounts']);
+        $this->assertSame(['pending'=>2,'approved'=>1,'rejected'=>0,'corrected'=>0],$result['todayCounts']);
         $this->assertSame(3,$result['todayEntries']->total());
         $policy=app(\App\Services\TaskEntryPolicy::class);
         $this->assertTrue($policy->canFill($owner,$legacy));$this->assertFalse($policy->canFill($owner,$daily));$this->assertFalse($policy->canFill($owner,$direct));
@@ -714,6 +767,39 @@ class KpiTaskWorkflowTest extends TestCase
         \Maatwebsite\Excel\Facades\Excel::assertDownloaded('rekonsiliasi_kpi_fo_2026-10.xlsx',fn($export)=>count($export->array())===1 && $export->array()[0][0]===$fo->username && in_array(80.0,$export->array()[0],true));
     }
 
+    public function test_reconciliation_kadiv_scope_is_self_for_kadiv_role_and_division_only_for_staff(): void
+    {
+        $business = Division::create(['name' => 'Bisnis scope', 'code' => 'business-scope']);
+        $finance = Division::create(['name' => 'Finance scope', 'code' => 'finance-scope']);
+        $kadiv = $this->user('business-kadiv-scope', ['kadiv', 'marketing']);
+        $kadiv->update(['division_id' => $business->id]);
+        $otherKadiv = $this->user('finance-kadiv-scope', ['kadiv']);
+        $otherKadiv->update(['division_id' => $finance->id]);
+        $businessStaff = $this->user('business-staff-scope', ['staff']);
+        $businessStaff->update(['division_id' => $business->id]);
+        $financeStaff = $this->user('finance-staff-scope', ['staff']);
+        $financeStaff->update(['division_id' => $finance->id]);
+
+        $users = [$kadiv, $otherKadiv, $businessStaff, $financeStaff];
+        $rows = array_map(fn ($user) => [
+            'user' => $user, 'branch' => '-', 'am' => '-', 'korwil' => '-', 'fo_count' => 0,
+            'divisions' => [], 'items' => [], 'excluded' => 0, 'coverage' => null,
+            'total' => ['percent' => 80.0, 'label' => '80%', 'tone' => 'green', 'scored' => true],
+        ], $users);
+        $snapshots = \Mockery::mock(\App\Services\KpiSnapshotService2::class);
+        $snapshots->shouldReceive('load')->andReturnUsing(fn () => [
+            'rows' => $rows, 'specs' => [], 'divisionKeys' => [], 'mode' => 'final', 'finalized_at' => now(),
+        ]);
+        $this->instance(\App\Services\KpiSnapshotService2::class, $snapshots);
+
+        $this->withoutVite()->actingAs($kadiv)
+            ->get(route('kpi-reconciliation.index', ['role' => 'kadiv', 'month' => '2026-10']))
+            ->assertOk()->assertViewHas('scoped', true)
+            ->assertViewHas('users', fn ($result) => $result->total() === 1 && $result->first()->is($kadiv));
+        $this->get(route('kpi-reconciliation.index', ['role' => 'staff', 'month' => '2026-10']))
+            ->assertOk()->assertViewHas('users', fn ($result) => $result->total() === 1 && $result->first()->is($businessStaff));
+    }
+
     public function test_documented_month_finalization_and_reopening_cover_all_kpi_roles(): void
     {
         $admin=$this->user('snapshot-guide-admin',['superadmin']);
@@ -906,7 +992,7 @@ class KpiTaskWorkflowTest extends TestCase
         $response=$this->actingAs($fo)->get(route('tasks.my-tasks'));
         $response->assertOk()->assertSee('Akan Datang')->assertSee('Lihat Riwayat Tugas')->assertSee('Menunggu pengisian atasan')->assertDontSee('Other private work');
         $response->assertDontSee('data-board-section="history"',false)->assertSee('Waiting report')->assertViewHas('todayEntries',fn($rows)=>$rows->total()===1);
-        $this->get(route('tasks.my-kpi',['tab'=>'history']))->assertOk()->assertSee('Menunggu keputusan')
+        $this->get(route('tasks.my-kpi',['tab'=>'history']))->assertOk()->assertSee('Menunggu keputusan')->assertSee('Belum masuk ke progres tugas; menunggu keputusan atasan.')
             ->assertDontSee('Other private work')->assertViewHas('history',fn($rows)=>$rows->total()===1);
         $response->assertViewHas('activeAssignees',fn($rows)=>$rows->count()===1);
         $response->assertViewHas('upcomingAssignees',fn($rows)=>$rows->count()===1);
@@ -941,7 +1027,8 @@ class KpiTaskWorkflowTest extends TestCase
         Carbon::setTestNow('2026-11-17 10:00');
         $am=$this->user('daily-board-am',['manager']);
         app(TaskValidationService::class)->approve($am,$entry->fresh(),'approved');
-        $this->get(route('tasks.my-kpi',['tab'=>'history']))->assertOk()->assertViewHas('history',fn($rows)=>$rows->first()['percentage']===100.0);
+        $this->get(route('tasks.my-kpi',['tab'=>'history']))->assertOk()->assertSee('Laporan diterima dan masuk ke progres tugas')
+            ->assertViewHas('history',fn($rows)=>$rows->first()['percentage']===100.0);
         Carbon::setTestNow('2026-11-19 10:00');
         $this->get(route('tasks.my-kpi',['tab'=>'history']))->assertOk()->assertViewHas('history',fn($rows)=>$rows->first()['percentage']===50.0 && $rows->first()['counts']['Terlewat']===1);
         $this->actingAs($admin);
@@ -977,6 +1064,55 @@ class KpiTaskWorkflowTest extends TestCase
             ->assertViewHas('history',fn($rows)=>$rows->count()===1 && $rows->currentPage()===2 && str_contains($rows->previousPageUrl(),'month=11'));
     }
 
+    public function test_additional_tab_is_month_scoped_in_personal_and_supervisor_kpi_views(): void
+    {
+        $this->withoutVite();
+        $fo = $this->user('additional-tab-fo', ['fo']);
+        $am = $this->user('additional-tab-am', ['manager']);
+        $korwil = $this->user('additional-tab-korwil', ['manager', 'korwil']);
+
+        for ($i = 1; $i <= 6; $i++) {
+            $task = Task::create([
+                'title' => 'Additional November '.$i,
+                'tracking_mode' => 'checklist',
+                'unit_type' => 'number',
+                'has_weight' => false,
+                'repeat_mode' => 'once',
+                'status' => 'active',
+                'created_by' => $fo->id,
+            ]);
+            $assignee = TaskAssignee::create(['task_id' => $task->id, 'user_id' => $fo->id]);
+            TaskEntry::create(['task_assignee_id' => $assignee->id, 'value_checklist' => true, 'validation_status' => null]);
+        }
+        $oldTask = Task::create([
+            'title' => 'Additional October', 'tracking_mode' => 'numeric', 'unit_type' => 'number', 'has_weight' => false,
+            'repeat_mode' => 'once', 'status' => 'active', 'created_by' => $fo->id,
+        ]);
+        $oldAssignee = TaskAssignee::create(['task_id' => $oldTask->id, 'user_id' => $fo->id]);
+        DB::table('task_assignees')->where('id', $oldAssignee->id)->update(['created_at' => '2026-10-31 12:00:00']);
+        $weightedEntry = $this->entry($fo);
+        $weightedEntry->update(['value_checklist' => true, 'submitted_at' => now()]);
+
+        $this->actingAs($fo)->get(route('tasks.my-kpi', ['tab' => 'additional', 'month' => 11, 'year' => 2026]))
+            ->assertOk()->assertSee('Additional November')->assertDontSee('Additional October')
+            ->assertSee('Kelola Tugas Tambahan di Tugas Saya')->assertSee('additional_page=2', false)
+            ->assertViewHas('additionalTasks', fn ($rows) => $rows->total() === 6 && $rows->count() === 5);
+
+        $this->actingAs($am)->get(route('tasks.team-member-detail', ['user' => $fo->id, 'tab' => 'additional', 'month' => 11, 'year' => 2026]))
+            ->assertOk()->assertSee('Additional November')->assertDontSee('Additional October')
+            ->assertSee('Hanya lihat')->assertDontSee('Kelola Tugas Tambahan di Tugas Saya')
+            ->assertViewHas('additionalTasks', fn ($rows) => $rows->total() === 6 && $rows->count() === 5);
+
+        $this->actingAs($am)->get(route('tasks.team-member-detail', ['user' => $fo->id, 'tab' => 'history', 'month' => 11, 'year' => 2026]))
+            ->assertOk()->assertSee('Menunggu keputusan')->assertDontSee('Ubah Isian')
+            ->assertViewHas('history', fn ($rows) => $rows->total() === 1 && $rows->first()['rows']->first()['entry']->id === $weightedEntry->id);
+
+        $this->actingAs($am)->get(route('tasks.team-drilldown'))
+            ->assertOk()->assertSee('KPI Tugas Tim');
+        $this->actingAs($korwil)->get(route('tasks.team-drilldown'))
+            ->assertOk()->assertSee('KPI Tugas Tim')->assertSee($fo->name);
+    }
+
     public function test_personal_history_filters_scope_and_safe_return_context(): void
     {
         $this->withoutVite();
@@ -1001,6 +1137,141 @@ class KpiTaskWorkflowTest extends TestCase
         $this->get($url)->assertOk()->assertDontSee('Ubah Isian');
     }
 
+    public function test_team_kpi_batches_monthly_calculation_and_searches_within_selected_group(): void
+    {
+        $am = $this->user('batch-team-am', ['manager']);
+        $foA = $this->user('batch-team-fo-a', ['fo']);
+        $foB = $this->user('batch-team-fo-b', ['fo']);
+        foreach ([$foA, $foB] as $fo) {
+            $entry = $this->entry($fo);
+            $entry->update(['value_checklist' => true, 'validation_status' => 'approved']);
+        }
+        $sample = TaskAssignee::with(['task', 'entries'])->where('user_id', $foA->id)->firstOrFail();
+        $this->assertSame(100.0, app(\App\Services\TaskProgressService::class)->currentPercentage($sample));
+
+        $queryCount = 0;
+        DB::listen(function () use (&$queryCount) { $queryCount++; });
+        $response = $this->actingAs($am)->get(route('tasks.team-drilldown', ['month' => 11, 'year' => 2026]));
+        $response->assertOk()->assertSee('KPI Tugas')->assertDontSee('Bobot perlu dicek')->assertViewHas('group', 'lapangan')
+            ->assertViewHas('rows', fn ($rows) => $rows->count() === 2);
+        $rows = $response->viewData('rows');
+        $this->assertTrue($rows->every(fn ($row) => abs($row['percentage'] - 10.0) < 0.001), json_encode($rows->map(fn ($row) => [$row['user']->id, $row['percentage']])->all()));
+        $this->assertLessThan(45, $queryCount, 'Team monthly KPI data should be loaded in batches, not once per task and person.');
+
+        $this->get(route('tasks.team-drilldown', ['month' => 11, 'year' => 2026, 'group' => 'lapangan', 'role' => 'fo', 'search' => $foA->username]))
+            ->assertOk()->assertViewHas('rows', fn ($rows) => $rows->count() === 1 && $rows->first()['user']->is($foA));
+        $this->get(route('tasks.team-drilldown', ['group' => 'head_office']))->assertNotFound();
+    }
+
+    public function test_team_kpi_head_office_and_field_tabs_obey_viewer_visibility(): void
+    {
+        $division = Division::create(['name' => 'Team scope', 'code' => 'team-scope']);
+        $director = $this->user('team-tab-director', ['direktur_utama']);
+        $kadiv = $this->user('team-tab-kadiv', ['kadiv']);
+        $kadiv->update(['division_id' => $division->id]);
+        $staff = $this->user('team-tab-staff', ['staff']);
+        $staff->update(['division_id' => $division->id]);
+        $korwil = $this->user('team-tab-korwil', ['manager', 'korwil']);
+        $am = $this->user('team-tab-am', ['manager']);
+        $fo = $this->user('team-tab-fo', ['fo']);
+
+        $this->actingAs($director)->get(route('tasks.team-drilldown', ['group' => 'head_office']))
+            ->assertOk()->assertViewHas('rows', fn ($rows) => $rows->pluck('user.id')->contains($kadiv->id)
+                && $rows->pluck('user.id')->contains($staff->id));
+        $this->get(route('tasks.team-drilldown', ['group' => 'lapangan']))
+            ->assertOk()->assertViewHas('rows', fn ($rows) => collect([$korwil->id, $am->id, $fo->id])->every(fn ($id) => $rows->pluck('user.id')->contains($id)));
+
+        $this->actingAs($kadiv)->get(route('tasks.team-drilldown', ['group' => 'head_office']))
+            ->assertOk()->assertViewHas('rows', fn ($rows) => $rows->count() === 1 && $rows->first()['user']->is($staff));
+        $this->get(route('tasks.team-drilldown', ['group' => 'lapangan']))
+            ->assertOk()->assertViewHas('rows', fn ($rows) => $rows->pluck('user.id')->contains($fo->id));
+
+        $this->actingAs($staff)->get(route('tasks.team-drilldown'))
+            ->assertOk()->assertViewHas('groupOptions', fn ($options) => array_keys($options) === ['lapangan'])
+            ->assertViewHas('rows', fn ($rows) => $rows->pluck('user.id')->contains($fo->id));
+        $this->get(route('tasks.team-drilldown', ['group' => 'head_office']))->assertNotFound();
+    }
+
+    public function test_staff_task_export_is_scoped_to_kadiv_division_and_directors_can_export_kadiv_tasks(): void
+    {
+        $this->withoutVite();
+        $divisionA = Division::create(['name' => 'Export division A', 'code' => 'export-a']);
+        $divisionB = Division::create(['name' => 'Export division B', 'code' => 'export-b']);
+        $kadiv = $this->user('export-kadiv', ['kadiv']);
+        $kadiv->update(['division_id' => $divisionA->id]);
+        $staffA = $this->user('export-staff-a', ['staff']);
+        $staffA->update(['division_id' => $divisionA->id]);
+        $staffB = $this->user('export-staff-b', ['staff']);
+        $staffB->update(['division_id' => $divisionB->id]);
+        $director = $this->user('export-director', ['direktur_utama']);
+        $am = $this->user('export-am', ['manager']);
+        $fieldFo = $this->user('export-field-fo', ['fo']);
+        $this->entry($staffA, 'self', 'numeric', $divisionA);
+        $this->entry($staffB, 'self', 'numeric', $divisionB);
+        $this->entry($kadiv, 'self', 'numeric', $divisionA);
+        $this->entry($fieldFo, 'self', 'numeric', $divisionB);
+
+        $this->actingAs($kadiv)->get(route('tasks.team-drilldown', ['group' => 'head_office']))
+            ->assertOk()->assertSee('data-staff-division-id="'.$divisionA->id.'"', false)
+            ->assertSee('data-division-id="'.$divisionB->id.'"', false)->assertSee('hidden disabled', false);
+
+        $response = $this->actingAs($kadiv)->get(route('tasks.team-drilldown.export', [
+            'month' => '2026-11', 'role' => 'staff', 'format' => 'summary',
+        ]))->assertOk()->assertDownload('kpi-tugas_staff_2026-11_ringkasan.csv');
+        ob_start();
+        $response->baseResponse->sendContent();
+        $kadivCsv = ob_get_clean();
+        $this->assertStringContainsString($staffA->name, $kadivCsv);
+        $this->assertStringNotContainsString($staffB->name, $kadivCsv);
+
+        $directorKadivResponse = $this->actingAs($director)->get(route('tasks.team-drilldown.export', [
+            'month' => '2026-11', 'role' => 'kadiv', 'format' => 'summary',
+        ]))->assertOk()->assertDownload('kpi-tugas_kadiv_2026-11_ringkasan.csv');
+        ob_start();
+        $directorKadivResponse->baseResponse->sendContent();
+        $kadivCsv = ob_get_clean();
+        $this->assertStringContainsString($kadiv->name, $kadivCsv);
+
+        $directorStaffResponse = $this->get(route('tasks.team-drilldown.export', [
+            'month' => '2026-11', 'role' => 'staff', 'format' => 'summary',
+        ]))->assertOk();
+        ob_start();
+        $directorStaffResponse->baseResponse->sendContent();
+        $directorStaffCsv = ob_get_clean();
+        $this->assertStringContainsString($staffA->name, $directorStaffCsv);
+        $this->assertStringContainsString($staffB->name, $directorStaffCsv);
+        $this->actingAs($kadiv)->get(route('tasks.team-drilldown.export', [
+            'month' => '2026-11', 'role' => 'kadiv', 'format' => 'summary',
+        ]))->assertForbidden();
+        $this->actingAs($am)->get(route('tasks.team-drilldown.export', [
+            'month' => '2026-11', 'role' => 'staff', 'format' => 'summary',
+        ]))->assertForbidden();
+    }
+
+    public function test_personal_history_division_filter_combines_with_other_filters_and_pagination(): void
+    {
+        $this->withoutVite();
+        $fo = $this->user('division-history-fo', ['fo']);
+        $finance = Division::create(['name' => 'Finance history', 'code' => 'finance-history']);
+        $hr = Division::create(['name' => 'HR history', 'code' => 'hr-history']);
+        for ($i = 1; $i <= 9; $i++) {
+            $entry = $this->entry($fo, 'self', 'checklist', $finance);
+            $entry->taskAssignee->task->update(['title' => 'Finance history '.$i]);
+            $entry->update(['value_checklist' => false, 'submitted_at' => now()]);
+        }
+        $other = $this->entry($fo, 'self', 'checklist', $hr);
+        $other->taskAssignee->task->update(['title' => 'HR history only']);
+        $other->update(['value_checklist' => false, 'submitted_at' => now()]);
+
+        $filters = ['tab' => 'history', 'month' => 11, 'year' => 2026, 'division_id' => $finance->id, 'status' => 'pending', 'search' => 'Finance history'];
+        $this->actingAs($fo)->get(route('tasks.my-kpi', $filters))->assertOk()
+            ->assertSee('Finance history 1')->assertDontSee('HR history only')->assertSee('value="'.$finance->id.'" selected', false)
+            ->assertSee('Progres tugas')->assertSee('history_page=2', false)->assertSee('division_id='.$finance->id, false)
+            ->assertViewHas('history', fn ($rows) => $rows->total() === 9 && $rows->count() === 8);
+        $this->get(route('tasks.my-kpi', $filters + ['history_page' => 2]))->assertOk()
+            ->assertViewHas('history', fn ($rows) => $rows->count() === 1 && $rows->currentPage() === 2);
+    }
+
     public function test_personal_summary_uses_composition_without_legacy_recalculation(): void
     {
         $this->withoutVite();
@@ -1011,7 +1282,24 @@ class KpiTaskWorkflowTest extends TestCase
         $this->mock(\App\Services\KpiResultService::class)->shouldReceive('forRole')->once()->andReturn(['rows'=>[$fo->id=>['composition'=>$data['composition']]]]);
         $this->mock(\App\Services\KpiSnapshotService::class)->shouldNotReceive('getOrCalculateMonthly');
         $this->actingAs($fo)->get(route('tasks.my-kpi'))->assertOk()->assertSee('86.000%')->assertSee('80.000%')->assertSee('90.000%')
-            ->assertSee('32.000 poin')->assertSee('54.000 poin')->assertDontSee('Isi sekarang')->assertViewHas('taskDetails',$data['taskDetails']);
+            ->assertSee('32.000 poin')->assertSee('54.000 poin')->assertDontSee('Bobot asli')->assertDontSee('Poin dalam divisi')->assertDontSee('Bobot terpasang')
+            ->assertDontSee('Isi sekarang')->assertViewHas('taskDetails',$data['taskDetails']);
+    }
+
+    public function test_only_fo_and_am_effective_roles_hide_task_weights(): void
+    {
+        $visibility = app(\App\Services\TaskWeightVisibilityService::class);
+        $fo = $this->user('hide-weights-fo', ['fo']);
+        $am = $this->user('hide-weights-am', ['manager']);
+        $korwil = $this->user('hide-weights-korwil', ['manager', 'korwil']);
+        $kadiv = $this->user('hide-weights-kadiv', ['kadiv']);
+        $admin = $this->user('hide-weights-admin', ['superadmin']);
+
+        $this->assertFalse($visibility->canView($fo));
+        $this->assertFalse($visibility->canView($am));
+        $this->assertTrue($visibility->canView($korwil));
+        $this->assertTrue($visibility->canView($kadiv));
+        $this->assertTrue($visibility->canView($admin));
     }
 
     public function test_personal_final_snapshot_never_replaced_by_live_details(): void
@@ -1035,7 +1323,7 @@ class KpiTaskWorkflowTest extends TestCase
             $mock->shouldReceive('getOrCalculateAssignee')->once()->andReturn(80.0);
         });
         $this->mock(\App\Services\KpiResultService::class)->shouldNotReceive('forRole');
-        $this->actingAs($fo)->get(route('tasks.my-kpi'))->assertOk()->assertSee('20.000%')->assertSee('80.00%')->assertSee('8.00 poin')->assertSee('periode lama');
+        $this->actingAs($fo)->get(route('tasks.my-kpi'))->assertOk()->assertSee('20.000%')->assertSee('80.00%')->assertDontSee('8.00 poin')->assertDontSee('Bobot')->assertSee('periode lama');
     }
 
     private function resultEditorSchema(): void
@@ -1485,6 +1773,10 @@ class KpiTaskWorkflowTest extends TestCase
         $this->assertTrue($validation->canViewEntry($finKadiv, $outside)); // Creator visibility remains separate.
         $this->actingAs($finKadiv)->withoutVite();
         $this->get(route('task-approve-queue.index'))->assertOk()->assertSee('Finance approval request')->assertDontSee('OPR approval request');
+        $this->get(route('task-approve-queue.index', ['search' => 'Finance approval']))
+            ->assertOk()->assertSee('Finance approval request')->assertDontSee('OPR approval request');
+        $this->get(route('task-approve-queue.index', ['group_by' => 'task']))
+            ->assertOk()->assertSee('Per tugas')->assertSee('Finance approval request')->assertDontSee('OPR approval request');
         $this->post(route('task-approve-queue.bulk-approve'), ['entry_ids' => [$outside->id], 'result' => 'approved'])->assertRedirect()->assertSessionHas('error');
         $this->post(route('task-check-queue.bulk-check'), ['entry_ids' => [$outside->id], 'result' => 'checked'])->assertRedirect();
         $this->assertSame('pending', $outside->fresh()->validation_status);
@@ -1520,6 +1812,27 @@ class KpiTaskWorkflowTest extends TestCase
         $this->post(route('tasks.supervisor.store'), ['selected_count' => 1, 'entries' => [$own->id => ['result' => 'approved']]])->assertRedirect();
         $this->assertSame('approved', $own->fresh()->validation_status);
         $this->assertSame($actor->id, $own->fresh()->filled_by);
+    }
+
+    public function test_supervisor_input_page_filters_by_division_and_groups_by_task_or_person(): void
+    {
+        $finance = Division::create(['name' => 'Finance filter', 'code' => 'finance-filter']);
+        $opr = Division::create(['name' => 'Operasional filter', 'code' => 'opr-filter']);
+        $am = $this->user('supervisor-filter-am', ['manager']);
+        $fo = $this->user('supervisor-filter-fo', ['fo']);
+        $financeEntry = $this->entry($fo, 'supervisor', 'checklist', $finance);
+        $financeEntry->taskAssignee->task->update(['title' => 'Finance task filter']);
+        $oprEntry = $this->entry($fo, 'supervisor', 'checklist', $opr);
+        $oprEntry->taskAssignee->task->update(['title' => 'Operasional task filter']);
+
+        $this->actingAs($am)->withoutVite()
+            ->get(route('tasks.supervisor', ['division_id' => $finance->id, 'group_by' => 'task']))
+            ->assertOk()->assertSee('Finance task filter')->assertDontSee('Operasional task filter')
+            ->assertSee('Kelompokkan')->assertSee('Per tugas');
+
+        $this->get(route('tasks.supervisor', ['group_by' => 'person']))
+            ->assertOk()->assertSee('Finance task filter')->assertSee('Operasional task filter')
+            ->assertSee('Per orang');
     }
 
     public function test_staff_evaluation_requires_both_worker_and_task_division_and_missing_divisions_are_not_a_match(): void
@@ -1939,11 +2252,13 @@ class KpiTaskWorkflowTest extends TestCase
         $this->assertNull($waiting['tasks'][0]['progress']);
         $this->assertNull($waiting['tasks'][0]['points']);
         $this->assertSame('Menunggu penilaian', $waiting['tasks'][0]['status']);
+        $this->assertStringContainsString('belum masuk progres', $waiting['tasks'][0]['impact_note']);
         $numeric->update(['validation_status' => 'rejected', 'value_number' => 0]);
         $rejected = collect($calculate()['task_details']['divisions'])->keyBy('key')['operasional'];
         $this->assertEquals(0, $rejected['score']);
         $this->assertEquals(0, $rejected['tasks'][0]['points']);
         $this->assertSame('Tidak tercapai', $rejected['tasks'][0]['status']);
+        $this->assertSame('Laporan tidak diterima dan tidak menambah progres tugas.', $rejected['tasks'][0]['impact_note']);
         $numeric->taskAssignee->update(['weight_percent' => 70]);
         $over = collect($calculate()['task_details']['divisions'])->keyBy('key')['operasional'];
         $this->assertNull($over['score']);
@@ -2023,8 +2338,14 @@ class KpiTaskWorkflowTest extends TestCase
         $this->assertEquals(5, $stored['divisions'][0]['tasks'][0]['points']);
         $this->assertSame('Test task', $stored['divisions'][0]['tasks'][0]['title']);
         $admin = $this->user('detail-admin', ['superadmin']);
+        $this->actingAs($owner)->get(route('kpi-reconciliation.index', ['role' => 'fo', 'month' => '2026-11']))
+            ->assertOk()->assertSee('KPI Tugas')->assertDontSee('Test task')->assertDontSee('Bobot asli')->assertDontSee('Poin dalam divisi')->assertDontSee('Bobot terpasang');
+        $this->get(route('kpi-reconciliation.detail', ['user' => $owner->id, 'role' => 'fo', 'month' => '2026-11']))
+            ->assertOk()->assertSee('Test task')->assertDontSee('Bobot asli')->assertDontSee('Poin dalam divisi')->assertDontSee('Bobot terpasang');
         $this->actingAs($admin)->get(route('kpi-reconciliation.index', ['role' => 'fo', 'month' => '2026-11']))
-            ->assertOk()->assertSee('KPI Tugas')->assertSee('KPI Hasil')->assertSee('Test task')->assertDontSee('Changed later');
+            ->assertOk()->assertSee('KPI Tugas')->assertSee('KPI Hasil')->assertDontSee('Test task')->assertDontSee('Bobot asli');
+        $this->get(route('kpi-reconciliation.detail', ['user' => $owner->id, 'role' => 'fo', 'month' => '2026-11']))
+            ->assertOk()->assertSee('Test task')->assertSee('Bobot asli')->assertSee('Poin dalam divisi')->assertDontSee('Changed later');
         $report = $snapshots->load('fo', Carbon::parse('2026-11-01'));
         $export = (new \App\Exports\KpiReportExport($report))->array();
         unset($report['rows'][0]['task_details']);
@@ -2033,7 +2354,7 @@ class KpiTaskWorkflowTest extends TestCase
         $payload = $record->payload;
         unset($payload['task_details']);
         $record->update(['payload' => $payload]);
-        $this->get(route('kpi-reconciliation.index', ['role' => 'fo', 'month' => '2026-11']))
+        $this->get(route('kpi-reconciliation.detail', ['user' => $owner->id, 'role' => 'fo', 'month' => '2026-11']))
             ->assertOk()->assertSee('Rincian tugas belum tersimpan pada finalisasi ini')->assertDontSee('Changed later');
 
     }

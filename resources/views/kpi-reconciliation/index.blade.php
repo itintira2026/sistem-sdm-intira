@@ -18,7 +18,6 @@
         $divisionLabels = ($divisionNames ?? []) + config('daily_report_fo.score_divisions', []);
         $isFo = $role === 'fo';
         $ctx = ['role' => $role, 'month' => $month->format('Y-m'), 'branch_id' => $branchId, 'search' => request('search')];
-        $stats = $report['stats'];
     @endphp
 
     <div class="py-8">
@@ -147,27 +146,41 @@
                     <p class="mt-1 text-xs text-gray-400">Template harus disimpan lalu diaktifkan oleh Kadiv.</p>
                 </div>
             @else
-                {{-- Ringkasan --}}
-                <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+                {{-- Ringkasan diambil setelah halaman utama selesai dirender. --}}
+                <div id="kpi-reconciliation-stats" data-url="{{ route('kpi-reconciliation.stats', request()->query()) }}" class="grid grid-cols-1 gap-3 md:grid-cols-3">
                     <div class="p-4 border border-gray-200 bg-gray-50 rounded-xl">
                         <p class="text-[10px] font-semibold tracking-wider text-gray-500 uppercase">Jumlah
                             {{ $roles[$role] }}</p>
-                        <p class="text-2xl font-medium text-gray-800">{{ $stats['users'] }}</p>
+                        <p data-stat="users" class="text-2xl font-medium text-gray-800">Memuat…</p>
                     </div>
                     <div class="p-4 border border-green-200 bg-green-50 rounded-xl">
                         <p class="text-[10px] font-semibold tracking-wider text-green-800 uppercase">Rata-rata total</p>
-                        <p class="text-2xl font-medium text-green-800">
-                            {{ $stats['average'] !== null ? $stats['average'] . '%' : '-' }}
-                        </p>
-                        <p class="text-[11px] text-green-700">dari {{ $stats['scored'] }} yang bisa dinilai</p>
+                        <p data-stat="average" class="text-2xl font-medium text-green-800">Memuat…</p>
+                        <p class="text-[11px] text-green-700">dari <span data-stat="scored">…</span> yang bisa dinilai</p>
                     </div>
                     <div class="p-4 border border-yellow-200 bg-yellow-50 rounded-xl">
                         <p class="text-[10px] font-semibold tracking-wider text-yellow-800 uppercase">Perlu perhatian
                         </p>
-                        <p class="text-2xl font-medium text-yellow-800">{{ $stats['attention'] }}</p>
+                        <p data-stat="attention" class="text-2xl font-medium text-yellow-800">Memuat…</p>
                         <p class="text-[11px] text-yellow-700">ada item belum bisa dinilai atau data belum lengkap</p>
                     </div>
+                <div class="p-4 border-t border-gray-100">{{ $users->links() }}</div>
                 </div>
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const panel = document.getElementById('kpi-reconciliation-stats');
+                    if (!panel) return;
+                    fetch(panel.dataset.url, { headers: { 'Accept': 'application/json' } })
+                        .then(response => response.ok ? response.json() : Promise.reject())
+                        .then(stats => {
+                            panel.querySelector('[data-stat="users"]').textContent = stats.users;
+                            panel.querySelector('[data-stat="average"]').textContent = stats.average === null ? '-' : `${stats.average}%`;
+                            panel.querySelector('[data-stat="scored"]').textContent = stats.scored;
+                            panel.querySelector('[data-stat="attention"]').textContent = stats.attention;
+                        })
+                        .catch(() => panel.querySelectorAll('[data-stat]').forEach(el => el.textContent = '—'));
+                });
+            </script>
 
                 {{-- Tabel --}}
                 <div class="overflow-hidden bg-white rounded-lg shadow-sm">
@@ -192,8 +205,8 @@
                             </thead>
 
                             @forelse ($report['rows'] as $row)
-                                <tbody x-data="{ open: false }" class="border-b border-gray-100">
-                                    <tr @click="open = !open" class="cursor-pointer hover:bg-gray-50">
+                                <tbody x-data="{ open: false, loaded: false, html: '', url: @js(route('kpi-reconciliation.detail', ['user' => $row['user']->id] + request()->query())) }" class="border-b border-gray-100">
+                                    <tr @click="open = !open; if (open && !loaded) { fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}}).then(r => r.text()).then(v => { html = v; loaded = true; }); }" class="cursor-pointer hover:bg-gray-50">
                                         <td class="px-4 py-3">
                                             <p class="font-medium text-gray-800">{{ $row['user']->name }}</p>
                                             <p class="text-xs text-gray-400">{{ $row['user']->username }}</p>
@@ -241,54 +254,10 @@
                                             @endforeach
                                         </td>
                                     </tr>
-                                    <tr x-show="open" x-cloak class="bg-gray-50">
-                                        <td colspan="20" class="px-6 py-3">
-                                            @include('kpi-reconciliation.partials.task-details')
-                                            <h4 class="mb-3 text-sm font-semibold text-gray-800">KPI Hasil</h4>
-                                            <table class="w-full text-xs">
-                                                <thead class="text-gray-400 uppercase">
-                                                    <tr>
-                                                        <th class="py-1 text-left">Divisi</th>
-                                                        <th class="py-1 text-left">Item</th>
-                                                        <th class="py-1 text-right">Bobot</th>
-                                                        <th class="py-1 text-right">Nilai</th>
-                                                        <th class="py-1 text-right">Batas / target</th>
-                                                        <th class="py-1 text-center">Status</th>
-                                                        <th class="py-1 text-right">Poin</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody class="divide-y divide-gray-100">
-                                                    @foreach ($row['items'] as $item)
-                                                        <tr>
-                                                            <td class="py-1 text-gray-500">
-                                                                {{ $divisionLabels[$item['division']] ?? $item['division'] }}
-                                                            </td>
-                                                            <td class="py-1 font-medium text-gray-700">
-                                                                {{ $item['name'] }}</td>
-                                                            <td class="py-1 text-right text-gray-500">
-                                                                {{ $item['weight'] !== null ? $num($item['weight']) . '%' : '-' }}
-                                                            </td>
-                                                            <td class="py-1 text-right text-gray-700">
-                                                                {{ $num($item['value']) }}</td>
-                                                            <td class="py-1 text-right text-gray-700">
-                                                                {{ $num($item['limit']) }}</td>
-                                                            <td class="py-1 text-center">
-                                                                <span
-                                                                    class="px-2 py-0.5 rounded-full {{ $tones[$item['tone']] }}">{{ $item['label'] }}</span>
-                                                            </td>
-                                                            <td class="py-1 text-right text-gray-700">
-                                                                {{ $item['points'] !== null ? $num($item['points']) : '-' }}
-                                                            </td>
-                                                        </tr>
-                                                    @endforeach
-                                                </tbody>
-                                            </table>
-                                            <p class="mt-2 text-[11px] text-gray-400">
-                                                Poin = skor × bobot. Kalau ada item yang tidak dihitung, bobot sisanya
-                                                dinormalisasi, jadi jumlah poin bisa berbeda dari total.
-                                            </p>
-                                        </td>
-                                    </tr>
+                                    <tr x-show="open" x-cloak class="bg-gray-50"><td colspan="20" class="px-6 py-3">
+                                        <div x-show="!loaded" class="py-4 text-xs text-gray-500">Memuat rincian…</div>
+                                        <div x-show="loaded" x-html="html"></div>
+                                    </td></tr>
                                 </tbody>
                             @empty
                                 <tbody>

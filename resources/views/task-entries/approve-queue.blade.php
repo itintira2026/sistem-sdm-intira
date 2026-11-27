@@ -26,6 +26,22 @@
                     <div class="p-4 mb-6 text-sm leading-relaxed text-red-800 border border-red-200 bg-red-50 rounded-xl">{{ session('error') }}</div>
                 @endif
 
+                <div class="grid grid-cols-3 gap-3 mb-5 text-xs" aria-label="Ringkasan antrean penilaian">
+                    <div class="p-3 border border-gray-200 rounded-xl bg-gray-50"><span class="block text-gray-500">Total antrean</span><strong class="text-lg text-gray-900">{{ $queueCounts['pending'] + $queueCounts['checked'] }}</strong></div>
+                    <div class="p-3 border border-amber-100 rounded-xl bg-amber-50"><span class="block text-amber-800">Menunggu keputusan</span><strong class="text-lg text-amber-900">{{ $queueCounts['pending'] }}</strong></div>
+                    <div class="p-3 border border-blue-100 rounded-xl bg-blue-50"><span class="block text-blue-800">Sudah dicek</span><strong class="text-lg text-blue-900">{{ $queueCounts['checked'] }}</strong></div>
+                </div>
+
+                <form method="GET" action="{{ route('task-approve-queue.index') }}" class="grid gap-3 p-4 mb-5 border border-gray-200 rounded-xl bg-gray-50 sm:grid-cols-2 lg:grid-cols-3">
+                    <label class="text-xs font-semibold text-gray-600">Cari tugas atau nama FO<input name="search" value="{{ request('search') }}" maxlength="120" class="block w-full mt-1 text-sm border-gray-300 rounded-lg" placeholder="Nama atau judul tugas"></label>
+                    <label class="text-xs font-semibold text-gray-600">Divisi tugas<select name="division_id" class="block w-full mt-1 text-sm border-gray-300 rounded-lg"><option value="">Semua divisi</option>@foreach($divisions as $division)<option value="{{ $division->id }}" @selected((string)request('division_id') === (string)$division->id)>{{ $division->name }}</option>@endforeach</select></label>
+                    <label class="text-xs font-semibold text-gray-600">Cabang<select name="branch_id" class="block w-full mt-1 text-sm border-gray-300 rounded-lg"><option value="">Semua cabang</option>@foreach($branches as $branch)<option value="{{ $branch->id }}" @selected((string)request('branch_id') === (string)$branch->id)>{{ $branch->name }}</option>@endforeach</select></label>
+                    <label class="text-xs font-semibold text-gray-600">Bulan KPI<input type="month" name="month" value="{{ request('month') }}" class="block w-full mt-1 text-sm border-gray-300 rounded-lg"></label>
+                    <label class="text-xs font-semibold text-gray-600">Status<select name="status" class="block w-full mt-1 text-sm border-gray-300 rounded-lg"><option value="all">Semua status menunggu</option><option value="pending" @selected(request('status') === 'pending')>Menunggu keputusan</option><option value="checked" @selected(request('status') === 'checked')>Sudah dicek</option></select></label>
+                    <label class="text-xs font-semibold text-gray-600">Kelompokkan<select name="group_by" class="block w-full mt-1 text-sm border-gray-300 rounded-lg"><option value="person" @selected(($groupBy ?? 'person') === 'person')>Per bawahan</option><option value="task" @selected(($groupBy ?? 'person') === 'task')>Per tugas</option></select></label>
+                    <div class="flex items-end gap-2"><button class="min-h-11 px-4 text-sm font-semibold text-white bg-teal-700 rounded-lg">Terapkan</button><a href="{{ route('task-approve-queue.index') }}" class="inline-flex items-center min-h-11 px-3 text-sm text-gray-600">Reset</a></div>
+                </form>
+
                 @if ($entries->isEmpty())
                     <p class="px-4 py-16 text-sm font-medium leading-relaxed text-center text-gray-500 border border-dashed border-gray-200 bg-gray-50 rounded-xl">Tidak ada entry yang perlu dinilai saat ini. 🎉
                     </p>
@@ -45,12 +61,24 @@
 
                         <div
                             class="mb-6 overflow-y-auto border border-gray-200 divide-y divide-gray-100 rounded-xl max-h-[32rem]">
+                            @php $lastGroupId = null; @endphp
                             @foreach ($entries as $entry)
                                 @php
                                     $task = $entry->taskAssignee->task;
                                     $worker = $entry->taskAssignee->user;
                                     $roles = implode(', ', $worker->getRoleNames()->toArray());
                                 @endphp
+                                @php $currentGroupId = ($groupBy ?? 'person') === 'person' ? $worker->id : $task->id; @endphp
+                                @if ($lastGroupId !== $currentGroupId)
+                                    <div class="sticky top-0 z-10 px-4 py-2 text-xs font-bold text-gray-700 border-b border-gray-200 bg-gray-100">
+                                        @if(($groupBy ?? 'person') === 'person')
+                                            {{ $worker->name }} <span class="font-normal text-gray-500">· Kelompok laporan bawahan</span>
+                                        @else
+                                            {{ $task->title }} <span class="font-normal text-gray-500">· {{ $task->division?->name ?? 'Tanpa divisi' }}</span>
+                                        @endif
+                                    </div>
+                                    @php $lastGroupId = $currentGroupId; @endphp
+                                @endif
                                 <div class="grid grid-cols-[2.75rem_minmax(0,1fr)] items-start gap-3 p-4 transition-colors sm:flex sm:gap-4 sm:p-5 hover:bg-teal-50/40">
                                     <label class="flex items-center justify-center w-11 min-h-11 shrink-0"><span class="sr-only">Pilih laporan {{ $worker->name }}: {{ $task->title }}</span><input type="checkbox" name="entry_ids[]" value="{{ $entry->id }}"
                                         x-model="selected"
@@ -169,6 +197,7 @@
                             </button>
                         </div>
                     </form>
+                    <div class="mt-4">{{ $entries->links() }}</div>
                 @endif
             </div>
         </div>

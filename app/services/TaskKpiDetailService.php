@@ -24,6 +24,8 @@ class TaskKpiDetailService
             $pending = $a->entries->contains(fn ($e) => $e->hasSubmittedValue() && in_array($e->validation_status, ['pending', 'checked'], true));
             $submitted = $a->entries->contains(fn ($e) => $e->hasSubmittedValue() || $e->submitted_at !== null);
             $decided = $a->entries->contains(fn ($e) => in_array($e->validation_status, ['approved', 'rejected'], true));
+            $approvedCount = $a->entries->where('validation_status', 'approved')->count();
+            $rejectedCount = $a->entries->where('validation_status', 'rejected')->count();
             $current = $percentages[$a->id];
             $progress = $pending || (! $submitted && ! $decided) ? null : $current;
             $status = $pending ? 'Menunggu penilaian' : ($progress === null ? 'Belum diisi / belum dinilai' : ($current >= 100 ? 'Tercapai' : ($current > 0 ? 'Tercapai sebagian' : 'Tidak tercapai')));
@@ -42,6 +44,15 @@ class TaskKpiDetailService
                 'progress' => $progress,
                 'points' => $progress === null || $a->weight_percent === null ? null : $progress / 100 * (float) $a->weight_percent,
                 'status' => $status,
+                'approved_count' => $approvedCount,
+                'rejected_count' => $rejectedCount,
+                'impact_note' => $pending
+                    ? 'Isian yang menunggu belum masuk progres. Isian yang sudah diterima tetap dihitung sesuai aturan tugas.'
+                    : ($approvedCount > 0 && $rejectedCount > 0
+                        ? 'Isian yang diterima masuk progres; isian yang ditolak tidak menambah progres.'
+                        : ($approvedCount > 0
+                            ? 'Laporan diterima dan masuk ke progres tugas. Dampak KPI akhir mengikuti kelengkapan dan finalisasi periode.'
+                            : ($rejectedCount > 0 ? 'Laporan tidak diterima dan tidak menambah progres tugas.' : null))),
                 'note' => $note,
                 'pending' => $pending,
             ];

@@ -28,21 +28,25 @@
     @endif
 @endif
 <section class="p-5 bg-white border border-gray-200 rounded-2xl" data-kpi-task-details>
-    <x-kpi.section-heading title="Rincian Penilaian Tugas" icon="task" description="Bobot dan capaian membentuk nilai. Status pengiriman laporan tersedia pada tab Riwayat Tugas." />
+    <x-kpi.section-heading title="Rincian Penilaian Tugas" icon="task" :description="$showTaskWeights ? 'Bobot, progres, dan status tugas yang membentuk nilai.' : 'Progres dan status tugas yang membentuk nilai. Status laporan tersedia pada tab Riwayat Tugas.'" />
     @if($taskDetails && ($taskDetails['mode'] ?? '')==='composed')
         <div class="space-y-4">@foreach($taskDetails['divisions'] as $division)
-            <details class="kpi-personal-division"><summary><span>{{ $division['label'] }}</span><strong>{{ $division['expected_weight']==0 && $division['expected_weight']!==null ? 'Tidak dialokasikan' : $percent($division['score']) }}</strong></summary>
-                <div class="p-4 space-y-4"><p class="text-xs text-gray-500">Bobot terpasang {{ number_format($division['actual_weight'],2) }}% · Porsi Tugas {{ $division['expected_weight'] === null ? 'belum diatur' : number_format($division['expected_weight'],2).'%' }}</p>
-                    @foreach($division['issues'] as $issue)<p class="text-xs text-amber-800">{{ $issue }}</p>@endforeach
+            <details class="kpi-personal-division"><summary><span>{{ $division['label'] }}</span><strong>{{ $showTaskWeights && $division['expected_weight']==0 && $division['expected_weight']!==null ? 'Tidak dialokasikan' : $percent($division['score']) }}</strong></summary>
+                <div class="p-4 space-y-4">
+                    @if($showTaskWeights)<p class="text-xs text-gray-500">Bobot terpasang {{ number_format($division['actual_weight'],2) }}% · Porsi Tugas {{ $division['expected_weight'] === null ? 'belum diatur' : number_format($division['expected_weight'],2).'%' }}</p>@endif
+                    @foreach($division['issues'] as $issue)
+                        @if($showTaskWeights || (!str_contains(mb_strtolower($issue), 'bobot') && !str_contains(mb_strtolower($issue), 'porsi tugas')))<p class="text-xs text-amber-800">{{ $issue }}</p>@endif
+                    @endforeach
                     @forelse($division['tasks'] as $detail)
                         <article class="kpi-personal-task"><p class="font-semibold text-sm text-gray-800">{{ $detail['title'] }}</p><p class="mt-1 text-xs text-gray-500">{{ $detail['period_start'] }} – {{ $detail['period_end'] }} · {{ $detail['mode'] }}</p>
                             <p class="mt-1 text-xs text-gray-500">Target: {{ $detail['target'] }}</p>
-                            <dl class="kpi-personal-metrics"><div><dt>Bobot asli</dt><dd>{{ $detail['weight']===null ? 'Belum diatur' : number_format($detail['weight'],2).'%' }}</dd></div><div><dt>Capaian</dt><dd>{{ $detail['progress']===null ? '—' : $percent($detail['progress']) }}</dd></div><div><dt>Poin dalam divisi</dt><dd>{{ $detail['points']===null ? '—' : number_format($detail['points'],2) }}</dd></div></dl>
+                            <dl class="kpi-personal-metrics">@if($showTaskWeights)<div><dt>Bobot asli</dt><dd>{{ $detail['weight']===null ? 'Belum diatur' : number_format($detail['weight'],2).'%' }}</dd></div>@endif<div><dt>Progres tugas</dt><dd>{{ $detail['progress']===null ? '—' : $percent($detail['progress']) }}</dd></div>@if($showTaskWeights)<div><dt>Poin dalam divisi</dt><dd>{{ $detail['points']===null ? '—' : number_format($detail['points'],2) }}</dd></div>@endif</dl>
                             <p class="mt-2 text-xs {{ $detail['progress']===null ? 'text-amber-800' : 'text-gray-600' }}">{{ $detail['pending'] ? 'Menunggu keputusan' : $detail['status'] }}</p>
+                            @if($detail['impact_note'] ?? null)<p class="mt-1 text-xs text-gray-600">{{ $detail['impact_note'] }}</p>@endif
                             @if($detail['note'])<p class="mt-1 text-xs text-gray-500">{{ $detail['note'] }}</p>@endif
                         </article>
                     @empty<p class="text-sm text-gray-500">Tidak ada tugas yang dihitung pada divisi ini.</p>@endforelse
-                    <p class="text-xs text-gray-500">Poin dalam divisi = capaian ÷ 100 × bobot asli; bukan kontribusi langsung pada KPI akhir.</p>
+                    @if($showTaskWeights)<p class="text-xs text-gray-500">Poin dalam divisi = capaian ÷ 100 × bobot asli; bukan kontribusi langsung pada KPI akhir.</p>@endif
                 </div>
             </details>
         @endforeach</div>
@@ -53,8 +57,8 @@
     @else
         <p class="mb-4 text-sm text-gray-500">Periode tanpa komposisi menggunakan perhitungan KPI Tugas lama.</p>
         <div class="space-y-3">@forelse($breakdown as $row)
-            <article class="kpi-personal-task"><p class="text-sm font-semibold">{{ $row['task']->title }}</p><p class="mt-1 text-xs text-gray-500">{{ $row['task']->period_start?->format('d M Y') }} – {{ $row['task']->period_end?->format('d M Y') }}</p><dl class="kpi-personal-metrics"><div><dt>Bobot</dt><dd>{{ number_format($row['weight'],2) }}%</dd></div><div><dt>Capaian</dt><dd>{{ $percent($row['percentage']) }}</dd></div><div><dt>Kontribusi lama</dt><dd>{{ number_format($row['contribution'],2) }} poin</dd></div></dl></article>
+            <article class="kpi-personal-task"><p class="text-sm font-semibold">{{ $row['task']->title }}</p><p class="mt-1 text-xs text-gray-500">{{ $row['task']->period_start?->format('d M Y') }} – {{ $row['task']->period_end?->format('d M Y') }}</p><dl class="kpi-personal-metrics">@if($showTaskWeights)<div><dt>Bobot</dt><dd>{{ number_format($row['weight'],2) }}%</dd></div>@endif<div><dt>Progres tugas</dt><dd>{{ $percent($row['percentage']) }}</dd></div>@if($showTaskWeights)<div><dt>Kontribusi lama</dt><dd>{{ number_format($row['contribution'],2) }} poin</dd></div>@endif</dl></article>
         @empty<p class="text-sm text-gray-500">Rincian penilaian tugas belum tersedia pada bulan ini.</p>@endforelse</div>
     @endif
-    <a class="inline-flex mt-5 text-sm font-semibold text-teal-700" href="{{ route('tasks.my-kpi', $period + ['tab'=>'history']) }}">Lihat Riwayat Tugas →</a>
+    <a class="inline-flex mt-5 text-sm font-semibold text-teal-700" href="{{ $historyUrl ?? route('tasks.my-kpi', $period + ['tab'=>'history']) }}">Lihat Riwayat Tugas →</a>
 </section>

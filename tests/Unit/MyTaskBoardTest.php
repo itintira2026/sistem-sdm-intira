@@ -24,6 +24,7 @@ class MyTaskBoardTest extends TestCase
     {
         $progress = \Mockery::mock(TaskProgressService::class);
         $progress->shouldReceive('currentPercentage')->andReturn(33.3);
+        $progress->shouldReceive('entryPercentage')->andReturn(100.0);
 
         return (new MyTaskBoard)->build(collect($assignments), collect($dates), '2026-11-15', $month, $progress);
     }
@@ -110,5 +111,41 @@ class MyTaskBoardTest extends TestCase
         $this->assertCount(1, $this->board([$legacy])['history']);
         $this->assertEmpty($this->board([$legacy],[],'2026-10')['history']);
         $this->assertSame('2026-10-20',$legacy->task->period_start->toDateString());
+    }
+
+    public function test_accepted_history_rows_explain_proportional_threshold_and_checklist_results(): void
+    {
+        $assignments = collect([
+            ['Proporsional', 'numeric', 'proportional', 'once', 90, 100, null],
+            ['Ambang', 'numeric', 'threshold', 'once', 90, 100, null],
+            ['Checklist', 'checklist', 'threshold', 'once', null, null, false],
+        ])->map(function ($fixture) {
+            [$title, $tracking, $numericScoring, $repeatMode, $value, $target, $checklist] = $fixture;
+            $task = new Task([
+                'title' => $title, 'tracking_mode' => $tracking, 'numeric_scoring' => $numericScoring,
+                'repeat_mode' => $repeatMode, 'period_start' => '2026-11-01', 'period_end' => '2026-11-14',
+                'status' => 'active', 'unit_type' => 'number',
+            ]);
+            $assignee = new TaskAssignee(['individual_target' => $target]);
+            $entry = new TaskEntry([
+                'value_number' => $value, 'value_checklist' => $checklist, 'validation_status' => 'approved',
+                'submitted_at' => '2026-11-14 10:00:00',
+            ]);
+            $entry->setRelation('corrections', collect());
+            $assignee->setRelation('task', $task)->setRelation('entries', collect([$entry]));
+
+            return $assignee;
+        });
+
+        $board = (new MyTaskBoard)->build($assignments, collect(), '2026-11-15', '2026-11', app(TaskProgressService::class));
+        $calculations = $board['history']->mapWithKeys(fn ($row) => [$row['task']->title => $row['rows']->first()['calculation']]);
+
+        $this->assertSame(90.0, $calculations['Proporsional']['percentage']);
+        $this->assertSame('90', $calculations['Proporsional']['value']);
+        $this->assertSame(0.0, $calculations['Ambang']['percentage']);
+        $this->assertSame('Target belum tercapai', $calculations['Ambang']['zero_message']);
+        $this->assertSame(0.0, $calculations['Checklist']['percentage']);
+        $this->assertSame('Tidak selesai', $calculations['Checklist']['value']);
+        $this->assertSame('Checklist belum selesai', $calculations['Checklist']['zero_message']);
     }
 }

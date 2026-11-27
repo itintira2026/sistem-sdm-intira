@@ -106,7 +106,7 @@
                     </x-sidebar.group>
                 @endrole
 
-                @role('ketua|' . $dir . '|kadiv|korwil|superadmin|staff|owner')
+                @role('ketua|' . $dir . '|kadiv|korwil|manager|superadmin|staff|owner')
                     <x-sidebar.link :href="route('tasks.team-drilldown')" icon="users" :active="request()->routeIs('tasks.team-drilldown', 'tasks.team-member-detail')">
                         KPI Tugas Tim
                     </x-sidebar.link>

@@ -7,6 +7,7 @@ use App\Models\TaskAssignee;
 use App\Models\User;
 use App\Models\UserMonthlyKpi;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Part B7 — Lazy snapshot KPI (§11). Tanpa cron job — dihitung PAS
@@ -101,10 +102,81 @@ class KpiSnapshotService
         );
     }
 
+    /** Calculate a page of users from shared task, report, calendar, and settings queries. */
+    public function getOrCalculateMonthlyForUsers(Collection $users, int $month, int $year): Collection
+    {
+        if ($users->isEmpty()) {
+            return collect();
+        }
+
+        $period = Carbon::create($year, $month, 1)->startOfMonth();
+        $endOfMonth = $period->copy()->endOfMonth()->endOfDay();
+        $userIds = $users->pluck('id')->all();
+        $compositionService = app(KpiCompositionService::class);
+        $subjects = $users->mapWithKeys(function (User $user) use ($compositionService) {
+            $role = $compositionService->role($user);
+
+            return [$user->id => ['role' => $role, 'key' => $role ? $compositionService->subject($role, $user) : null]];
+        });
+        $settingsBySubject = $compositionService->settingsForUsers($subjects, $period);
+
+        $assignmentsByUser = TaskAssignee::with(['task.division'])
+            ->whereIn('user_id', $userIds)
+            ->whereNull('finalized_at')
+            ->whereHas('task', fn ($query) => $query->where('has_weight', true)
+                ->where('status', 'active')
+                ->whereBetween('period_end', [$period->copy()->startOfDay(), $endOfMonth]))
+            ->get()->groupBy('user_id');
+        $allAssignments = $assignmentsByUser->flatten(1);
+        $progress = $this->progressService->currentPercentagesFor($allAssignments);
+
+        $timestamp = now();
+        $upserts = [];
+
+        foreach ($users as $user) {
+            $subject = $subjects[$user->id];
+            $assignments = $assignmentsByUser->get($user->id, collect());
+            $settings = $subject['key'] ? $settingsBySubject->get($subject['key'], collect()) : collect();
+
+            if ($subject['role'] && $settings->isNotEmpty()) {
+                $total = $compositionService->taskScoreForUser(
+                    $user,
+                    $subject['role'],
+                    $settings,
+                    $assignments,
+                    $progress['percentages'],
+                    $progress['pending'],
+                );
+                $total = ($total ?? 0) * 100;
+            } else {
+                $totalWeighted = 0.0;
+                foreach ($assignments as $assignee) {
+                    $totalWeighted += ($progress['percentages'][$assignee->id] ?? 0) * (float) ($assignee->weight_percent ?? 0) / 100;
+                }
+                $total = round($totalWeighted, 2);
+            }
+
+            $upserts[] = [
+                'user_id' => $user->id,
+                'month' => $month,
+                'year' => $year,
+                'total_percentage' => $total,
+                'finalized_at' => null,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ];
+        }
+
+        UserMonthlyKpi::upsert($upserts, ['user_id', 'month', 'year'], ['total_percentage', 'finalized_at', 'updated_at']);
+
+        return UserMonthlyKpi::whereIn('user_id', $userIds)
+            ->where('month', $month)->where('year', $year)->get()->keyBy('user_id');
+    }
+
     private function calculateMonthlyTotal(User $user, int $month, int $year): float
     {
         $startOfMonth = Carbon::create($year, $month, 1)->startOfMonth();
-        $endOfMonth = $startOfMonth->copy()->endOfMonth();
+        $endOfMonth = $startOfMonth->copy()->endOfMonth()->endOfDay();
 
         // Existing task-only team screens must use the corrected basket, not sum
         // original division weights (which need not add up to 100 across divisions).
@@ -121,10 +193,7 @@ class KpiSnapshotService
             ->whereHas('task', function ($q) use ($startOfMonth, $endOfMonth) {
                 $q->where('has_weight', true)
                     ->where('status', 'active')   // ⬅️ tambahan: samakan dengan TaskWeightService
-                    ->whereBetween('period_end', [
-                        $startOfMonth->toDateString(),
-                        $endOfMonth->toDateString(),
-                    ]);
+                    ->whereBetween('period_end', [$startOfMonth->copy()->startOfDay(), $endOfMonth]);
             })
             ->get();
 

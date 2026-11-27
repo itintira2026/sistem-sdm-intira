@@ -64,7 +64,7 @@ $flows = [
     'kpi-saya' => $flow('Melihat nilai KPI dan mencari penyebab 0', 'Periksa status tugas, target, hari kerja, dan bagian Hasil sebelum menyimpulkan nilai.', 'pribadi',
         ['Gunakan bulan yang sama dengan periode penilaian.'], [
             $step('Buka KPI Saya', 'Pilih bulan. Tab Ringkasan KPI menampilkan nilai total, komponen Tugas dan Hasil, serta rincian penilaian per divisi. Periode final mengikuti snapshot tersimpan.', 'kpi-saya'),
-            $step('Periksa keputusan tugas', 'Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tugas Tambahan tetap di Tugas Saya dan tidak menambah nilai KPI.'),
+        $step('Periksa keputusan tugas', 'Buka tab Riwayat Tugas. Cari judul atau filter status; buka Detail Harian untuk tanggal laporan, keputusan, alasan, dan lampiran. Menunggu keputusan belum berarti gagal. Koreksi tersedia hanya sesuai izin pada hari yang sama. Tab Tugas Tambahan menampilkan catatan di luar KPI; pengelolaannya tetap melalui Tugas Saya.'),
             $step('Periksa target dan mode', 'Untuk angka, bandingkan hasil dengan target. Periksa apakah tugas sekali, harian, atau kumulatif.', null, [
                 'Sekali: target 10, diterima 8 menghasilkan 80% bila proporsional; tanpa proporsional belum tercapai (0%).',
                 'Kumulatif: target 10, diterima 8 → 80%.',

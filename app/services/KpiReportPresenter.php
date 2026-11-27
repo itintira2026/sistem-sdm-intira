@@ -18,13 +18,12 @@ class KpiReportPresenter
         private KpiContextService $context,
     ) {}
 
-    public function build(string $role, Carbon $month, ?int $branchId = null): array
+    public function build(string $role, Carbon $month, ?int $branchId = null, ?array $userIds = null): array
     {
         $foBranchMap = $role === 'fo' ? $this->org->foBranchMap() : [];
-        $userIds = null;
-
         if ($role === 'fo' && $branchId) {
-            $userIds = array_keys(array_filter($foBranchMap, fn($b) => $b === $branchId));
+            $branchUsers = array_keys(array_filter($foBranchMap, fn ($branch) => $branch === $branchId));
+            $userIds = $userIds === null ? $branchUsers : array_values(array_intersect($userIds, $branchUsers));
         }
 
         $result = $this->results->forRole($role, $month, $userIds);

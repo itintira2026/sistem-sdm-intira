@@ -26,15 +26,18 @@ class MyTaskHistory
         return app(MyTaskBoard::class)->build($assignments, $dates, now()->toDateString(), $month->format('Y-m'), app(TaskProgressService::class))['history'];
     }
 
-    public function filter(Collection $rows, string $search, string $status, ?int $assignee): Collection
+    public function filter(Collection $rows, string $search, string $status, ?int $assignee, ?int $divisionId = null): Collection
     {
         $label = ['pending' => 'Menunggu keputusan', 'approved' => 'Diterima', 'rejected' => 'Tidak diterima', 'missed' => 'Terlewat'][$status] ?? null;
 
         return $rows->filter(fn ($row) => (! $assignee || $row['assignee']->id === $assignee)
+                && (! $divisionId || (int) $row['task']->division_scope === $divisionId)
                 && ($search === '' || mb_stripos($row['task']->title, $search) !== false))
-            ->map(function ($row) use ($label) {
+            ->map(function ($row) use ($label, $status) {
                 if ($label) {
-                    $row['rows'] = $row['rows']->where('status', $label)->values();
+                    $row['rows'] = $status === 'approved'
+                        ? $row['rows']->filter(fn ($record) => str_starts_with($record['status'], 'Diterima'))->values()
+                        : $row['rows']->where('status', $label)->values();
                 }
                 $row['counts'] = $row['rows']->countBy('status');
 

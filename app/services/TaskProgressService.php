@@ -6,6 +6,8 @@ use App\Models\PeriodWorkingDay;
 use App\Models\Task;
 use App\Models\TaskAssignee;
 use App\Models\TaskEntry;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Scores accepted task reports using the task's saved numeric scoring mode.
@@ -20,8 +22,39 @@ class TaskProgressService
     public function preloadCalendar(Task $task): void
     {
         if ($task->repeat_mode === 'daily_split' && $task->period_start && $task->period_end) {
-            $this->workingDates[$task->period_start->toDateString().'|'.$task->period_end->toDateString()] = PeriodWorkingDay::whereBetween('tanggal', [$task->period_start->toDateString(), $task->period_end->toDateString()])
+            $key = $task->period_start->toDateString().'|'.$task->period_end->toDateString();
+            if (array_key_exists($key, $this->workingDates)) {
+                return;
+            }
+            $this->workingDates[$key] = PeriodWorkingDay::whereBetween('tanggal', [$task->period_start->toDateString(), $task->period_end->toDateString()])
                 ->pluck('tanggal')->map(fn ($date) => $date->format('Y-m-d'));
+        }
+    }
+
+    /** Load every working date needed by a batch of daily tasks with one query. */
+    public function preloadCalendars(iterable $tasks): void
+    {
+        $tasks = collect($tasks)->filter(fn (Task $task) =>
+            $task->repeat_mode === 'daily_split' && $task->period_start && $task->period_end
+        );
+
+        if ($tasks->isEmpty()) {
+            return;
+        }
+
+        $ranges = $tasks->mapWithKeys(fn (Task $task) => [
+            $task->period_start->toDateString().'|'.$task->period_end->toDateString() => [
+                $task->period_start->toDateString(),
+                $task->period_end->toDateString(),
+            ],
+        ]);
+        $first = $ranges->map(fn ($range) => $range[0])->min();
+        $last = $ranges->map(fn ($range) => $range[1])->max();
+        $dates = PeriodWorkingDay::whereBetween('tanggal', [$first, $last])
+            ->pluck('tanggal')->map(fn ($date) => $date->format('Y-m-d'));
+
+        foreach ($ranges as $key => [$start, $end]) {
+            $this->workingDates[$key] = $dates->filter(fn ($date) => $date >= $start && $date <= $end)->values();
         }
     }
 
@@ -66,6 +99,78 @@ class TaskProgressService
             'once' => $this->oncePercentage($assignee),
             default => 0.0,
         };
+    }
+
+    /** Compute current progress for a page of assignments with shared calendar and entry reads. */
+    public function currentPercentagesFor(Collection $assignees): array
+    {
+        if ($assignees->isEmpty()) {
+            return ['percentages' => [], 'pending' => []];
+        }
+
+        $this->preloadCalendars($assignees->map(fn (TaskAssignee $a) => $a->task));
+        $entriesByAssignee = DB::table('task_entries')
+            ->whereIn('task_assignee_id', $assignees->pluck('id')->all())
+            ->orderBy('id')
+            ->get(['task_assignee_id', 'entry_date', 'value_number', 'value_checklist', 'validation_status'])
+            ->groupBy('task_assignee_id');
+
+        $percentages = [];
+        $pending = [];
+
+        foreach ($assignees as $assignee) {
+            $entries = $entriesByAssignee->get($assignee->id, collect());
+            $pending[$assignee->id] = $entries->contains(fn ($entry) =>
+                ($entry->value_number !== null || $entry->value_checklist !== null)
+                && in_array($entry->validation_status, ['pending', 'checked'], true)
+            );
+            $percentages[$assignee->id] = $this->percentageFromRows($assignee, $entries);
+        }
+
+        return ['percentages' => $percentages, 'pending' => $pending];
+    }
+
+    private function percentageFromRows(TaskAssignee $assignee, Collection $entries): float
+    {
+        if ($assignee->finalized_at !== null) {
+            return (float) $assignee->final_percentage;
+        }
+
+        $task = $assignee->task;
+        if ($task->repeat_mode === 'daily_split') {
+            if (! $task->period_start || ! $task->period_end) return 0.0;
+            $key = $task->period_start->toDateString().'|'.$task->period_end->toDateString();
+            $end = min($task->period_end->toDateString(), now()->toDateString());
+            $dates = ($this->workingDates[$key] ?? collect())->filter(fn ($date) => $date <= $end);
+            if ($dates->isEmpty()) return 0.0;
+            $byDate = $entries->filter(fn ($entry) => $entry->entry_date !== null)->keyBy('entry_date');
+            $score = 0.0;
+            foreach ($dates as $date) {
+                $entry = $byDate->get($date);
+                if ($entry) $score += $this->percentageForRow($task, $assignee, $entry) / 100;
+            }
+            return ($score / $dates->count()) * 100;
+        }
+
+        $entry = $entries->first(fn ($row) => $row->entry_date === null);
+        if ($task->repeat_mode === 'cumulative') {
+            if (! $entry || $entry->value_number === null || $entry->validation_status !== 'approved'
+                || ! $assignee->individual_target || (float) $assignee->individual_target <= 0) return 0.0;
+            return min(100, (float) $entry->value_number / (float) $assignee->individual_target * 100);
+        }
+
+        return $entry ? $this->percentageForRow($task, $assignee, $entry) : 0.0;
+    }
+
+    private function percentageForRow(Task $task, TaskAssignee $assignee, object $entry): float
+    {
+        if ($entry->validation_status !== 'approved') return 0.0;
+        if ($task->tracking_mode === 'checklist') return (bool) $entry->value_checklist ? 100.0 : 0.0;
+        if ($entry->value_number === null) return 0.0;
+        $value = (float) $entry->value_number;
+        $target = (float) $assignee->individual_target;
+        if ($task->usesProportionalScoring()) return $target > 0 ? max(0, min(100, $value / $target * 100)) : 0.0;
+        return ($target <= 0 ? $value > 0 : $value >= $target) ? 100.0 : 0.0;
     }
 
     /**

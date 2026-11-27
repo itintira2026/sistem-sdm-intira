@@ -24,8 +24,8 @@ class MyKpiController extends Controller
         $user = Auth::user();
         $request->validate([
             'month' => 'sometimes|integer|between:1,12', 'year' => 'sometimes|integer|between:1900,9999',
-            'tab' => 'sometimes|in:summary,history', 'status' => 'sometimes|in:all,pending,approved,rejected,missed',
-            'search' => 'nullable|string|max:120', 'assignee' => 'nullable|integer|min:1', 'history_page' => 'sometimes|integer|min:1',
+            'tab' => 'sometimes|in:summary,history,additional', 'status' => 'sometimes|in:all,pending,approved,rejected,missed',
+            'search' => 'nullable|string|max:120', 'assignee' => 'nullable|integer|min:1', 'division_id' => 'nullable|integer|min:1', 'history_page' => 'sometimes|integer|min:1', 'additional_page' => 'sometimes|integer|min:1',
         ]);
         $tab = $request->query('tab', 'summary');
         $month = (int) $request->query('month', now()->month);
@@ -35,25 +35,38 @@ class MyKpiController extends Controller
 
         $startOfMonth->startOfDay();
         $selectedAssignee = $request->filled('assignee') ? (int) $request->query('assignee') : null;
+        $selectedDivision = $request->filled('division_id') ? (int) $request->query('division_id') : null;
         if ($selectedAssignee) {
             abort_unless(TaskAssignee::where('user_id', $user->id)->whereKey($selectedAssignee)
                 ->whereHas('task', fn ($q) => $q->where('has_weight', true)->whereDate('period_end', '>=', $startOfMonth->toDateString())->whereDate('period_end', '<=', $endOfMonth->toDateString()))->exists(), 404);
         }
         $historyRows = $tab === 'history' ? app(MyTaskHistory::class)->forUser($user, $startOfMonth) : collect();
+        $historyDivisions = $historyRows->map(fn ($row) => $row['task']->division)->filter()->unique('id')->sortBy('name')->values();
         $search = trim((string) $request->query('search', ''));
         $status = $request->query('status', 'all');
-        $historyRows = app(MyTaskHistory::class)->filter($historyRows, $search, $status, $selectedAssignee);
+        $historyRows = app(MyTaskHistory::class)->filter($historyRows, $search, $status, $selectedAssignee, $selectedDivision);
         $page = (int) $request->query('history_page', 1);
         $history = new LengthAwarePaginator($historyRows->forPage($page, 8)->values(), $historyRows->count(), 8, $page, [
             'path' => $request->url(), 'query' => $request->except('history_page'), 'pageName' => 'history_page',
         ]);
+
+        $additionalTasks = $tab === 'additional'
+            ? TaskAssignee::with(['task', 'entries'])
+                ->where('user_id', $user->id)
+                ->whereHas('task', fn ($q) => $q->where('has_weight', false))
+                ->whereBetween('created_at', [$startOfMonth, $endOfMonth])
+                ->latest('created_at')
+                ->paginate(5, ['*'], 'additional_page')->withQueryString()
+            : new LengthAwarePaginator(collect(), 0, 5, 1, ['path' => $request->url(), 'pageName' => 'additional_page']);
 
         $monthlyKpi = null;
         $breakdown = collect();
         $compositionService = app(\App\Services\KpiCompositionService::class);
         $role = $compositionService->role($user);
         $composition = null;
-        $final = $role ? app(\App\Services\KpiSnapshotService2::class)->load($role, $startOfMonth) : null;
+        $final = $tab === 'summary' && $role
+            ? app(\App\Services\KpiSnapshotService2::class)->load($role, $startOfMonth, null, [$user->id])
+            : null;
         $isFinal = $final !== null;
         $finalRow = $isFinal ? collect($final['rows'])->first(fn ($row) => $row['user']->id === $user->id) : null;
         $taskDetails = null;
@@ -94,6 +107,9 @@ class MyKpiController extends Controller
 
         return view('tasks.my-kpi', [
             'tab' => $tab, 'history' => $history, 'search' => $search, 'status' => $status, 'selectedAssignee' => $selectedAssignee,
+            'historyDivisions' => $historyDivisions, 'selectedDivision' => $selectedDivision,
+            'additionalTasks' => $additionalTasks,
+            'showTaskWeights' => app(\App\Services\TaskWeightVisibilityService::class)->canView($user),
             'isFinal' => $isFinal, 'finalRow' => $finalRow, 'taskDetails' => $taskDetails,
             'composition' => $composition,
             'monthlyKpi' => $monthlyKpi,

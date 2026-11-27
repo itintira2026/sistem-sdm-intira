@@ -2,115 +2,154 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TaskAssignee;
+use App\Models\Division;
+use App\Models\Task;
+use App\Models\User;
 use App\Services\KpiSnapshotService;
-use App\Services\TaskWeightService;
 use App\Services\TeamVisibilityService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
-/**
- * Part E3 — Drill-down/tim view.
- *
- * DIUBAH: sekarang split jadi 2 grup (Head Office & Lapangan) buat
- * viewer yang bisa lihat keduanya (Owner/Direktur/Ketua/Kadiv), dengan
- * ringkasan statistik TERPISAH per grup — bukan digabung jadi satu
- * angka "semua". Viewer yang cuma bisa lihat 1 grup (Korwil/Staff)
- * dapet tampilan 1 kolom dengan panel ringkasan yang lebih besar di
- * sebelahnya, karena gak perlu berbagi ruang dengan grup lain.
- *
- * Paginasi tiap grup INDEPENDEN (page name beda: head_office_page vs
- * lapangan_page), biar geser halaman di satu grup gak ganggu grup lain.
- */
 class TeamDrilldownController extends Controller
 {
-    private const PER_PAGE = 10;
-    private const HIGH_THRESHOLD = 80;
-    private const LOW_THRESHOLD = 40;
+    private const PER_PAGE = 25;
 
-    public function index(
-        Request $request,
-        TeamVisibilityService $visibility,
-        KpiSnapshotService $snapshotService,
-        TaskWeightService $weightService
-    ) {
-        $user = Auth::user();
+    public function index(Request $request, TeamVisibilityService $visibility, KpiSnapshotService $snapshotService)
+    {
+        $request->validate([
+            'month' => 'nullable|integer|min:1|max:12',
+            'year' => 'nullable|integer|min:2000|max:2200',
+            'role' => 'nullable|in:all,fo,manager,korwil,staff,kadiv',
+            'group' => 'nullable|in:head_office,lapangan',
+            'search' => 'nullable|string|max:120',
+        ]);
+
+        $viewer = Auth::user();
         $month = (int) $request->query('month', now()->month);
         $year = (int) $request->query('year', now()->year);
         $startOfMonth = Carbon::create($year, $month, 1);
+        $groupOptions = $this->groupOptions($viewer);
+        $group = $request->query('group', array_key_first($groupOptions));
+        abort_unless(array_key_exists($group, $groupOptions), 404);
+        $role = $request->query('role', 'all');
+        $allRoleOptions = $this->roleOptions($viewer);
+        $canViewHeadOfficeLeaders = ! $viewer->hasRole('kadiv') || $viewer->hasRole('superadmin') || $viewer->hasAnyRole([
+            'owner', 'ketua', 'direktur_utama', 'direktur_bisnis', 'direktur_operasional',
+        ]);
+        $groupRoles = $group === 'head_office'
+            ? ($canViewHeadOfficeLeaders ? ['kadiv', 'staff'] : ['staff'])
+            : ['korwil', 'manager', 'fo'];
+        $roleOptions = array_intersect_key($allRoleOptions, array_flip($groupRoles));
+        $exportRoleOptions = $this->exportRoleOptions($viewer);
+        $isOrganizationWideViewer = $viewer->hasRole('superadmin') || $viewer->hasAnyRole([
+            'owner', 'ketua', 'direktur_utama', 'direktur_bisnis', 'direktur_operasional',
+        ]);
+        $staffExportDivisionId = $viewer->hasRole('kadiv') && ! $isOrganizationWideViewer
+            ? $viewer->division_id
+            : null;
+        abort_unless($role === 'all' || array_key_exists($role, $roleOptions), 404);
 
-        $subordinates = $visibility->visibleTo($user);
+        $query = $visibility->visibleQuery($viewer);
+        $this->constrainGroup($query, $group);
+        if ($role !== 'all') {
+            $this->constrainRole($query, $role);
+        }
+        if ($search = trim((string) $request->query('search', ''))) {
+            $query->where(fn ($q) => $q->where('users.name', 'like', "%{$search}%")
+                ->orWhere('users.username', 'like', "%{$search}%"));
+        }
 
-        $rows = $subordinates->map(function ($sub) use ($snapshotService, $weightService, $month, $year) {
-            $kpi = $snapshotService->getOrCalculateMonthly($sub, $month, $year);
-            $totalWeight = $weightService->currentTotalWeight($sub);
+        $paginator = $query->orderBy('users.name')->paginate(self::PER_PAGE)->withQueryString();
+        $people = $paginator->getCollection();
+        $people->each(function (User $person) use ($viewer, $visibility) {
+            $person->visibility_scope = $visibility->visibilityScope($viewer, $person);
+            $person->visibility_group = $person->hasAnyRole(['kadiv', 'staff']) ? 'head_office' : 'lapangan';
+        });
+
+        $monthlyKpis = $snapshotService->getOrCalculateMonthlyForUsers($people, $month, $year);
+        $rows = $people->map(function (User $person) use ($monthlyKpis) {
+            $kpi = $monthlyKpis->get($person->id);
 
             return [
-                'user' => $sub,
+                'user' => $person,
                 'percentage' => (float) ($kpi->total_percentage ?? 0),
-                // NOTE: status bobot ini "sekarang", bukan spesifik bulan yang
-                // sedang dilihat — cukup akurat buat bulan berjalan, tapi bisa
-                // beda kalau sedang lihat riwayat bulan lalu.
-                'weight_ok' => abs($totalWeight - 100) < 0.01,
             ];
         });
 
-        $groups = collect();
-
-        foreach (['head_office' => 'Head Office', 'lapangan' => 'Lapangan'] as $key => $label) {
-            $groupRows = $rows->filter(fn($r) => $r['user']->visibility_group === $key)
-                ->sortByDesc('percentage')
-                ->values();
-
-            if ($groupRows->isEmpty()) {
-                continue;
-            }
-
-            $groups->put($key, [
-                'label' => $label,
-                'stats' => $this->buildStats($groupRows),
-                'paginator' => $this->paginate($groupRows, $request, $key . '_page'),
-            ]);
-        }
+        $exportUserIds = $visibility->visibleQuery($viewer)->select('users.id');
+        $exportDivisions = Division::whereIn('id', Task::query()->where('has_weight', true)
+            ->whereIn('id', TaskAssignee::query()->select('task_id')->whereIn('user_id', $exportUserIds))
+            ->whereNotNull('division_scope')->distinct()->pluck('division_scope'))
+            ->orderBy('name')->get(['id', 'name']);
 
         return view('tasks.team-drilldown', [
-            'groups' => $groups,
+            'rows' => $rows,
+            'paginator' => $paginator,
             'month' => $month,
             'year' => $year,
             'monthLabel' => $startOfMonth->translatedFormat('F Y'),
             'prevMonth' => $startOfMonth->copy()->subMonth(),
             'nextMonth' => $startOfMonth->copy()->addMonth(),
+            'role' => $role,
+            'roleOptions' => $roleOptions,
+            'group' => $group,
+            'groupOptions' => $groupOptions,
+            'exportRoleOptions' => $exportRoleOptions,
+            'staffExportDivisionId' => $staffExportDivisionId,
+            'exportDivisions' => $exportDivisions,
         ]);
     }
 
-    private function buildStats(Collection $groupRows): array
+    private function groupOptions(User $viewer): array
     {
-        $percentages = $groupRows->pluck('percentage');
+        if ($viewer->hasRole('superadmin') || $viewer->hasRole('kadiv') || $viewer->hasAnyRole([
+            'owner', 'ketua', 'direktur_utama', 'direktur_bisnis', 'direktur_operasional',
+        ])) {
+            return ['head_office' => 'Head Office', 'lapangan' => 'Lapangan'];
+        }
 
-        return [
-            'total' => $groupRows->count(),
-            'average' => $percentages->isEmpty() ? 0 : round($percentages->avg(), 1),
-            'high' => $percentages->filter(fn($p) => $p >= self::HIGH_THRESHOLD)->count(),
-            'low' => $percentages->filter(fn($p) => $p < self::LOW_THRESHOLD)->count(),
-        ];
+        return ['lapangan' => 'Lapangan'];
     }
 
-    private function paginate(Collection $groupRows, Request $request, string $pageName): LengthAwarePaginator
+    private function constrainGroup($query, string $group): void
     {
-        $page = (int) $request->query($pageName, 1);
+        $roles = $group === 'head_office' ? ['kadiv', 'staff'] : ['korwil', 'manager', 'fo'];
+        $query->whereHas('roles', fn ($rolesQuery) => $rolesQuery->whereIn('name', $roles));
+    }
 
-        return new LengthAwarePaginator(
-            $groupRows->forPage($page, self::PER_PAGE)->values(),
-            $groupRows->count(),
-            self::PER_PAGE,
-            $page,
-            [
-                'path' => $request->url(),
-                'query' => $request->except($pageName),
-                'pageName' => $pageName,
-            ]
-        );
+    private function exportRoleOptions(User $viewer): array
+    {
+        if ($viewer->hasRole('superadmin') || $viewer->hasAnyRole([
+            'owner', 'ketua', 'direktur_utama', 'direktur_bisnis', 'direktur_operasional',
+        ])) return ['kadiv' => 'Kadiv', 'staff' => 'Staff', 'fo' => 'FO', 'manager' => 'AM', 'korwil' => 'Korwil'];
+        if ($viewer->hasRole('kadiv')) return ['staff' => 'Staff', 'fo' => 'FO', 'manager' => 'AM', 'korwil' => 'Korwil'];
+        if ($viewer->hasRole('korwil')) return ['manager' => 'AM', 'fo' => 'FO'];
+        if ($viewer->hasRole('manager')) return ['fo' => 'FO'];
+        if ($viewer->hasRole('staff')) return [];
+
+        return ['fo' => 'FO', 'manager' => 'AM', 'korwil' => 'Korwil'];
+    }
+
+    private function roleOptions(User $viewer): array
+    {
+        if ($viewer->hasRole('manager') && ! $viewer->hasRole('korwil')) {
+            return ['fo' => 'FO'];
+        }
+        if ($viewer->hasRole('korwil')) {
+            return ['manager' => 'AM', 'fo' => 'FO'];
+        }
+
+        return ['kadiv' => 'Kadiv', 'staff' => 'Staff', 'korwil' => 'Korwil', 'manager' => 'AM', 'fo' => 'FO'];
+    }
+
+    private function constrainRole($query, string $role): void
+    {
+        if ($role === 'manager') {
+            $query->role('manager')->whereDoesntHave('roles', fn ($q) => $q->where('name', 'korwil'));
+        } else {
+            $query->role($role);
+        }
     }
 }

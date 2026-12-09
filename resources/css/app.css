@@ -1,5 +1,6 @@
 @import './kpi-ui.css';
 @import './attendance.css';
+@import './elearning-ui.css';
 
 @tailwind base;
 @tailwind components;

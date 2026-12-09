@@ -19,6 +19,7 @@ return new class extends Migration
             $table->renameColumn('daily_report_fo_id', 'daily_report_fo_detail_id');
 
             // Drop column kategori (tidak perlu lagi, sudah ada di master)
+            $table->dropIndex('idx_report_kategori');
             $table->dropColumn('kategori');
         });
 

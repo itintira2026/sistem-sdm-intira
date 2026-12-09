@@ -14,6 +14,7 @@ return new class extends Migration
         // 1. Drop kolom validation_action_id dari daily_report_fo_validations
         Schema::table('daily_report_fo_validations', function (Blueprint $table) {
             $table->dropForeign(['validation_action_id']); // Drop FK dulu
+            $table->dropIndex('daily_report_fo_validations_validation_action_id_index');
             $table->dropColumn('validation_action_id');
         });
 

@@ -188,6 +188,88 @@ Route::middleware('auth')->group(function () {
         ->middleware('auth');
 
     Route::resource('presensi-karyawan', PresensiKaryawanController::class);
+
+    // E-Learning custom sub-routes MUST stay above Route::resource('e-learning-karyawan', ...)
+    Route::prefix('e-learning-karyawan')->name('e-learning-karyawan.')->group(function () {
+        Route::prefix('learn')->name('learn.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'index'])->name('index');
+            Route::get('/courses/{assignment}', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'showCourse'])->name('course');
+            Route::get('/courses/{assignment}/divisions/{divisionId}', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'courseDivision'])->name('course-division');
+            Route::get('/modules/{assignment}', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'showModule'])->name('module');
+            Route::get('/modules/{assignment}/pdf', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'streamPdf'])->name('pdf');
+            Route::post('/modules/{assignment}/heartbeat', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'heartbeat'])->name('heartbeat');
+            Route::post('/modules/{assignment}/complete', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'complete'])->name('complete');
+        });
+        Route::get('/certificates', [\App\Http\Controllers\ELearning\CertificateController::class, 'index'])->name('certificates.index');
+        Route::get('/certificates/verify', [\App\Http\Controllers\ELearning\CertificateController::class, 'verify'])->name('certificates.verify');
+        Route::get('/certificates/{assignment}/pdf', [\App\Http\Controllers\ELearning\CertificateController::class, 'download'])->name('certificates.download');
+        Route::get('/monitoring/export', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'export'])->name('monitoring.export');
+        Route::get('/monitoring/employees/{employee}', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'profile'])->whereNumber('employee')->name('monitoring.profile');
+        Route::get('/monitoring', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'index'])->name('monitoring.index');
+
+        Route::prefix('grading')->name('grading.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ELearning\EssayGradingController::class, 'index'])->name('index');
+            Route::get('/attempts/{attempt}', [\App\Http\Controllers\ELearning\EssayGradingController::class, 'show'])->name('show');
+            Route::post('/attempts/{attempt}', [\App\Http\Controllers\ELearning\EssayGradingController::class, 'grade'])->name('grade');
+            Route::get('/answers/{answer}/file', [\App\Http\Controllers\ELearning\EssayGradingController::class, 'downloadAnswerFile'])->name('answer-file');
+        });
+
+        Route::prefix('assessments')->name('assessments.')->group(function () {
+            Route::get('/assignments/{assignment}/{type}', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'intro'])->name('intro');
+            Route::post('/assignments/{assignment}/{type}/start', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'start'])->name('start');
+            Route::get('/attempts/{attempt}', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'attempt'])->name('attempt');
+            Route::post('/attempts/{attempt}/questions/{question}/answer', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'save'])->name('save');
+            Route::post('/attempts/{attempt}/submit', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'submit'])->name('submit');
+            Route::get('/attempts/{attempt}/result', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'result'])->name('result');
+        });
+
+        Route::prefix('assignments')->name('assignments.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ELearning\AssignmentController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\ELearning\AssignmentController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\ELearning\AssignmentController::class, 'store'])->name('store');
+            Route::post('/bulk-reset-attempt', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'bulkResetAttempts'])->name('bulk-reset-attempt');
+            Route::post('/{assignment}/reset-attempt', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'resetAttempt'])->name('reset-attempt');
+            Route::delete('/{assignment}', [\App\Http\Controllers\ELearning\AssignmentController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('courses')->name('courses.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ELearning\CourseEventController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\ELearning\CourseEventController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\ELearning\CourseEventController::class, 'store'])->name('store');
+            Route::get('/{course}', [\App\Http\Controllers\ELearning\CourseEventController::class, 'show'])->name('show');
+            Route::get('/{course}/edit', [\App\Http\Controllers\ELearning\CourseEventController::class, 'edit'])->name('edit');
+            Route::put('/{course}', [\App\Http\Controllers\ELearning\CourseEventController::class, 'update'])->name('update');
+            Route::post('/{course}/select-modules', [\App\Http\Controllers\ELearning\CourseEventController::class, 'selectModules'])->name('select-modules');
+            Route::post('/{course}/publish', [\App\Http\Controllers\ELearning\CourseEventController::class, 'publish'])->name('publish');
+            Route::post('/{course}/late-joiners', [\App\Http\Controllers\ELearning\CourseEventController::class, 'enrollLateJoiners'])->name('late-joiners');
+            Route::patch('/{course}/archive', [\App\Http\Controllers\ELearning\CourseEventController::class, 'archive'])->name('archive');
+        });
+
+        Route::prefix('modules')->name('modules.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'store'])->name('store');
+            Route::get('/questions/template', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'downloadTemplate'])->name('questions.template');
+
+            Route::get('/{module}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'show'])->name('show');
+            Route::get('/{module}/edit', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'edit'])->name('edit');
+            Route::put('/{module}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'update'])->name('update');
+            Route::patch('/{module}/deactivate', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'deactivate'])->name('deactivate');
+            Route::get('/{module}/pdf', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'downloadPdf'])->name('pdf');
+
+            Route::get('/{module}/questions', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'questions'])->name('questions.index');
+            Route::put('/{module}/assessments/{type}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'updateAssessment'])->name('assessments.update');
+            Route::post('/{module}/questions', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'storeQuestion'])->name('questions.store');
+            Route::put('/{module}/questions/{question}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'updateQuestion'])->name('questions.update');
+            Route::delete('/{module}/questions/{question}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'destroyQuestion'])->name('questions.destroy');
+
+            Route::get('/{module}/questions/export/excel', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'exportExcel'])->name('questions.export-excel');
+            Route::get('/{module}/questions/export/pdf', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'exportPdf'])->name('questions.export-pdf');
+            Route::get('/{module}/questions/import', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'importForm'])->name('questions.import');
+            Route::post('/{module}/questions/import/preview', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'importPreview'])->name('questions.import-preview');
+            Route::post('/{module}/questions/import/confirm', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'importConfirm'])->name('questions.import-confirm');
+        });
+    });
     Route::resource('e-learning-karyawan', ELearningKaryawanController::class);
 
     Route::middleware('role:kadiv|superadmin')->group(function () {
@@ -342,6 +424,10 @@ Route::middleware('auth')->group(function () {
             ->name('superadmin.lampiran.index');
         Route::post('/superadmin/lampiran/hapus', [App\Http\Controllers\AttachmentCleanupController::class, 'destroyRange'])
             ->name('superadmin.lampiran.destroy-range');
+        Route::get('/superadmin/e-learning-lampiran', [\App\Http\Controllers\ELearning\AttachmentCleanupController::class, 'index'])
+            ->name('superadmin.e-learning-lampiran.index');
+        Route::post('/superadmin/e-learning-lampiran/purge', [\App\Http\Controllers\ELearning\AttachmentCleanupController::class, 'purge'])
+            ->name('superadmin.e-learning-lampiran.purge');
     });
     /*
     |--------------------------------------------------------------------------

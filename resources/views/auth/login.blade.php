@@ -8,7 +8,7 @@
                 <!-- Logo -->
                 <div class="mb-8">
                     <div class="inline-flex items-center justify-center p-4 bg-white shadow-xl rounded-2xl">
-                        <img src="{{ asset('assets/logo-intira.png') }}" alt="Intira Logo" class="h-16">
+                        <img src="{{ asset('assets/logo-kspps.png') }}" alt="KSPP Syariah Intira — Inovasi Pasti Nusantara" class="h-16">
                     </div>
                 </div>
 
@@ -16,7 +16,7 @@
                     Sistem Manajemen SDM
                 </h1>
                 <p class="mb-8 text-lg text-teal-100">
-                    Kelola data karyawan, presensi, dan laporan harian dengan mudah dan efisien
+                    KSPP Syariah Intira — Inovasi Pasti Nusantara
                 </p>
 
                 <!-- Feature Highlights -->
@@ -85,18 +85,18 @@
 
                 <!-- Mobile Logo & Title -->
                 <div class="mb-8 text-center lg:hidden">
-                    <img src="{{ asset('assets/logo-intira.png') }}" alt="Intira Logo" class="h-16 mx-auto mb-4">
-                    <h2 class="text-2xl font-bold text-gray-800">Sistem SDM Intira</h2>
-                    <p class="mt-1 text-sm text-gray-500">Masuk ke akun Anda</p>
+                    <img src="{{ asset('assets/logo-kspps.png') }}" alt="KSPP Syariah Intira — Inovasi Pasti Nusantara" class="h-16 mx-auto mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800">KSPP Syariah Intira</h2>
+                    <p class="mt-1 text-sm text-gray-500">Inovasi Pasti Nusantara · Masuk ke akun Anda</p>
                 </div>
 
                 <!-- Desktop Title -->
                 <div class="hidden mb-8 lg:block">
-                    <div class="flex items-center gap-3 mb-4">
-                        <img src="{{ asset('assets/icon-intira.png') }}" alt="Icon" class="w-auto h-10">
+                    <div class="flex flex-col items-start gap-4 mb-4">
+                        <img src="{{ asset('assets/logo-kspps.png') }}" alt="KSPP Syariah Intira" class="h-10 lg:h-14 w-auto object-contain">
                         <div>
                             <h2 class="text-2xl font-bold text-gray-800">Selamat Datang</h2>
-                            <p class="text-sm text-gray-500">Sistem Manajemen SDM Intira</p>
+                            <p class="text-sm text-gray-500">KSPP Syariah Intira — Inovasi Pasti Nusantara</p>
                         </div>
                     </div>
                     <p class="text-gray-600">Masuk dengan kredensial Anda untuk melanjutkan</p>

@@ -1,0 +1,260 @@
+<?php
+
+namespace App\Http\Controllers\ELearning;
+
+use App\Exports\ELearning\MonitoringReportExcelExport;
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\Division;
+use App\Models\ELearning\ELearningAssignment;
+use App\Models\ELearning\ELearningAttempt;
+use App\Models\ELearning\ELearningCourse;
+use App\Models\ELearning\ELearningModule;
+use App\Models\User;
+use App\Services\ELearning\ELearningPermissionService;
+use App\Services\ELearning\MonitoringReportService;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
+
+class MonitoringReportController extends Controller
+{
+    private const STATUSES = [
+        'assigned', 'pre_test_pending', 'in_progress', 'post_test_pending',
+        'waiting_essay_review', 'remedial', 'passed', 'failed', 'overdue',
+    ];
+
+    public function __construct(
+        private readonly ELearningPermissionService $permissions,
+        private readonly MonitoringReportService $reports,
+        private readonly \App\Services\ELearning\TimezoneResolverService $timezoneResolver,
+    ) {}
+
+    public function index(Request $request)
+    {
+        $viewer = $request->user();
+        abort_unless($this->permissions->canViewMonitoring($viewer), 403);
+        $filters = $request->validate([
+            'korwil_id' => ['nullable', 'integer'],
+            'division_id' => ['nullable', 'integer'],
+            'branch_id' => ['nullable', 'integer'],
+            'role' => ['nullable', Rule::in($this->permissions->monitoringRoleOptions($viewer))],
+            'status' => ['nullable', 'in:'.implode(',', self::STATUSES)],
+            'scope' => ['nullable', 'in:active,history'],
+            'search' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $filtered = $this->reports->assignmentsQuery($viewer, $filters);
+        $assignments = (clone $filtered)->orderByDesc('assigned_at')->orderByDesc('id')->paginate(20)->withQueryString();
+        $total = (clone $filtered)->count();
+        $passed = (clone $filtered)->where('status', 'passed')->count();
+        $waitingReview = (clone $filtered)->where('status', 'waiting_essay_review')->count();
+        $inProgress = (clone $filtered)->whereIn('status', ['assigned', 'pre_test_pending', 'in_progress', 'post_test_pending', 'remedial'])->count();
+        $overdue = (clone $filtered)->where('status', '!=', 'passed')->overdue()->count();
+        $failed = (clone $filtered)->where('status', 'failed')->count();
+        $needsAction = (clone $filtered)->where(function ($q): void {
+            $q->where('status', 'failed')
+                ->orWhere(fn ($o) => $o->where('status', '!=', 'passed')->overdue());
+        })->count();
+        $averageScore = (clone $filtered)->whereNotNull('final_score')->avg('final_score');
+        $passRate = $total > 0 ? round(($passed / $total) * 100, 1) : null;
+
+        $branchQuery = Branch::query()->where('is_active', true)->orderBy('name');
+        if (! $this->permissions->hasGlobalMonitoringAccess($viewer)) {
+            $branchIds = $viewer->branches()->where('branches.is_active', true)->pluck('branches.id');
+            $branchQuery->whereIn('id', $branchIds);
+        }
+        $branches = $branchQuery->get();
+        $divisions = Division::query()->orderBy('name')->get();
+        $korwils = $this->permissions->hasGlobalMonitoringAccess($viewer)
+            ? User::query()->where('is_active', true)->role('korwil')->orderBy('name')->get()
+            : collect();
+
+        return view('e-learning.monitoring.index', [
+            'assignments' => $assignments,
+            'filters' => $filters,
+            'branches' => $branches,
+            'divisions' => $divisions,
+            'korwils' => $korwils,
+            'roleOptions' => $this->permissions->monitoringRoleOptions($viewer),
+            'isGlobalMonitor' => $this->permissions->hasGlobalMonitoringAccess($viewer),
+            'permissions' => $this->permissions,
+            'timezoneResolver' => $this->timezoneResolver,
+            'summary' => compact('total', 'passed', 'waitingReview', 'inProgress', 'overdue', 'failed', 'needsAction', 'averageScore', 'passRate'),
+        ]);
+    }
+
+    public function export(Request $request)
+    {
+        $viewer = $request->user();
+        abort_unless($this->permissions->canViewMonitoring($viewer), 403);
+        $filters = $request->validate([
+            'korwil_id' => ['nullable', 'integer'],
+            'division_id' => ['nullable', 'integer'],
+            'branch_id' => ['nullable', 'integer'],
+            'role' => ['nullable', Rule::in($this->permissions->monitoringRoleOptions($viewer))],
+            'status' => ['nullable', 'in:'.implode(',', self::STATUSES)],
+            'scope' => ['nullable', 'in:active,history'],
+            'search' => ['nullable', 'string', 'max:120'],
+        ]);
+        $rows = $this->reports->assignmentsQuery($viewer, $filters)
+            ->orderByDesc('assigned_at')->orderByDesc('id')->get();
+
+        return Excel::download(
+            new MonitoringReportExcelExport($rows),
+            'monitoring-e-learning.xlsx'
+        );
+    }
+
+    public function profile(Request $request, User $employee)
+    {
+        $viewer = $request->user();
+        abort_unless($this->permissions->canViewEmployeeProfile($viewer, $employee), 403);
+
+        $assignments = ELearningAssignment::query()
+            ->where('user_id', $employee->id)
+            ->with([
+                'assignable' => fn (MorphTo $morphTo) => $morphTo->morphWith([
+                    ELearningModule::class => [
+                        'assessments' => fn ($q) => $q->where('type', 'post_test')->where('is_active', true),
+                        'division',
+                        'ownerDivision',
+                    ],
+                    ELearningCourse::class => [
+                        'items.division',
+                        'courseDivisions.division',
+                    ],
+                ]),
+                'parent.assignable',
+                'assignedBy',
+                'assignedBranch',
+                'attempts' => fn ($q) => $q->reorder()
+                    ->orderByDesc('attempt_number')
+                    ->orderByDesc('submitted_at')
+                    ->orderByDesc('id')
+                    ->with('assessment'),
+                'lastResetBy',
+                'watchLogs',
+            ])
+            ->orderByRaw('COALESCE(completed_at, updated_at, assigned_at) DESC')
+            ->orderByDesc('id')
+            ->get();
+
+        $assignmentsById = $assignments->keyBy('id');
+        $courseAssignments = $assignments
+            ->filter(fn (ELearningAssignment $a) => $a->parent_assignment_id === null && $a->assignable_type === ELearningCourse::class)
+            ->values();
+        $rootCourseIds = $courseAssignments->pluck('id')->all();
+        $childrenByParent = $assignments
+            ->filter(fn (ELearningAssignment $a) => $a->parent_assignment_id !== null)
+            ->groupBy('parent_assignment_id');
+        $standaloneAssignments = $assignments
+            ->filter(fn (ELearningAssignment $a) => ($a->parent_assignment_id === null && $a->assignable_type !== ELearningCourse::class)
+                || ($a->parent_assignment_id !== null && ! in_array($a->parent_assignment_id, $rootCourseIds, true)))
+            ->values();
+
+        $divisionOptions = [];
+        $assignmentFilterMeta = [];
+
+        foreach ($assignments as $assignment) {
+            $needsAction = in_array($assignment->status, ['failed', 'remedial', 'waiting_essay_review'], true) || $assignment->is_overdue;
+            $isPassed = $assignment->status === 'passed';
+
+            if ($assignment->assignable_type === ELearningCourse::class) {
+                /** @var ELearningCourse|null $course */
+                $course = $assignment->assignable;
+                $courseDivisionIds = [];
+
+                if ($course) {
+                    foreach ($course->courseDivisions as $cd) {
+                        if ($cd->division) {
+                            $divisionOptions[$cd->division->id] = $cd->division->name;
+                            $courseDivisionIds[$cd->division->id] = $cd->division->id;
+                        }
+                    }
+                    foreach ($course->items as $item) {
+                        if ($item->division) {
+                            $divisionOptions[$item->division->id] = $item->division->name;
+                            $courseDivisionIds[$item->division->id] = $item->division->id;
+                        }
+                    }
+                }
+
+                foreach ($childrenByParent->get($assignment->id, collect()) as $child) {
+                    $childMod = $child->assignable instanceof ELearningModule ? $child->assignable : null;
+                    $childDiv = $childMod?->ownerDivision ?? $childMod?->division;
+                    if ($childDiv) {
+                        $divisionOptions[$childDiv->id] = $childDiv->name;
+                        $courseDivisionIds[$childDiv->id] = $childDiv->id;
+                    }
+                }
+
+                $assignmentFilterMeta[$assignment->id] = [
+                    'type' => 'course',
+                    'is_passed' => $isPassed,
+                    'needs_action' => $needsAction,
+                    'division_ids' => array_values($courseDivisionIds),
+                    'division_name' => null,
+                ];
+
+                continue;
+            }
+
+            /** @var ELearningModule|null $module */
+            $module = $assignment->assignable instanceof ELearningModule ? $assignment->assignable : null;
+            $parentCourse = $assignment->parent_assignment_id
+                ? ($assignmentsById->get($assignment->parent_assignment_id)?->assignable instanceof ELearningCourse
+                    ? $assignmentsById->get($assignment->parent_assignment_id)->assignable
+                    : null)
+                : null;
+            $courseItemDivision = $parentCourse
+                ? $parentCourse->items->firstWhere('module_id', $assignment->assignable_id)?->division
+                : null;
+            $division = $courseItemDivision ?? $module?->ownerDivision ?? $module?->division;
+
+            if ($division) {
+                $divisionOptions[$division->id] = $division->name;
+            }
+
+            $assignmentFilterMeta[$assignment->id] = [
+                'type' => 'module',
+                'is_passed' => $isPassed,
+                'needs_action' => $needsAction,
+                'division_ids' => $division ? [$division->id] : [],
+                'division_name' => $division?->name,
+            ];
+        }
+
+        asort($divisionOptions);
+
+        $totalAssigned = $assignments->count();
+        $passed = $assignments->where('status', 'passed')->count();
+        $inProgress = $assignments->whereIn('status', ['assigned', 'pre_test_pending', 'in_progress', 'post_test_pending', 'waiting_essay_review', 'remedial'])->count();
+        $overdue = (clone $this->profileAssignmentsQuery($employee))->where('status', '!=', 'passed')->overdue()->count();
+        $averagePostTestScore = ELearningAttempt::query()
+            ->whereHas('assignment', fn ($query) => $query->where('user_id', $employee->id))
+            ->whereHas('assessment', fn ($query) => $query->where('type', 'post_test'))
+            ->whereNotNull('total_score')->avg('total_score');
+        $canReset = fn (ELearningAssignment $assignment): bool => $this->permissions->canResetAttempt($viewer, $assignment);
+
+        return view('e-learning.monitoring.profile', [
+            'employee' => $employee->loadMissing(['roles', 'division', 'branches']),
+            'assignments' => $assignments,
+            'courseAssignments' => $courseAssignments,
+            'childrenByParent' => $childrenByParent,
+            'standaloneAssignments' => $standaloneAssignments,
+            'assignmentFilterMeta' => $assignmentFilterMeta,
+            'divisionOptions' => $divisionOptions,
+            'canReset' => $canReset,
+            'timezoneResolver' => $this->timezoneResolver,
+            'summary' => compact('totalAssigned', 'passed', 'inProgress', 'overdue', 'averagePostTestScore'),
+        ]);
+    }
+
+    private function profileAssignmentsQuery(User $employee)
+    {
+        return ELearningAssignment::query()->where('user_id', $employee->id);
+    }
+
+}

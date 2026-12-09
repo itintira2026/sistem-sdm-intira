@@ -31,7 +31,7 @@
         <!-- Logo & Toggle -->
         <div class="flex items-center justify-between h-16 px-4 border-b border-gray-200 shrink-0">
             <a href="{{ route('dashboard') }}" class="flex items-center space-x-2" x-show="desktopOpen || isMobile">
-                <img src="{{ asset('assets/logo-intira.png') }}" alt="Logo" class="block w-auto h-9">
+                <img src="{{ asset('assets/logo-kspps.png') }}" alt="KSPP Syariah Intira — Inovasi Pasti Nusantara" class="block w-auto h-9">
             </a>
 
             <!-- Desktop Toggle -->
@@ -68,9 +68,46 @@
             <x-sidebar.link :href="route('absensi.index')" icon="location-marker" :active="request()->routeIs('absensi.*', 'presensi-karyawan.*')">
                 Presensi Online
             </x-sidebar.link>
-            <x-sidebar.link :href="route('e-learning-karyawan.index')" icon="academic-cap" :active="request()->routeIs('e-learning-karyawan.*')">
-                E-Learning Karyawan
-            </x-sidebar.link>
+            @php
+                $elPerms = app(\App\Services\ELearning\ELearningPermissionService::class);
+                $elUser = Auth::user();
+            @endphp
+            <x-sidebar.group icon="academic-cap" label="E-Learning Karyawan" :active="request()->routeIs('e-learning-karyawan.*')">
+                <x-sidebar.link sub :href="route('e-learning-karyawan.learn.index')" icon="book-open" :active="request()->routeIs('e-learning-karyawan.learn.*')">
+                    Belajar Saya
+                </x-sidebar.link>
+                <x-sidebar.link sub :href="route('e-learning-karyawan.certificates.index')" icon="badge-check" :active="request()->routeIs('e-learning-karyawan.certificates.*')">
+                    Riwayat &amp; Sertifikat Saya
+                </x-sidebar.link>
+                @if ($elPerms->canViewMonitoring($elUser))
+                    <x-sidebar.link sub :href="route('e-learning-karyawan.monitoring.index')" icon="chart-bar" :active="request()->routeIs('e-learning-karyawan.monitoring.*')">
+                        Monitoring Tim &amp; Lapangan
+                    </x-sidebar.link>
+                @endif
+                @if ($elPerms->canAccessAssignmentWorkspace($elUser))
+                    <x-sidebar.link sub :href="route('e-learning-karyawan.assignments.index')" icon="clipboard-check" :active="request()->routeIs('e-learning-karyawan.assignments.*')">
+                        Penugasan &amp; Koreksi Esai
+                    </x-sidebar.link>
+                @endif
+                @if ($elPerms->canAccessModuleBank($elUser))
+                    <x-sidebar.link sub :href="route('e-learning-karyawan.modules.index')" icon="collection" :active="request()->routeIs('e-learning-karyawan.modules.*')">
+                        Bank Materi &amp; Soal
+                    </x-sidebar.link>
+                    <x-sidebar.link sub :href="route('e-learning-karyawan.courses.index')" icon="flag" :active="request()->routeIs('e-learning-karyawan.courses.*')">
+                        Event / Course Besar
+                    </x-sidebar.link>
+                @endif
+                @if ($elPerms->isSuperadminOrHr($elUser) || $elUser->hasAnyRole(array_merge(\App\Services\ELearning\ELearningPermissionService::TOP_LEADERSHIP_ROLES, ['kadiv', 'korwil'])))
+                    <x-sidebar.link sub :href="route('e-learning-karyawan.certificates.verify')" icon="shield-check" :active="request()->routeIs('e-learning-karyawan.certificates.verify')">
+                        Verifikasi Sertifikat
+                    </x-sidebar.link>
+                @endif
+                @if ($elUser->hasRole('superadmin'))
+                    <x-sidebar.link sub :href="route('superadmin.e-learning-lampiran.index')" icon="trash" :active="request()->routeIs('superadmin.e-learning-lampiran.*')">
+                        Pembersihan Lampiran
+                    </x-sidebar.link>
+                @endif
+            </x-sidebar.group>
             <x-sidebar.link :href="route('tasks.my-tasks')" icon="clipboard-check" :active="request()->routeIs('tasks.my-tasks')">
                 Tugas Saya
             </x-sidebar.link>
@@ -268,12 +305,14 @@
                         'superadmin.absensi.photo-cleanup.*',
                         'superadmin.daily-report-fo.photo-cleanup.*',
                         'superadmin.lampiran.*',
+                        'superadmin.e-learning-lampiran.*',
                     )">
                         <x-sidebar.link sub :href="route('superadmin.absensi.photo-cleanup.index')" icon="photograph" :active="request()->routeIs('superadmin.absensi.photo-cleanup.*')">Foto
                             Presensi</x-sidebar.link>
                         <x-sidebar.link sub :href="route('superadmin.daily-report-fo.photo-cleanup.index')" icon="camera" :active="request()->routeIs('superadmin.daily-report-fo.photo-cleanup.*')">Foto Daily Report
                             FO</x-sidebar.link>
                         <x-sidebar.link sub :href="route('superadmin.lampiran.index')" icon="paper-clip" :active="request()->routeIs('superadmin.lampiran.*')">Lampiran</x-sidebar.link>
+                        <x-sidebar.link sub :href="route('superadmin.e-learning-lampiran.index')" icon="academic-cap" :active="request()->routeIs('superadmin.e-learning-lampiran.*')">Lampiran E-Learning</x-sidebar.link>
                     </x-sidebar.group>
                 @endrole
 
@@ -361,7 +400,7 @@
                         d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
             </button>
-            <img src="{{ asset('assets/logo-intira.png') }}" alt="Logo" class="block w-auto h-8">
+            <img src="{{ asset('assets/logo-kspps.png') }}" alt="KSPP Syariah Intira — Inovasi Pasti Nusantara" class="block w-auto h-8">
             <div class="w-10"></div>
         </div>
 

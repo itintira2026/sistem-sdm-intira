@@ -168,12 +168,27 @@ class Phase4ALearnerPlayerTest extends TestCase
             ->get(route('e-learning-karyawan.learn.module', $assignment))
             ->assertForbidden();
 
-        // Learner opens module -> transitions assigned -> in_progress, hides watch percentage, renders 16:9 player
+        // Learner opens module -> transitions assigned -> in_progress, hides watch percentage, renders 16:9 protected nocookie player
         $this->actingAs($fo)
             ->get(route('e-learning-karyawan.learn.module', $assignment))
             ->assertOk()
             ->assertSee('elearning-ui')
             ->assertSee('el-youtube-container w-full aspect-video', false)
+            ->assertSee('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?controls=0&amp;rel=0&amp;modestbranding=1&amp;iv_load_policy=3&amp;disablekb=1&amp;playsinline=1', false)
+            ->assertSee('id="yt-click-shield"', false)
+            ->assertSee('id="yt-curtain-overlay"', false)
+            ->assertSee('Lanjutkan Menonton')
+            ->assertSee('Putar Video')
+            ->assertSee('Mundur 10 Detik')
+            ->assertSee('id="yt-mute-btn"', false)
+            ->assertSee('id="yt-fullscreen-btn"', false)
+            ->assertSee('id="yt-participant-watermark"', false)
+            ->assertSee($fo->name)
+            ->assertSee('FO • Cabang Makassar')
+            ->assertSee('03/12/2026 09:00 WITA')
+            ->assertSee('Video dijeda otomatis karena layar tidak aktif')
+            ->assertSee("document.addEventListener('visibilitychange'", false)
+            ->assertSee("window.addEventListener('blur'", false)
             ->assertSee('maxWatchedSeconds + 5', false)
             ->assertSee('Tonton video hingga selesai untuk melanjutkan')
             ->assertDontSee('% watched');

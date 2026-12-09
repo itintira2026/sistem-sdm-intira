@@ -139,8 +139,31 @@
     outline: none;
 }
 
+.elearning-ui [x-cloak] {
+    display: none !important;
+}
+
 .elearning-ui .tabular-nums {
     font-variant-numeric: tabular-nums;
+}
+
+.elearning-ui .el-youtube-stage {
+    position: relative;
+    width: 100%;
+    border-radius: 0.875rem;
+}
+
+.elearning-ui .el-youtube-stage:fullscreen,
+.elearning-ui .el-youtube-stage:-webkit-full-screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+    background-color: #020617;
 }
 
 .elearning-ui .el-youtube-container {
@@ -149,7 +172,38 @@
     aspect-ratio: 16 / 9;
     overflow: hidden;
     border-radius: 0.875rem;
+    background-color: #020617;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.elearning-ui .el-youtube-stage:fullscreen .el-youtube-container,
+.elearning-ui .el-youtube-stage:-webkit-full-screen .el-youtube-container {
+    flex: 1 1 auto;
+    width: 100%;
+    height: calc(100vh - 68px);
+    max-height: calc(100vh - 68px);
+    aspect-ratio: auto;
+    border-radius: 0;
+    border: 0;
+}
+
+.elearning-ui .el-youtube-stage:fullscreen .el-yt-controls-bar,
+.elearning-ui .el-youtube-stage:-webkit-full-screen .el-yt-controls-bar {
+    flex-shrink: 0;
+    margin-top: 0;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
     background-color: #0F172A;
+    color: #F8FAFC;
+}
+
+.elearning-ui .el-youtube-stage:fullscreen .el-yt-controls-bar .el-yt-lock-note,
+.elearning-ui .el-youtube-stage:-webkit-full-screen .el-yt-controls-bar .el-yt-lock-note {
+    color: #CBD5E1;
 }
 
 .elearning-ui .el-youtube-container iframe,
@@ -159,6 +213,23 @@
     width: 100% !important;
     height: 100% !important;
     border: 0 !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+}
+
+.elearning-ui .el-yt-curtain {
+    background: radial-gradient(circle at 50% 35%, #0D3320 0%, #071923 52%, #020617 100%);
+}
+
+.elearning-ui .el-yt-frosted-blur {
+    background-color: rgba(2, 6, 23, 0.82);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+.elearning-ui .el-yt-watermark {
+    transition: top 900ms var(--el-ease), left 900ms var(--el-ease), transform 900ms var(--el-ease);
+    text-shadow: 0 1px 3px rgba(2, 6, 23, 0.85);
 }
 
 /* Select2 Corporate Emerald/Slate Theme (scoped strictly under .elearning-ui) */

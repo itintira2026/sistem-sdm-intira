@@ -149,8 +149,8 @@ class TimezoneResolverService
             ->format('Y-m-d H:i:s');
 
         return $query
-            ->where('status', '!=', 'passed')
-            ->whereNotNull('due_date')
-            ->where('due_date', '<', $nowInAppTz);
+            ->where($query->qualifyColumn('status'), '!=', 'passed')
+            ->whereNotNull($query->qualifyColumn('due_date'))
+            ->where($query->qualifyColumn('due_date'), '<', $nowInAppTz);
     }
 }

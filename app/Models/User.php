@@ -302,4 +302,9 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Division::class);
     }
+
+    public function eLearningAssignments()
+    {
+        return $this->hasMany(\App\Models\ELearning\ELearningAssignment::class, 'user_id');
+    }
 }

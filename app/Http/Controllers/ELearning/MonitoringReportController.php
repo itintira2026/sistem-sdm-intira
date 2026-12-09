@@ -35,7 +35,11 @@ class MonitoringReportController extends Controller
     {
         $viewer = $request->user();
         abort_unless($this->permissions->canViewMonitoring($viewer), 403);
+        $viewer->loadMissing(['roles', 'division']);
+
         $filters = $request->validate([
+            'view_mode' => ['nullable', 'in:employee,assignment'],
+            'sort' => ['nullable', 'in:priority,name_asc,latest_activity'],
             'korwil_id' => ['nullable', 'integer'],
             'division_id' => ['nullable', 'integer'],
             'branch_id' => ['nullable', 'integer'],
@@ -45,20 +49,35 @@ class MonitoringReportController extends Controller
             'search' => ['nullable', 'string', 'max:120'],
         ]);
 
-        $filtered = $this->reports->assignmentsQuery($viewer, $filters);
-        $assignments = (clone $filtered)->orderByDesc('assigned_at')->orderByDesc('id')->paginate(20)->withQueryString();
-        $total = (clone $filtered)->count();
-        $passed = (clone $filtered)->where('status', 'passed')->count();
-        $waitingReview = (clone $filtered)->where('status', 'waiting_essay_review')->count();
-        $inProgress = (clone $filtered)->whereIn('status', ['assigned', 'pre_test_pending', 'in_progress', 'post_test_pending', 'remedial'])->count();
-        $overdue = (clone $filtered)->where('status', '!=', 'passed')->overdue()->count();
-        $failed = (clone $filtered)->where('status', 'failed')->count();
-        $needsAction = (clone $filtered)->where(function ($q): void {
-            $q->where('status', 'failed')
-                ->orWhere(fn ($o) => $o->where('status', '!=', 'passed')->overdue());
-        })->count();
-        $averageScore = (clone $filtered)->whereNotNull('final_score')->avg('final_score');
-        $passRate = $total > 0 ? round(($passed / $total) * 100, 1) : null;
+        $viewMode = $filters['view_mode'] ?? 'employee';
+        $sort = $filters['sort'] ?? 'priority';
+        $summary = $this->reports->summaryMetrics($viewer, $filters);
+
+        $employees = null;
+        $assignments = null;
+        $orphanSnapshots = collect();
+
+        if ($viewMode === 'assignment') {
+            $assignments = $this->reports->assignmentsQuery($viewer, $filters, $sort)
+                ->paginate(20)
+                ->withQueryString();
+        } else {
+            $employees = $this->reports->employeesQuery($viewer, $filters, $sort)
+                ->paginate(20)
+                ->withQueryString();
+
+            foreach ($employees->getCollection() as $employee) {
+                foreach ($employee->eLearningAssignments as $assignment) {
+                    $assignment->setRelation('user', $employee);
+                }
+            }
+
+            if ($employees->currentPage() === 1) {
+                $orphanSnapshots = $this->reports->orphanSnapshotAssignmentsQuery($viewer, $filters)
+                    ->limit(50)
+                    ->get();
+            }
+        }
 
         $branchQuery = Branch::query()->where('is_active', true)->orderBy('name');
         if (! $this->permissions->hasGlobalMonitoringAccess($viewer)) {
@@ -72,7 +91,11 @@ class MonitoringReportController extends Controller
             : collect();
 
         return view('e-learning.monitoring.index', [
+            'viewMode' => $viewMode,
+            'sort' => $sort,
+            'employees' => $employees,
             'assignments' => $assignments,
+            'orphanSnapshots' => $orphanSnapshots,
             'filters' => $filters,
             'branches' => $branches,
             'divisions' => $divisions,
@@ -81,7 +104,7 @@ class MonitoringReportController extends Controller
             'isGlobalMonitor' => $this->permissions->hasGlobalMonitoringAccess($viewer),
             'permissions' => $this->permissions,
             'timezoneResolver' => $this->timezoneResolver,
-            'summary' => compact('total', 'passed', 'waitingReview', 'inProgress', 'overdue', 'failed', 'needsAction', 'averageScore', 'passRate'),
+            'summary' => $summary,
         ]);
     }
 
@@ -90,6 +113,8 @@ class MonitoringReportController extends Controller
         $viewer = $request->user();
         abort_unless($this->permissions->canViewMonitoring($viewer), 403);
         $filters = $request->validate([
+            'view_mode' => ['nullable', 'in:employee,assignment'],
+            'sort' => ['nullable', 'in:priority,name_asc,latest_activity'],
             'korwil_id' => ['nullable', 'integer'],
             'division_id' => ['nullable', 'integer'],
             'branch_id' => ['nullable', 'integer'],

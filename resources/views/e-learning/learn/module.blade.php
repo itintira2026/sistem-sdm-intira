@@ -13,6 +13,20 @@
             ? (int) $assignment->material_opened_at->copy()->setTimezone(config('app.timezone'))->diffInSeconds(now()->setTimezone(config('app.timezone')))
             : 0;
         $remainingSeconds = max(0, (int) $module->min_duration_seconds - $elapsedSeconds);
+
+        $learnerUser = auth()->user();
+        $watermarkName = $learnerUser?->name ?: ($assignment->participant_name_snapshot ?: 'Peserta E-Learning');
+        $rawLearnerRole = (string) ($learnerUser?->getRoleNames()->first() ?: ($assignment->participant_role_snapshot ?: 'staff'));
+        $watermarkRoleLabel = ['fo' => 'FO', 'manager' => 'Area Manager (AM)', 'korwil' => 'Korwil'][$rawLearnerRole] ?? strtoupper(str_replace('_', ' ', $rawLearnerRole));
+        $watermarkBranch = $assignment->participant_branch_snapshot
+            ?: ($assignment->assignedBranch?->name
+                ?: ($learnerUser?->branches()->first()?->name
+                    ?: ($learnerUser?->division?->name ?: 'Head Office')));
+        $watermarkRoleBranch = $watermarkRoleLabel.' • '.$watermarkBranch;
+        $watermarkAccessAt = now()->setTimezone($branchTz)->format('d/m/Y H:i').' '.$tzShort;
+        $youtubeEmbedSrc = $youtubeId
+            ? 'https://www.youtube-nocookie.com/embed/'.$youtubeId.'?controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&playsinline=1&enablejsapi=1&origin='.urlencode(request()->getSchemeAndHttpHost())
+            : null;
     @endphp
 
     <x-slot name="header">
@@ -106,20 +120,180 @@
                 @endif
 
                 @if ($module->content_type === 'youtube')
-                    <div class="space-y-4" id="yt-anti-skip-wrapper">
-                        <div class="el-youtube-container w-full aspect-video relative overflow-hidden bg-slate-900 rounded-xl border border-slate-800">
-                            <div id="el-youtube-player" class="w-full h-full"></div>
-                        </div>
+                    <div
+                        class="space-y-4"
+                        id="yt-anti-skip-wrapper"
+                        x-data="elProtectedYoutubePlayer()"
+                        @contextmenu.prevent
+                    >
+                        <div id="yt-player-stage" x-ref="playerStage" class="space-y-3 el-youtube-stage">
+                            <div
+                                x-ref="videoContainer"
+                                @contextmenu.prevent
+                                class="el-youtube-container w-full aspect-video relative overflow-hidden bg-slate-900 rounded-xl border border-slate-800"
+                            >
+                                @if ($youtubeEmbedSrc)
+                                    <iframe
+                                        id="el-youtube-player"
+                                        src="{{ $youtubeEmbedSrc }}"
+                                        title="Materi Video {{ $module->title }}"
+                                        tabindex="-1"
+                                        allow="autoplay; encrypted-media; fullscreen"
+                                        referrerpolicy="strict-origin-when-cross-origin"
+                                        class="w-full h-full"
+                                    ></iframe>
+                                @else
+                                    <div id="el-youtube-player" class="flex items-center justify-center w-full h-full text-sm text-slate-400">
+                                        URL video YouTube tidak valid.
+                                    </div>
+                                @endif
 
-                        <div class="flex flex-wrap items-center justify-between gap-2 p-3 border rounded-xl border-slate-200/80 bg-slate-50">
-                            <div class="flex flex-wrap gap-2">
-                                <button type="button" id="yt-play-btn" class="el-btn el-btn-primary">Putar / Jeda</button>
-                                <button type="button" id="yt-rewind-btn" class="el-btn el-btn-secondary">Mundur 10 Detik</button>
+                                {{-- 1) Full-Bleed Transparent Click-Shield Overlay (blocks YouTube hover/links & toggles Play/Pause) --}}
+                                <div
+                                    id="yt-click-shield"
+                                    @click="togglePlay()"
+                                    @contextmenu.prevent
+                                    @dblclick.prevent="toggleFullscreen()"
+                                    role="button"
+                                    tabindex="0"
+                                    @keydown.space.prevent="togglePlay()"
+                                    @keydown.enter.prevent="togglePlay()"
+                                    aria-label=" Area Video — Klik untuk Putar atau Jeda"
+                                    class="absolute inset-0 z-10 cursor-pointer select-none"
+                                ></div>
+
+                                {{-- 2) Pause & End Dark Branded Curtain Overlay (completely hides YouTube pause/end cards & title bar) --}}
+                                <div
+                                    id="yt-curtain-overlay"
+                                    x-show="showCurtain && !autoPausedByBlur"
+                                    x-transition.opacity.duration.150ms
+                                    @contextmenu.prevent
+                                    class="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center select-none el-yt-curtain"
+                                >
+                                    <span class="px-3 py-1 text-[11px] font-bold tracking-wider uppercase border rounded-full border-emerald-500/30 bg-emerald-950/70 text-emerald-300">
+                                        E-Learning Intira &bull; Proteksi Materi
+                                    </span>
+
+                                    <h3 class="max-w-lg mt-3 text-base font-bold text-white sm:text-lg">
+                                        {{ $module->title }}
+                                    </h3>
+
+                                    <p
+                                        class="mt-1 text-xs text-slate-300 sm:text-sm"
+                                        x-text="playerState === 'ended'
+                                            ? 'Sesi video selesai ditonton. Anda dapat melanjutkan ke tahap berikutnya di bawah.'
+                                            : (playerState === 'paused'
+                                                ? 'Pemutaran video sedang dijeda.'
+                                                : 'Klik tombol di bawah untuk mulai menonton materi video.')"
+                                    >
+                                        Klik tombol di bawah untuk mulai menonton materi video.
+                                    </p>
+
+                                    <button
+                                        type="button"
+                                        id="yt-curtain-play-btn"
+                                        @click.stop="resumeFromCurtain()"
+                                        class="mt-5 el-btn el-btn-primary shadow-lg !px-6"
+                                    >
+                                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                            <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                                        </svg>
+                                        <span x-text="playerState === 'paused' ? 'Lanjutkan Menonton' : 'Putar Video'">Putar Video</span>
+                                    </button>
+                                </div>
+
+                                {{-- 3) Dynamic Participant Watermark (Screen-Recording Deterrent, shifts every 12-15s) --}}
+                                <div
+                                    id="yt-participant-watermark"
+                                    aria-hidden="true"
+                                    :style="watermarkStyle"
+                                    class="absolute z-[25] pointer-events-none select-none opacity-25 px-2.5 py-1.5 rounded-lg bg-slate-950/35 text-white text-[10px] sm:text-xs leading-tight font-semibold tracking-wide el-yt-watermark tabular-nums max-w-[78%]"
+                                >
+                                    <div class="truncate">{{ $watermarkName }}</div>
+                                    <div class="truncate text-[9px] sm:text-[11px] font-medium">{{ $watermarkRoleBranch }}</div>
+                                    <div class="truncate text-[9px] sm:text-[10px] font-normal" x-text="accessTimestamp">{{ $watermarkAccessAt }}</div>
+                                </div>
+
+                                {{-- 4) Auto-Pause Frosted Blur Overlay on Tab / Window Switch --}}
+                                <div
+                                    id="yt-blur-overlay"
+                                    x-show="autoPausedByBlur"
+                                    x-cloak
+                                    x-transition.opacity.duration.150ms
+                                    @contextmenu.prevent
+                                    class="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center select-none el-yt-frosted-blur"
+                                >
+                                    <div class="flex items-center justify-center w-11 h-11 mb-3 border rounded-full border-amber-400/40 bg-amber-500/15 text-amber-300">
+                                        <svg class="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                            <path fill-rule="evenodd" d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zm7 0a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z" clip-rule="evenodd" />
+                                        </svg>
+                                    </div>
+
+                                    <p class="max-w-md text-sm font-bold text-white sm:text-base">
+                                        Video dijeda otomatis karena layar tidak aktif
+                                    </p>
+                                    <p class="max-w-md mt-1 text-xs text-slate-300">
+                                        Tetap fokus pada layar materi ini selama menonton video pembelajaran.
+                                    </p>
+
+                                    <button
+                                        type="button"
+                                        id="yt-blur-resume-btn"
+                                        @click.stop="resumeFromCurtain()"
+                                        class="mt-4 el-btn el-btn-primary shadow-lg !px-5"
+                                    >
+                                        Lanjutkan Menonton
+                                    </button>
+                                </div>
                             </div>
-                            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                                <span class="w-2 h-2 rounded-full bg-[#0D9488]"></span>
-                                Kecepatan terkunci 1x &bull; Anti-skip aktif
-                            </span>
+
+                            {{-- Custom HTML Controls Bar (remains visible inside outer fullscreen wrapper) --}}
+                            <div class="flex flex-wrap items-center justify-between gap-2 p-3 border rounded-xl border-slate-200/80 bg-slate-50 el-yt-controls-bar">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        id="yt-play-btn"
+                                        @click="togglePlay()"
+                                        class="el-btn el-btn-primary !min-h-[40px] !py-1.5 !px-3.5 !text-xs"
+                                    >
+                                        <span x-text="playerState === 'playing' ? 'Jeda' : 'Putar / Jeda'">Putar / Jeda</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        id="yt-rewind-btn"
+                                        @click="rewind10()"
+                                        class="el-btn el-btn-secondary !min-h-[40px] !py-1.5 !px-3.5 !text-xs"
+                                    >
+                                        Mundur 10 Detik
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        id="yt-mute-btn"
+                                        @click="toggleMute()"
+                                        :aria-pressed="isMuted.toString()"
+                                        class="el-btn el-btn-secondary !min-h-[40px] !py-1.5 !px-3.5 !text-xs"
+                                    >
+                                        <span x-text="isMuted ? 'Bunyikan' : 'Bisukan'">Bisukan</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        id="yt-fullscreen-btn"
+                                        @click="toggleFullscreen()"
+                                        :aria-pressed="isFullscreen.toString()"
+                                        class="el-btn el-btn-secondary !min-h-[40px] !py-1.5 !px-3.5 !text-xs"
+                                    >
+                                        <span x-text="isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'">Layar Penuh</span>
+                                    </button>
+                                </div>
+
+                                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 el-yt-lock-note">
+                                    <span class="w-2 h-2 rounded-full bg-[#0D9488]"></span>
+                                    Kecepatan terkunci 1x &bull; Anti-skip aktif
+                                </span>
+                            </div>
                         </div>
 
                         <form method="POST" action="{{ route('e-learning-karyawan.learn.complete', $assignment) }}">
@@ -294,159 +468,374 @@
         @endif
     </div>
 
-    @if ($module->content_type === 'youtube' && !$isLocked && $assignment->status !== 'pre_test_pending' && $youtubeId)
-        <script src="https://www.youtube.com/iframe_api"></script>
+    @if ($module->content_type === 'youtube' && !$isLocked && $assignment->status !== 'pre_test_pending')
+        @if ($youtubeId)
+            <script src="https://www.youtube.com/iframe_api" async></script>
+        @endif
         <script>
             (function () {
                 const videoId = @json($youtubeId);
                 const heartbeatUrl = @json(route('e-learning-karyawan.learn.heartbeat', $assignment));
                 const csrfToken = @json(csrf_token());
-                let maxWatchedSeconds = @json((int) $assignment->max_watched_seconds);
-                let videoDurationSeconds = @json((int) ($module->youtube_duration_seconds ?? 0));
-                let watchLogId = null;
-                let player = null;
-                let guardTimer = null;
-                let syncTimer = null;
+                const completedBtnLabel = @json($hasActivePostTest ? 'Lanjut ke Post-Test' : 'Tandai Selesai');
+                const initialAccessTimestamp = @json($watermarkAccessAt);
+                const branchTz = @json($branchTz);
+                const tzShort = @json($tzShort);
 
-                function updateDurationField(duration) {
-                    if (duration > 0) {
-                        videoDurationSeconds = duration;
-                        const input = document.getElementById('yt-video-duration');
-                        if (input) input.value = String(duration);
-                    }
-                }
+                const watermarkPositions = [
+                    'top: 10%; left: 6%; transform: translate(0, 0);',
+                    'top: 10%; left: 94%; transform: translate(-100%, 0);',
+                    'top: 50%; left: 50%; transform: translate(-50%, -50%);',
+                    'top: 84%; left: 6%; transform: translate(0, -100%);',
+                    'top: 84%; left: 94%; transform: translate(-100%, -100%);',
+                    'top: 26%; left: 50%; transform: translate(-50%, 0);'
+                ];
 
-                function sendHeartbeat(currentTime, ended = false) {
-                    return fetch(heartbeatUrl, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': csrfToken
-                        },
-                        body: JSON.stringify({
-                            current_time: Math.floor(currentTime),
-                            watch_log_id: watchLogId,
-                            ended: ended,
-                            video_duration: videoDurationSeconds > 0 ? videoDurationSeconds : null
-                        })
-                    })
-                    .then(r => r.ok ? r.json() : null)
-                    .then(data => {
-                        if (data && data.watch_log_id) {
-                            watchLogId = data.watch_log_id;
-                            maxWatchedSeconds = Math.max(maxWatchedSeconds, data.max_watched_seconds || 0);
+                window.elProtectedYoutubePlayer = function () {
+                    let maxWatchedSeconds = @json((int) $assignment->max_watched_seconds);
+                    let videoDurationSeconds = @json((int) ($module->youtube_duration_seconds ?? 0));
+                    let watchLogId = null;
+                    let player = null;
+                    let guardTimer = null;
+                    let syncTimer = null;
+                    let watermarkTimer = null;
+                    let pendingPlayOnReady = false;
+                    let fullscreenGuardUntil = 0;
+
+                    function updateDurationField(duration) {
+                        if (duration > 0) {
+                            videoDurationSeconds = duration;
+                            const input = document.getElementById('yt-video-duration');
+                            if (input) input.value = String(duration);
                         }
-                    });
-                }
-
-                function stopTimers() {
-                    if (guardTimer) {
-                        clearInterval(guardTimer);
-                        guardTimer = null;
                     }
-                    if (syncTimer) {
-                        clearInterval(syncTimer);
-                        syncTimer = null;
-                    }
-                }
 
-                window.onYouTubeIframeAPIReady = function () {
-                    player = new YT.Player('el-youtube-player', {
-                        width: '100%',
-                        height: '100%',
-                        videoId: videoId,
-                        playerVars: {
-                            controls: 0,
-                            disablekb: 1,
-                            rel: 0,
-                            modestbranding: 1,
-                            playsinline: 1
+                    function sendHeartbeat(currentTime, ended = false) {
+                        return fetch(heartbeatUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken
+                            },
+                            body: JSON.stringify({
+                                current_time: Math.floor(currentTime),
+                                watch_log_id: watchLogId,
+                                ended: ended,
+                                video_duration: videoDurationSeconds > 0 ? videoDurationSeconds : null
+                            })
+                        })
+                        .then(r => r.ok ? r.json() : null)
+                        .then(data => {
+                            if (data && data.watch_log_id) {
+                                watchLogId = data.watch_log_id;
+                                maxWatchedSeconds = Math.max(maxWatchedSeconds, data.max_watched_seconds || 0);
+                            }
+                        })
+                        .catch(() => null);
+                    }
+
+                    function stopTimers() {
+                        if (guardTimer) {
+                            clearInterval(guardTimer);
+                            guardTimer = null;
+                        }
+                        if (syncTimer) {
+                            clearInterval(syncTimer);
+                            syncTimer = null;
+                        }
+                    }
+
+                    function formatNowTimestamp() {
+                        try {
+                            const parts = new Intl.DateTimeFormat('en-GB', {
+                                timeZone: branchTz,
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: false
+                            }).formatToParts(new Date());
+                            const get = (t) => parts.find(p => p.type === t)?.value || '';
+                            return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')} ${tzShort}`;
+                        } catch (_) {
+                            return initialAccessTimestamp;
+                        }
+                    }
+
+                    return {
+                        isReady: false,
+                        playerState: 'unstarted',
+                        isMuted: false,
+                        isFullscreen: false,
+                        autoPausedByBlur: false,
+                        watermarkIndex: 0,
+                        accessTimestamp: initialAccessTimestamp,
+
+                        get showCurtain() {
+                            return this.playerState === 'unstarted'
+                                || this.playerState === 'paused'
+                                || this.playerState === 'ended';
                         },
-                        events: {
-                            onReady: function (e) {
-                                e.target.setPlaybackRate(1);
-                                const preciseDuration = typeof e.target.getDuration === 'function'
-                                    ? Math.floor(e.target.getDuration())
-                                    : 0;
-                                if (preciseDuration > 0) {
-                                    updateDurationField(preciseDuration);
-                                }
-                                if (maxWatchedSeconds > 0) {
-                                    e.target.seekTo(maxWatchedSeconds, true);
-                                }
-                            },
-                            onPlaybackRateChange: function (e) {
-                                if (e.data !== 1) {
-                                    e.target.setPlaybackRate(1);
-                                }
-                            },
-                            onStateChange: function (e) {
-                                if (e.data === YT.PlayerState.PLAYING) {
-                                    const liveDuration = typeof e.target.getDuration === 'function'
-                                        ? Math.floor(e.target.getDuration())
-                                        : 0;
-                                    if (liveDuration > 0 && videoDurationSeconds === 0) {
-                                        updateDurationField(liveDuration);
-                                    }
 
-                                    if (!guardTimer) {
-                                        guardTimer = setInterval(function () {
-                                            if (!player || typeof player.getCurrentTime !== 'function') return;
-                                            const current = player.getCurrentTime();
-                                            // 5-second buffer tolerance prevents snap-back on network jitter
-                                            if (current > maxWatchedSeconds + 5) {
-                                                player.seekTo(maxWatchedSeconds, true);
-                                                return;
-                                            }
-                                            if (current > maxWatchedSeconds) {
-                                                maxWatchedSeconds = Math.floor(current);
-                                            }
-                                        }, 1000);
-                                    }
+                        get watermarkStyle() {
+                            return watermarkPositions[this.watermarkIndex % watermarkPositions.length];
+                        },
 
-                                    if (!syncTimer) {
-                                        syncTimer = setInterval(function () {
-                                            if (!player || typeof player.getCurrentTime !== 'function') return;
-                                            sendHeartbeat(player.getCurrentTime(), false);
-                                        }, 10000);
-                                    }
-                                    sendHeartbeat(player.getCurrentTime(), false);
-                                } else if (e.data === YT.PlayerState.PAUSED) {
-                                    stopTimers();
-                                } else if (e.data === YT.PlayerState.ENDED) {
-                                    stopTimers();
-                                    const duration = typeof player.getDuration === 'function' && player.getDuration() > 0
-                                        ? Math.floor(player.getDuration())
-                                        : (videoDurationSeconds > 0 ? videoDurationSeconds : maxWatchedSeconds);
-                                    updateDurationField(duration);
-                                    sendHeartbeat(duration, true).then(function () {
-                                        const btn = document.getElementById('yt-complete-btn');
-                                        if (btn) {
-                                            btn.disabled = false;
-                                            btn.textContent = @json($hasActivePostTest ? 'Lanjut ke Post-Test' : 'Tandai Selesai');
+                        init() {
+                            this.scheduleWatermarkShift();
+                            this.bindFocusAndFullscreenGuards();
+
+                            if (!videoId) return;
+
+                            if (window.YT && typeof window.YT.Player === 'function') {
+                                this.mountPlayer();
+                            } else {
+                                const previousReady = window.onYouTubeIframeAPIReady;
+                                window.onYouTubeIframeAPIReady = () => {
+                                    if (typeof previousReady === 'function') previousReady();
+                                    this.mountPlayer();
+                                };
+                            }
+                        },
+
+                        scheduleWatermarkShift() {
+                            const nextDelay = 12000 + Math.floor(Math.random() * 3001); // 12-15 seconds
+                            watermarkTimer = setTimeout(() => {
+                                let nextIdx = Math.floor(Math.random() * watermarkPositions.length);
+                                if (nextIdx === this.watermarkIndex) {
+                                    nextIdx = (this.watermarkIndex + 1) % watermarkPositions.length;
+                                }
+                                this.watermarkIndex = nextIdx;
+                                this.accessTimestamp = formatNowTimestamp();
+                                this.scheduleWatermarkShift();
+                            }, nextDelay);
+                        },
+
+                        triggerAutoPauseBlur() {
+                            if (Date.now() < fullscreenGuardUntil) return;
+
+                            const wasActive = this.playerState === 'playing' || this.playerState === 'buffering';
+                            if (player && typeof player.pauseVideo === 'function') {
+                                try {
+                                    player.pauseVideo();
+                                } catch (_) {}
+                            }
+                            stopTimers();
+                            if (wasActive || this.playerState === 'paused') {
+                                this.playerState = 'paused';
+                            }
+                            this.autoPausedByBlur = true;
+                        },
+
+                        bindFocusAndFullscreenGuards() {
+                            document.addEventListener('visibilitychange', () => {
+                                if (document.hidden || document.visibilityState === 'hidden') {
+                                    this.triggerAutoPauseBlur();
+                                }
+                            });
+
+                            window.addEventListener('blur', () => {
+                                if (Date.now() < fullscreenGuardUntil) return;
+                                const activeEl = document.activeElement;
+                                if (activeEl && activeEl.tagName === 'IFRAME' && this.$refs.videoContainer?.contains(activeEl)) {
+                                    window.focus();
+                                    return;
+                                }
+                                this.triggerAutoPauseBlur();
+                            });
+
+                            const syncFullscreenState = () => {
+                                const fsElement = document.fullscreenElement || document.webkitFullscreenElement || null;
+                                this.isFullscreen = Boolean(fsElement && fsElement === this.$refs.playerStage);
+                            };
+
+                            document.addEventListener('fullscreenchange', syncFullscreenState);
+                            document.addEventListener('webkitfullscreenchange', syncFullscreenState);
+                        },
+
+                        mountPlayer() {
+                            if (player || !window.YT || typeof window.YT.Player !== 'function') return;
+                            const self = this;
+
+                            player = new YT.Player('el-youtube-player', {
+                                host: 'https://www.youtube-nocookie.com',
+                                playerVars: {
+                                    controls: 0,
+                                    rel: 0,
+                                    modestbranding: 1,
+                                    iv_load_policy: 3,
+                                    disablekb: 1,
+                                    playsinline: 1,
+                                    enablejsapi: 1
+                                },
+                                events: {
+                                    onReady: function (e) {
+                                        self.isReady = true;
+                                        e.target.setPlaybackRate(1);
+                                        if (typeof e.target.isMuted === 'function') {
+                                            self.isMuted = Boolean(e.target.isMuted());
                                         }
-                                    });
+                                        const preciseDuration = typeof e.target.getDuration === 'function'
+                                            ? Math.floor(e.target.getDuration())
+                                            : 0;
+                                        if (preciseDuration > 0) {
+                                            updateDurationField(preciseDuration);
+                                        }
+                                        if (maxWatchedSeconds > 0) {
+                                            e.target.seekTo(maxWatchedSeconds, true);
+                                        }
+                                        if (pendingPlayOnReady && !self.autoPausedByBlur) {
+                                            pendingPlayOnReady = false;
+                                            e.target.playVideo();
+                                        }
+                                    },
+                                    onPlaybackRateChange: function (e) {
+                                        if (e.data !== 1) {
+                                            e.target.setPlaybackRate(1);
+                                        }
+                                    },
+                                    onStateChange: function (e) {
+                                        if (e.data === YT.PlayerState.PLAYING) {
+                                            self.playerState = 'playing';
+                                            self.autoPausedByBlur = false;
+                                            e.target.setPlaybackRate(1);
+
+                                            const liveDuration = typeof e.target.getDuration === 'function'
+                                                ? Math.floor(e.target.getDuration())
+                                                : 0;
+                                            if (liveDuration > 0 && videoDurationSeconds === 0) {
+                                                updateDurationField(liveDuration);
+                                            }
+
+                                            if (!guardTimer) {
+                                                guardTimer = setInterval(function () {
+                                                    if (!player || typeof player.getCurrentTime !== 'function') return;
+                                                    if (typeof player.getPlaybackRate === 'function' && player.getPlaybackRate() !== 1) {
+                                                        player.setPlaybackRate(1);
+                                                    }
+                                                    const current = player.getCurrentTime();
+                                                    // 5-second buffer tolerance prevents snap-back on network jitter
+                                                    if (current > maxWatchedSeconds + 5) {
+                                                        player.seekTo(maxWatchedSeconds, true);
+                                                        return;
+                                                    }
+                                                    if (current > maxWatchedSeconds) {
+                                                        maxWatchedSeconds = Math.floor(current);
+                                                    }
+                                                }, 1000);
+                                            }
+
+                                            if (!syncTimer) {
+                                                syncTimer = setInterval(function () {
+                                                    if (!player || typeof player.getCurrentTime !== 'function') return;
+                                                    sendHeartbeat(player.getCurrentTime(), false);
+                                                }, 10000);
+                                            }
+                                            sendHeartbeat(player.getCurrentTime(), false);
+                                        } else if (e.data === YT.PlayerState.BUFFERING) {
+                                            self.playerState = 'buffering';
+                                        } else if (e.data === YT.PlayerState.PAUSED) {
+                                            self.playerState = 'paused';
+                                            stopTimers();
+                                        } else if (e.data === YT.PlayerState.ENDED) {
+                                            self.playerState = 'ended';
+                                            stopTimers();
+                                            const duration = typeof player.getDuration === 'function' && player.getDuration() > 0
+                                                ? Math.floor(player.getDuration())
+                                                : (videoDurationSeconds > 0 ? videoDurationSeconds : maxWatchedSeconds);
+                                            updateDurationField(duration);
+                                            sendHeartbeat(duration, true).then(function () {
+                                                const btn = document.getElementById('yt-complete-btn');
+                                                if (btn) {
+                                                    btn.disabled = false;
+                                                    btn.textContent = completedBtnLabel;
+                                                }
+                                            });
+                                        } else if (e.data === YT.PlayerState.UNSTARTED || e.data === YT.PlayerState.CUED) {
+                                            self.playerState = 'unstarted';
+                                            stopTimers();
+                                        }
+                                    }
+                                }
+                            });
+                        },
+
+                        resumeFromCurtain() {
+                            this.autoPausedByBlur = false;
+                            if (!player || !this.isReady || typeof player.playVideo !== 'function') {
+                                pendingPlayOnReady = true;
+                                return;
+                            }
+                            if (this.playerState === 'ended' && typeof player.seekTo === 'function') {
+                                player.seekTo(0, true);
+                            }
+                            this.playerState = 'buffering';
+                            player.playVideo();
+                        },
+
+                        togglePlay() {
+                            if (this.autoPausedByBlur) {
+                                this.resumeFromCurtain();
+                                return;
+                            }
+                            if (!player || !this.isReady || typeof player.getPlayerState !== 'function') {
+                                pendingPlayOnReady = true;
+                                return;
+                            }
+                            const state = player.getPlayerState();
+                            if (state === YT.PlayerState.PLAYING || state === YT.PlayerState.BUFFERING) {
+                                player.pauseVideo();
+                                this.playerState = 'paused';
+                            } else {
+                                if (state === YT.PlayerState.ENDED && typeof player.seekTo === 'function') {
+                                    player.seekTo(0, true);
+                                }
+                                this.playerState = 'buffering';
+                                player.playVideo();
+                            }
+                        },
+
+                        rewind10() {
+                            if (!player || !this.isReady || typeof player.getCurrentTime !== 'function') return;
+                            const target = Math.max(0, player.getCurrentTime() - 10);
+                            player.seekTo(target, true);
+                        },
+
+                        toggleMute() {
+                            if (!player || !this.isReady) return;
+                            if (typeof player.isMuted === 'function' && player.isMuted()) {
+                                player.unMute();
+                                this.isMuted = false;
+                            } else if (typeof player.mute === 'function') {
+                                player.mute();
+                                this.isMuted = true;
+                            }
+                        },
+
+                        toggleFullscreen() {
+                            const stage = this.$refs.playerStage;
+                            if (!stage) return;
+                            fullscreenGuardUntil = Date.now() + 500;
+
+                            const fsElement = document.fullscreenElement || document.webkitFullscreenElement;
+                            if (fsElement) {
+                                if (document.exitFullscreen) {
+                                    document.exitFullscreen().catch(() => {});
+                                } else if (document.webkitExitFullscreen) {
+                                    document.webkitExitFullscreen();
+                                }
+                            } else {
+                                if (stage.requestFullscreen) {
+                                    stage.requestFullscreen().catch(() => {});
+                                } else if (stage.webkitRequestFullscreen) {
+                                    stage.webkitRequestFullscreen();
                                 }
                             }
                         }
-                    });
+                    };
                 };
-
-                document.getElementById('yt-play-btn')?.addEventListener('click', function () {
-                    if (!player || typeof player.getPlayerState !== 'function') return;
-                    if (player.getPlayerState() === YT.PlayerState.PLAYING) {
-                        player.pauseVideo();
-                    } else {
-                        player.playVideo();
-                    }
-                });
-
-                document.getElementById('yt-rewind-btn')?.addEventListener('click', function () {
-                    if (!player || typeof player.getCurrentTime !== 'function') return;
-                    const target = Math.max(0, player.getCurrentTime() - 10);
-                    player.seekTo(target, true);
-                });
             })();
         </script>
     @endif

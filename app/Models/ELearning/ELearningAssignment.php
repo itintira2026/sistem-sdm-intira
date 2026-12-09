@@ -145,6 +145,10 @@ class ELearningAssignment extends Model
 
     public function getIsOverdueAttribute(): bool
     {
+        if ($this->status === 'passed') {
+            return false;
+        }
+
         return app(TimezoneResolverService::class)->isOverdue($this);
     }
 
@@ -163,7 +167,10 @@ class ELearningAssignment extends Model
 
     public function scopeOverdue(Builder $query, ?Carbon $now = null): Builder
     {
-        return app(TimezoneResolverService::class)->scopeOverdue($query, $now);
+        return app(TimezoneResolverService::class)->scopeOverdue(
+            $query->where($this->qualifyColumn('status'), '!=', 'passed'),
+            $now
+        );
     }
 
     public function getExtraAttemptsAttribute(): int

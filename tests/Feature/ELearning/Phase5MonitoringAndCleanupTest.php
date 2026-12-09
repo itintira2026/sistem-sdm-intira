@@ -272,4 +272,186 @@ class Phase5MonitoringAndCleanupTest extends TestCase
         $this->assertDatabaseHas('e_learning_assignments', ['id'=>$safeAssignment->id,'status'=>'passed']);
         $this->assertDatabaseHas('e_learning_attempt_answers', ['id'=>1,'file_path'=>'e-learning/answers/completed.pdf']);
     }
+
+    public function test_passed_assignments_past_due_date_never_show_terlambat_badge_in_employee_or_assignment_view(): void
+    {
+        $branch = $this->branch('Cabang Tepat', 'TPT-01', 'Asia/Makassar');
+        $hr = $this->user('hr_overdue_guard', 'hr');
+        $foPassed = $this->user('fo_passed_past_due', 'fo');
+        $foPassed->branches()->attach($branch->id, ['is_manager' => false, 'is_active' => true]);
+
+        $module = $this->module('Completed Past Due Module');
+        $passedPastDue = $this->assign($foPassed, $module, 'passed', $branch, $hr, [
+            'due_date' => now()->subDays(5),
+            'completed_at' => now()->subDays(4),
+            'final_score' => 94.5,
+        ]);
+
+        $this->assertFalse($passedPastDue->fresh()->is_overdue);
+        $this->assertSame([], ELearningAssignment::query()->overdue()->pluck('id')->all());
+
+        // Default Per Karyawan view: 0 overdue KPI, 0 Terlambat on employee card, no data-overdue-badge rendered
+        $employeeView = $this->actingAs($hr)->get(route('e-learning-karyawan.monitoring.index'));
+        $employeeView->assertOk()
+            ->assertSee('Fo Passed Past Due')
+            ->assertSee('1 Lulus')
+            ->assertSee('0 Terlambat')
+            ->assertSee('0 Gagal')
+            ->assertSee('94.5%')
+            ->assertSee('Profil Belajar')
+            ->assertDontSee('data-overdue-badge', false);
+
+        // Per Penugasan view: primary status badge is Lulus, zero data-overdue-badge rendered
+        $assignmentView = $this->actingAs($hr)->get(route('e-learning-karyawan.monitoring.index', [
+            'view_mode' => 'assignment',
+        ]));
+        $assignmentView->assertOk()
+            ->assertSee('Lulus')
+            ->assertDontSee('data-overdue-badge', false);
+
+        // Add a non-passed overdue assignment and verify single primary badge ("Sedang Berjalan") + single overdue indicator
+        $moduleActive = $this->module('Late In Progress Module');
+        $lateInProgress = $this->assign($foPassed, $moduleActive, 'in_progress', $branch, $hr, [
+            'due_date' => now()->subHours(3),
+        ]);
+        $this->assertTrue($lateInProgress->fresh()->is_overdue);
+        $this->assertSame([$lateInProgress->id], ELearningAssignment::query()->overdue()->pluck('id')->all());
+
+        $mixedHtml = $this->actingAs($hr)->get(route('e-learning-karyawan.monitoring.index', [
+            'view_mode' => 'assignment',
+        ]))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($mixedHtml, 'data-overdue-badge'));
+        $this->assertStringContainsString('Sedang Berjalan', $mixedHtml);
+    }
+
+    public function test_employee_grouped_view_paginates_20_users_sorts_by_priority_name_and_latest_activity_without_n_plus_1(): void
+    {
+        $branch = $this->branch('Cabang Skala', 'SKL-01', 'Asia/Makassar');
+        $hr = $this->user('hr_scale', 'hr');
+        $mod1 = $this->module('Modul Skala 1');
+        $mod2 = $this->module('Modul Skala 2');
+        $mod3 = $this->module('Modul Skala 3');
+
+        // Priority High FO (Zeta - alphabetically late, 2 priority issues: 1 failed + 1 overdue)
+        $foPriorityTop = $this->user('zeta_urgent', 'fo');
+        $foPriorityTop->branches()->attach($branch->id, ['is_manager' => false, 'is_active' => true]);
+        $failedAssign = $this->assign($foPriorityTop, $mod1, 'failed', $branch, $hr, [
+            'final_score' => 50,
+            'assigned_at' => now()->subDays(10),
+        ]);
+        $failedAssign->forceFill(['updated_at' => now()->subDays(10)])->saveQuietly();
+        $overdueAssign = $this->assign($foPriorityTop, $mod2, 'in_progress', $branch, $hr, [
+            'due_date' => now()->subDays(2),
+            'assigned_at' => now()->subDays(9),
+        ]);
+        $overdueAssign->forceFill(['updated_at' => now()->subDays(9)])->saveQuietly();
+
+        // Priority Medium FO (Beta - 1 failed issue, oldest activity)
+        $foPriorityMid = $this->user('beta_medium', 'fo');
+        $foPriorityMid->branches()->attach($branch->id, ['is_manager' => false, 'is_active' => true]);
+        $midAssign = $this->assign($foPriorityMid, $mod1, 'failed', $branch, $hr, [
+            'final_score' => 55,
+            'assigned_at' => now()->subDays(12),
+        ]);
+        $midAssign->forceFill(['updated_at' => now()->subDays(12)])->saveQuietly();
+
+        // Alphabetically First & Latest Activity FO (Aaron - 2 passed assignments, completed just now)
+        $foLatestClean = $this->user('aaron_clean', 'fo');
+        $foLatestClean->branches()->attach($branch->id, ['is_manager' => false, 'is_active' => true]);
+        $clean1 = $this->assign($foLatestClean, $mod1, 'passed', $branch, $hr, [
+            'final_score' => 90,
+            'completed_at' => now()->subMinutes(5),
+            'assigned_at' => now()->subDays(4),
+        ]);
+        $clean1->forceFill(['updated_at' => now()->subMinutes(5)])->saveQuietly();
+        $clean2 = $this->assign($foLatestClean, $mod3, 'passed', $branch, $hr, [
+            'final_score' => 100,
+            'completed_at' => now()->subMinutes(2),
+            'assigned_at' => now()->subDays(3),
+        ]);
+        $clean2->forceFill(['updated_at' => now()->subMinutes(2)])->saveQuietly();
+
+        // Add 20 more FOs (total 23 FOs -> Page 1 has 20 FOs, Page 2 has 3 FOs)
+        for ($i = 1; $i <= 20; $i++) {
+            $extraFo = $this->user(sprintf('member_fo_%02d', $i), 'fo');
+            $extraFo->branches()->attach($branch->id, ['is_manager' => false, 'is_active' => true]);
+            $extraAssign = $this->assign($extraFo, $mod1, 'in_progress', $branch, $hr, [
+                'assigned_at' => now()->subDays(6),
+            ]);
+            $extraAssign->forceFill(['updated_at' => now()->subDays(6)])->saveQuietly();
+        }
+
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        \Illuminate\Support\Facades\DB::flushQueryLog();
+
+        // 1) Default view_mode = employee, sort = priority -> Zeta Urgent (2 issues) -> Beta Medium (1 issue) -> others
+        $priorityResp = $this->actingAs($hr)->get(route('e-learning-karyawan.monitoring.index'));
+        $queriesExecuted = count(\Illuminate\Support\Facades\DB::getQueryLog());
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+
+        $priorityResp->assertOk()
+            ->assertSee('Per Karyawan')
+            ->assertSee('Per Penugasan')
+            ->assertSee('23 karyawan')
+            ->assertSee('<template x-if="open">', false)
+            ->assertSeeInOrder(['Zeta Urgent', 'Beta Medium', 'Aaron Clean'])
+            ->assertSee('95.0%'); // Aaron Clean average of 90 and 100
+
+        // Bounded O(1) query count (no N+1 per user or per assignment across 20 users)
+        $this->assertLessThanOrEqual(18, $queriesExecuted);
+
+        // Page 2 of Per Karyawan contains remaining 3 FOs and preserves query string
+        $this->actingAs($hr)->get(route('e-learning-karyawan.monitoring.index', [
+            'sort' => 'name_asc',
+            'page' => 2,
+        ]))->assertOk()
+            ->assertSee('Zeta Urgent')
+            ->assertDontSee('Aaron Clean');
+
+        // 2) sort = name_asc Page 1 -> Aaron Clean before Beta Medium
+        $this->actingAs($hr)->get(route('e-learning-karyawan.monitoring.index', [
+            'sort' => 'name_asc',
+        ]))->assertOk()
+            ->assertSeeInOrder(['Aaron Clean', 'Beta Medium', 'Member Fo 01']);
+
+        // 3) sort = latest_activity -> Page 1 has Aaron Clean (2 mins ago) + Member Fo 01..19 (6 days ago);
+        //    Page 2 has Member Fo 20 (6 days ago) -> Zeta Urgent (9 days ago) -> Beta Medium (12 days ago)
+        $this->actingAs($hr)->get(route('e-learning-karyawan.monitoring.index', [
+            'sort' => 'latest_activity',
+        ]))->assertOk()
+            ->assertSeeInOrder(['Aaron Clean', 'Member Fo 01', 'Member Fo 19'])
+            ->assertDontSee('Zeta Urgent');
+
+        $this->actingAs($hr)->get(route('e-learning-karyawan.monitoring.index', [
+            'sort' => 'latest_activity',
+            'page' => 2,
+        ]))->assertOk()
+            ->assertSeeInOrder(['Member Fo 20', 'Zeta Urgent', 'Beta Medium']);
+
+        // 4) Per Penugasan orders by action priority: failed -> waiting_essay_review -> overdue -> active -> passed
+        $waitingFo = $this->user('fo_essay_wait', 'fo');
+        $waitingFo->branches()->attach($branch->id, ['is_manager' => false, 'is_active' => true]);
+        $modEssay = $this->module('Prio2 Waiting Essay Mod');
+        $this->assign($waitingFo, $modEssay, 'waiting_essay_review', $branch, $hr);
+
+        $this->actingAs($hr)->get(route('e-learning-karyawan.monitoring.index', [
+            'view_mode' => 'assignment',
+            'page' => 1,
+        ]))->assertOk()
+            ->assertSeeInOrder([
+                'Zeta Urgent',             // rank 1: failed
+                'Prio2 Waiting Essay Mod', // rank 2: waiting_essay_review
+                'Modul Skala 2',           // rank 3: overdue (in_progress past due)
+                'Member Fo',               // rank 4: active (in_progress not overdue)
+            ]);
+
+        // Page 2 of Per Penugasan (items 21..27 out of 27 assignments) has the passed items at the very end (rank 5)
+        $this->actingAs($hr)->get(route('e-learning-karyawan.monitoring.index', [
+            'view_mode' => 'assignment',
+            'page' => 2,
+        ]))->assertOk()
+            ->assertSee('Modul Skala 3')
+            ->assertSee('Aaron Clean');
+    }
 }

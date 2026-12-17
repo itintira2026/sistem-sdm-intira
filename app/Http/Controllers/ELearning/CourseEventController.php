@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Division;
 use App\Models\ELearning\ELearningCourse;
 use App\Services\ELearning\CourseEventService;
+use App\Services\ELearning\ELearningCsvExportService;
 use App\Services\ELearning\ELearningPermissionService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,7 +16,8 @@ class CourseEventController extends Controller
     public function __construct(
         private readonly ELearningPermissionService $permissions,
         private readonly CourseEventService $courseService,
-        private readonly \App\Services\ELearning\TimezoneResolverService $timezoneResolver
+        private readonly \App\Services\ELearning\TimezoneResolverService $timezoneResolver,
+        private readonly ELearningCsvExportService $csvExports,
     ) {}
 
     public function index(Request $request)
@@ -258,5 +260,21 @@ class CourseEventController extends Controller
         return redirect()
             ->route('e-learning-karyawan.courses.index')
             ->with('success', "Event \"{$course->title}\" diarsipkan.");
+    }
+
+    public function exportCsv(Request $request, ELearningCourse $course)
+    {
+        $user = $request->user();
+        abort_unless($this->permissions->canAccessModuleBank($user), 403);
+
+        if ($user->hasRole('korwil') && ! $this->permissions->isSuperadminOrHr($user) && ! $user->hasRole('kadiv')) {
+            abort_unless(in_array($course->target_role, ELearningPermissionService::FIELD_ROLES, true), 403);
+        }
+
+        $validated = $request->validate([
+            'periode' => ['nullable', 'regex:'.ELearningCsvExportService::PERIODE_REGEX],
+        ]);
+
+        return $this->csvExports->exportCourse($user, $course, $validated['periode'] ?? null);
     }
 }

@@ -67,7 +67,10 @@
                             <span class="px-2.5 py-0.5 text-xs font-bold tracking-wide uppercase border rounded-md border-[#E8DEC8] bg-[#FAF6EE] text-[#8B6524]">
                                 Pencapaian Terbaru
                             </span>
-                            @include('e-learning.components.status-badge', ['status' => $highlightedAssignment->status])
+                            @include('e-learning.components.status-badge', [
+                                'status' => $highlightedAssignment->status,
+                                'label' => $highlightedAssignment->status === 'waiting_essay_review' ? 'Menunggu Koreksi (Under Review)' : null,
+                            ])
                         </div>
                         <h2 class="text-lg font-bold text-slate-900">{{ $hlTitle }}</h2>
                         <p class="text-sm text-slate-600 tabular-nums">
@@ -112,7 +115,10 @@
                         <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                             <div class="space-y-2.5 flex-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    @include('e-learning.components.status-badge', ['status' => $assignment->status])
+                                    @include('e-learning.components.status-badge', [
+                                        'status' => $assignment->status,
+                                        'label' => $assignment->status === 'waiting_essay_review' ? 'Menunggu Koreksi (Under Review)' : null,
+                                    ])
                                     @if ($isHighlighted)
                                         <span class="px-2 py-0.5 text-[11px] font-bold border rounded-md border-[#E8DEC8] bg-[#FAF6EE] text-[#8B6524]">
                                             Baru Selesai
@@ -149,6 +155,29 @@
                                         <dd class="mt-1 font-mono text-xs break-all text-slate-700">{{ $assignment->certificate_code ?: '—' }}</dd>
                                     </div>
                                 </dl>
+
+                                @php
+                                    $submittedAttempts = $assignment->relationLoaded('attempts')
+                                        ? $assignment->attempts
+                                        : collect();
+                                @endphp
+                                @if ($submittedAttempts->isNotEmpty())
+                                    <div class="flex flex-wrap items-center gap-2 pt-2">
+                                        @foreach ($submittedAttempts as $att)
+                                            @php
+                                                $attTypeLabel = $att->assessment?->type === 'pre_test' ? 'Pre-Test' : 'Post-Test';
+                                            @endphp
+                                            <a
+                                                href="{{ route('e-learning-karyawan.learn.attempt-review', $att) }}"
+                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border rounded-lg border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition"
+                                            >
+                                                <span>Lihat Jawaban Saya</span>
+                                                <span class="text-slate-400">&bull;</span>
+                                                <span class="tabular-nums">{{ $attTypeLabel }} #{{ $att->attempt_number }}</span>
+                                            </a>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </div>
 
                             @if ($assignment->status === 'passed' && $assignment->certificate_code)

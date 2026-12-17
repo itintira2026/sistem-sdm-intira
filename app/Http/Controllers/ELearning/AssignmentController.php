@@ -6,11 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Division;
 use App\Models\ELearning\ELearningAssignment;
+use App\Models\ELearning\ELearningCourse;
 use App\Models\ELearning\ELearningModule;
 use App\Models\User;
 use App\Services\ELearning\AssignmentService;
 use App\Services\ELearning\ELearningPermissionService;
 use App\Services\ELearning\TimezoneResolverService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
 
 class AssignmentController extends Controller
@@ -41,6 +44,172 @@ class AssignmentController extends Controller
             'waitingReviewCount' => $waitingReviewCount,
             'timezoneResolver' => $this->timezoneResolver,
             'permissions' => $this->permissions,
+        ]);
+    }
+
+    public function show(Request $request, ELearningAssignment $assignment)
+    {
+        $viewer = $request->user();
+        abort_unless($this->permissions->canAccessAssignmentWorkspace($viewer), 403);
+
+        $assignment->load([
+            'user',
+            'assignable' => fn (MorphTo $morphTo) => $morphTo->morphWith([
+                ELearningModule::class => [
+                    'assessments' => fn ($q) => $q->where('type', 'post_test')->where('is_active', true),
+                ],
+            ]),
+            'parent.assignable',
+            'assignedBy',
+            'assignedBranch',
+        ]);
+
+        abort_unless($this->permissions->canSuperviseAssignment($viewer, $assignment), 403);
+
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', 'in:assigned,pre_test_pending,in_progress,post_test_pending,waiting_essay_review,remedial,passed,failed,overdue'],
+            'branch_id' => ['nullable', 'integer'],
+        ]);
+
+        $batchBaseQuery = ELearningAssignment::query()
+            ->where('assignable_type', $assignment->assignable_type)
+            ->where('assignable_id', $assignment->assignable_id)
+            ->where('module_version', $assignment->module_version);
+
+        if ($assignment->parent_assignment_id !== null) {
+            $batchBaseQuery->whereNotNull('parent_assignment_id');
+            if ($assignment->parent?->assignable_id) {
+                $courseId = $assignment->parent->assignable_id;
+                $batchBaseQuery->whereHas('parent', fn (Builder $q) => $q->where('assignable_id', $courseId));
+            }
+        } else {
+            $batchBaseQuery->whereNull('parent_assignment_id');
+            if ($assignment->assigned_by_user_id !== null) {
+                $batchBaseQuery->where('assigned_by_user_id', $assignment->assigned_by_user_id);
+            }
+        }
+
+        // Enforce RBAC visibility on batch participants
+        if (! $this->permissions->isSuperadminOrHr($viewer) && ! $viewer->hasAnyRole(ELearningPermissionService::TOP_LEADERSHIP_ROLES)) {
+            if ($viewer->hasRole('korwil')) {
+                $korwilBranches = $viewer->branches()->where('branches.is_active', true)->pluck('branches.id');
+                $batchBaseQuery->where(function (Builder $q) use ($viewer, $korwilBranches): void {
+                    $q->where('assigned_by_user_id', $viewer->id);
+                    if ($korwilBranches->isNotEmpty()) {
+                        $q->orWhereIn('assigned_branch_id', $korwilBranches);
+                    }
+                });
+            } elseif ($viewer->hasRole('kadiv')) {
+                $divisionId = $viewer->division_id;
+                $isOwnerDivisionModule = $assignment->assignable instanceof ELearningModule
+                    && $divisionId !== null
+                    && (int) $assignment->assignable->owner_division_id === (int) $divisionId;
+
+                if (! $isOwnerDivisionModule) {
+                    $batchBaseQuery->where(function (Builder $q) use ($viewer, $divisionId): void {
+                        $q->where('assigned_by_user_id', $viewer->id);
+                        if ($divisionId !== null) {
+                            $q->orWhereHas('user', fn (Builder $uq) => $uq->where('division_id', $divisionId));
+                        }
+                    });
+                }
+            }
+        }
+
+        // Single-query 6 status KPI pills
+        $kpiAgg = (clone $batchBaseQuery)
+            ->selectRaw(
+                "COUNT(*) as total_count,
+                SUM(CASE WHEN status IN ('assigned', 'pre_test_pending') THEN 1 ELSE 0 END) as unstarted_count,
+                SUM(CASE WHEN status IN ('in_progress', 'post_test_pending', 'remedial') THEN 1 ELSE 0 END) as learning_count,
+                SUM(CASE WHEN status = 'waiting_essay_review' THEN 1 ELSE 0 END) as review_count,
+                SUM(CASE WHEN status = 'passed' THEN 1 ELSE 0 END) as passed_count,
+                SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed_count"
+            )
+            ->toBase()
+            ->first();
+
+        $kpis = [
+            'total' => (int) ($kpiAgg->total_count ?? 0),
+            'unstarted' => (int) ($kpiAgg->unstarted_count ?? 0),
+            'learning' => (int) ($kpiAgg->learning_count ?? 0),
+            'review' => (int) ($kpiAgg->review_count ?? 0),
+            'passed' => (int) ($kpiAgg->passed_count ?? 0),
+            'failed' => (int) ($kpiAgg->failed_count ?? 0),
+        ];
+
+        $participantQuery = (clone $batchBaseQuery)->with([
+            'user.roles',
+            'assignedBranch',
+            'assignable' => fn (MorphTo $morphTo) => $morphTo->morphWith([
+                ELearningModule::class => [
+                    'assessments' => fn ($q) => $q->where('type', 'post_test')->where('is_active', true),
+                ],
+            ]),
+            'parent.assignable',
+            'attempts' => fn ($q) => $q->whereNotNull('submitted_at')
+                ->with('assessment')
+                ->orderByDesc('attempt_number')
+                ->orderByDesc('id'),
+        ]);
+
+        if (! empty($filters['branch_id'])) {
+            $participantQuery->where('assigned_branch_id', (int) $filters['branch_id']);
+        }
+
+        if (! empty($filters['status'])) {
+            if ($filters['status'] === 'overdue') {
+                $participantQuery->overdue();
+            } else {
+                $participantQuery->where('status', $filters['status']);
+            }
+        }
+
+        if (! empty($filters['search'])) {
+            $needle = '%'.addcslashes(trim((string) $filters['search']), '%_\\').'%';
+            $participantQuery->where(function (Builder $q) use ($needle): void {
+                $q->where('participant_name_snapshot', 'like', $needle)
+                    ->orWhere('participant_branch_snapshot', 'like', $needle)
+                    ->orWhereHas('user', fn (Builder $uq) => $uq->where('name', 'like', $needle));
+            });
+        }
+
+        $participants = $participantQuery
+            ->orderByRaw("CASE
+                WHEN status = 'failed' THEN 1
+                WHEN status = 'waiting_essay_review' THEN 2
+                WHEN status = 'remedial' THEN 3
+                WHEN status != 'passed' THEN 4
+                ELSE 5
+            END ASC")
+            ->orderBy('participant_name_snapshot')
+            ->paginate(20)
+            ->withQueryString();
+
+        $branches = Branch::query()
+            ->whereIn('id', (clone $batchBaseQuery)->whereNotNull('assigned_branch_id')->distinct()->pluck('assigned_branch_id'))
+            ->orderBy('name')
+            ->get();
+
+        $courseContext = $assignment->assignable instanceof ELearningCourse
+            ? $assignment->assignable
+            : ($assignment->parent?->assignable instanceof ELearningCourse ? $assignment->parent->assignable : null);
+
+        $canAddLateJoiners = $courseContext !== null
+            && $courseContext->status === 'published'
+            && $this->permissions->canManageCourses($viewer);
+
+        return view('e-learning.assignments.show', [
+            'assignment' => $assignment,
+            'participants' => $participants,
+            'kpis' => $kpis,
+            'filters' => $filters,
+            'branches' => $branches,
+            'courseContext' => $courseContext,
+            'canAddLateJoiners' => $canAddLateJoiners,
+            'permissions' => $this->permissions,
+            'timezoneResolver' => $this->timezoneResolver,
         ]);
     }
 

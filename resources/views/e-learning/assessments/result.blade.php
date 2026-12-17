@@ -45,7 +45,14 @@
                 <a class="w-full el-btn el-btn-primary" href="{{ route('e-learning-karyawan.learn.module', $assignment) }}">Lanjut ke Materi</a>
             @elseif ($attempt->status === 'waiting_review')
                 <div class="p-4 border rounded-xl border-amber-200 bg-amber-50/70 text-amber-900">
-                    <h2 class="font-bold">Menunggu Penilaian Esai / Berkas</h2>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-bold">Menunggu Penilaian Esai / Berkas</h2>
+                        @include('e-learning.components.status-badge', [
+                            'status' => 'waiting_essay_review',
+                            'label' => 'Menunggu Koreksi (Under Review)',
+                            'size' => 'xs',
+                        ])
+                    </div>
                     <p class="mt-1 text-sm">Skor Pilihan Ganda telah tercatat. Nilai akhir akan terbit setelah seluruh jawaban esai dan berkas selesai diperiksa.</p>
                 </div>
                 @if ($attempt->pg_score !== null)
@@ -151,15 +158,24 @@
                 @endif
             @endif
 
-            <div class="flex flex-wrap items-center justify-center gap-4 pt-2 border-t border-slate-100">
-                @if ($assignment?->parent)
-                    <a class="min-h-[44px] inline-flex items-center text-sm font-semibold text-[#0B6B2E] hover:underline" href="{{ route('e-learning-karyawan.learn.course', $assignment->parent) }}">
-                        Kembali ke Event Besar
-                    </a>
-                @endif
-                <a class="min-h-[44px] inline-flex items-center text-sm font-semibold text-slate-600 hover:text-slate-900" href="{{ route('e-learning-karyawan.learn.index') }}">
-                    Kembali ke Belajar Saya
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                <a
+                    href="{{ route('e-learning-karyawan.learn.attempt-review', $attempt) }}"
+                    class="w-full sm:w-auto el-btn el-btn-secondary"
+                >
+                    Lihat Jawaban Saya
                 </a>
+
+                <div class="flex flex-wrap items-center justify-center gap-4">
+                    @if ($assignment?->parent)
+                        <a class="min-h-[44px] inline-flex items-center text-sm font-semibold text-[#0B6B2E] hover:underline" href="{{ route('e-learning-karyawan.learn.course', $assignment->parent) }}">
+                            Kembali ke Event Besar
+                        </a>
+                    @endif
+                    <a class="min-h-[44px] inline-flex items-center text-sm font-semibold text-slate-600 hover:text-slate-900" href="{{ route('e-learning-karyawan.learn.index') }}">
+                        Kembali ke Belajar Saya
+                    </a>
+                </div>
             </div>
         </section>
     </main>

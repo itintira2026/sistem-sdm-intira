@@ -4,10 +4,13 @@ namespace App\Http\Controllers\ELearning;
 
 use App\Http\Controllers\Controller;
 use App\Models\ELearning\ELearningAssignment;
+use App\Models\ELearning\ELearningAttempt;
+use App\Models\ELearning\ELearningAttemptAnswer;
 use App\Models\ELearning\ELearningCourse;
 use App\Models\ELearning\ELearningModule;
 use App\Services\ELearning\LearningPlayerService;
 use App\Services\ELearning\TimezoneResolverService;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -23,11 +26,57 @@ class LearningSpaceController extends Controller
         $user = $request->user();
         $filters = $request->only(['status']);
         $assignments = $this->playerService->learnerAssignmentsQuery($user, $filters)
-            ->paginate(12)
+            ->with([
+                'assignable' => fn (MorphTo $morphTo) => $morphTo->morphWith([
+                    ELearningModule::class => ['division'],
+                ]),
+                'attempts' => fn ($q) => $q->whereNotNull('submitted_at')
+                    ->orderByDesc('attempt_number')
+                    ->orderByDesc('id'),
+            ])
+            ->paginate(24)
             ->withQueryString();
+
+        $collection = $assignments->getCollection();
+
+        $isLockedOut = fn (ELearningAssignment $a): bool => $a->status === 'failed'
+            || ($a->status !== 'passed' && $a->is_overdue);
+
+        $zoneActive = $collection
+            ->filter(fn (ELearningAssignment $a): bool => in_array($a->status, ['in_progress', 'remedial', 'assigned', 'pre_test_pending', 'post_test_pending'], true)
+                && ! $isLockedOut($a))
+            ->sortBy(function (ELearningAssignment $a): array {
+                $progressRank = match ($a->status) {
+                    'in_progress', 'remedial', 'post_test_pending' => 0,
+                    'pre_test_pending' => 1,
+                    default => 2,
+                };
+                $hasDue = $a->due_date !== null ? 0 : 1;
+                $dueTimestamp = $a->due_date?->getTimestamp() ?? PHP_INT_MAX;
+                $assignedDesc = -1 * ($a->assigned_at?->getTimestamp() ?? 0);
+
+                return [$progressRank, $hasDue, $dueTimestamp, $assignedDesc, -$a->id];
+            })
+            ->values();
+
+        $zoneUnderReview = $collection
+            ->filter(fn (ELearningAssignment $a): bool => $a->status === 'waiting_essay_review')
+            ->values();
+
+        $zoneArchive = $collection
+            ->filter(fn (ELearningAssignment $a): bool => $a->status === 'passed' || $isLockedOut($a))
+            ->values();
+
+        $stickyActiveTask = $zoneActive->first(
+            fn (ELearningAssignment $a): bool => in_array($a->status, ['in_progress', 'remedial', 'post_test_pending'], true)
+        ) ?? $zoneActive->first();
 
         return view('e-learning.learn.index', [
             'assignments' => $assignments,
+            'zoneActive' => $zoneActive,
+            'zoneUnderReview' => $zoneUnderReview,
+            'zoneArchive' => $zoneArchive,
+            'stickyActiveTask' => $stickyActiveTask,
             'filters' => $filters,
             'timezoneResolver' => $this->timezoneResolver,
         ]);
@@ -207,6 +256,53 @@ class LearningSpaceController extends Controller
         return redirect()
             ->route('e-learning-karyawan.learn.module', $updated)
             ->with('success', $message);
+    }
+
+    public function reviewAttempt(Request $request, ELearningAttempt $attempt)
+    {
+        $attempt->load([
+            'assignment.assignable',
+            'assignment.parent.assignable',
+            'assignment.assignedBranch',
+            'assessment.module',
+            'answers.question.options',
+            'answers.selectedOption',
+            'gradedBy',
+        ]);
+
+        $assignment = $attempt->assignment;
+        abort_unless($assignment && (int) $assignment->user_id === (int) $request->user()->id, 403);
+        abort_if($attempt->submitted_at === null && $attempt->status === 'in_progress', 404);
+
+        $answers = $attempt->answers
+            ->sortBy(fn (ELearningAttemptAnswer $answer): string => sprintf(
+                '%06d-%010d',
+                (int) ($answer->question?->sort_order ?? 999999),
+                (int) $answer->id
+            ))
+            ->values();
+
+        $canRevealCorrectAnswers = in_array($assignment->status, ['passed', 'failed'], true);
+        $isUnderReview = $attempt->status === 'waiting_review' || $assignment->status === 'waiting_essay_review';
+
+        return view('e-learning.learn.attempt-review', [
+            'attempt' => $attempt,
+            'assignment' => $assignment,
+            'answers' => $answers,
+            'canRevealCorrectAnswers' => $canRevealCorrectAnswers,
+            'isUnderReview' => $isUnderReview,
+            'timezoneResolver' => $this->timezoneResolver,
+        ]);
+    }
+
+    public function downloadOwnAnswerFile(Request $request, ELearningAttempt $attempt, ELearningAttemptAnswer $answer)
+    {
+        $assignment = $attempt->assignment;
+        abort_unless($assignment && (int) $assignment->user_id === (int) $request->user()->id, 403);
+        abort_unless((int) $answer->attempt_id === (int) $attempt->id && $answer->file_path, 404);
+        abort_unless(Storage::disk('local')->exists($answer->file_path), 404);
+
+        return Storage::disk('local')->download($answer->file_path, basename($answer->file_path));
     }
 
     private function extractYoutubeId(?string $url): ?string

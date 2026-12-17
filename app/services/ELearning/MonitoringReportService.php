@@ -6,6 +6,7 @@ use App\Models\ELearning\ELearningAssignment;
 use App\Models\ELearning\ELearningCourse;
 use App\Models\ELearning\ELearningModule;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -83,6 +84,8 @@ class MonitoringReportService
                 'eLearningAssignments as total_assignments_count' => fn (Builder $q) => $this->applyFilters($q, $viewer, $filters),
                 'eLearningAssignments as passed_assignments_count' => fn (Builder $q) => $this->applyFilters($q, $viewer, $filters)
                     ->where('e_learning_assignments.status', 'passed'),
+                'eLearningAssignments as in_progress_assignments_count' => fn (Builder $q) => $this->applyFilters($q, $viewer, $filters)
+                    ->whereIn('e_learning_assignments.status', ['assigned', 'pre_test_pending', 'in_progress', 'post_test_pending', 'remedial']),
                 'eLearningAssignments as overdue_assignments_count' => fn (Builder $q) => $this->applyFilters($q, $viewer, $filters)
                     ->where('e_learning_assignments.status', '!=', 'passed')
                     ->overdue(),
@@ -288,6 +291,15 @@ class MonitoringReportService
             $builder->overdue();
         } elseif (! empty($filters['status'])) {
             $builder->where('e_learning_assignments.status', $filters['status']);
+        }
+
+        if (! empty($filters['periode']) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $filters['periode']) === 1) {
+            $start = Carbon::createFromFormat('Y-m', (string) $filters['periode'], config('app.timezone'))->startOfMonth()->format('Y-m-d H:i:s');
+            $end = Carbon::createFromFormat('Y-m', (string) $filters['periode'], config('app.timezone'))->endOfMonth()->format('Y-m-d H:i:s');
+            $builder->where(function (Builder $periodeQuery) use ($start, $end): void {
+                $periodeQuery->whereBetween('e_learning_assignments.assigned_at', [$start, $end])
+                    ->orWhereBetween('e_learning_assignments.completed_at', [$start, $end]);
+            });
         }
 
         if (! empty($filters['search'])) {

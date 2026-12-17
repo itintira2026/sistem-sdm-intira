@@ -125,15 +125,20 @@
             </summary>
             <div class="mt-2.5 space-y-2">
                 @foreach ($sortedAttempts as $attempt)
-                    <div class="flex flex-col justify-between gap-1 p-3 text-xs border rounded-lg border-slate-200/80 bg-slate-50/50 sm:flex-row tabular-nums">
+                    <div class="flex flex-col justify-between gap-2 p-3 text-xs border rounded-lg border-slate-200/80 bg-slate-50/50 sm:flex-row sm:items-center tabular-nums">
                         <span class="font-medium text-slate-800">
                             {{ strtoupper(str_replace('_', ' ', $attempt->assessment?->type ?? 'tes')) }} &bull; Attempt #{{ $attempt->attempt_number }} &bull; {{ strtoupper($attempt->status) }} &bull; {{ $attempt->submitted_at?->format('d/m/Y H:i') ?? 'Belum dikumpulkan' }}
                         </span>
-                        <span class="text-slate-600">
-                            PG {{ $attempt->pg_score !== null ? number_format($attempt->pg_score, 1).'%' : '—' }} &bull;
-                            Esai {{ $attempt->essay_score !== null ? number_format($attempt->essay_score, 1).'%' : '—' }} &bull;
-                            Akhir <strong class="text-slate-900">{{ $attempt->total_score !== null ? number_format($attempt->total_score, 1).'%' : '—' }}</strong>
-                        </span>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="text-slate-600">
+                                PG {{ $attempt->pg_score !== null ? number_format($attempt->pg_score, 1).'%' : '—' }} &bull;
+                                Esai {{ $attempt->essay_score !== null ? number_format($attempt->essay_score, 1).'%' : '—' }} &bull;
+                                Akhir <strong class="text-slate-900">{{ $attempt->total_score !== null ? number_format($attempt->total_score, 1).'%' : '—' }}</strong>
+                            </span>
+                            <a href="{{ route('e-learning-karyawan.monitoring.attempt', $attempt) }}" class="font-semibold text-[#0B6B2E] hover:underline">
+                                Lihat Jawaban
+                            </a>
+                        </div>
                     </div>
                 @endforeach
             </div>

@@ -14,9 +14,18 @@
                     {{ $employee->division?->name ?: $employee->displayBranchName() }}
                 </p>
             </div>
-            <a href="{{ route('e-learning-karyawan.monitoring.index') }}" class="el-btn el-btn-secondary shrink-0">
-                Daftar Monitoring
-            </a>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <form method="GET" action="{{ route('e-learning-karyawan.monitoring.employee-export-csv', $employee) }}" class="flex flex-wrap items-center gap-1.5">
+                    <label for="profile-export-periode" class="sr-only">Periode Bulan (YYYY-MM)</label>
+                    <input id="profile-export-periode" name="periode" type="month" value="{{ request('periode') }}" class="el-input !min-h-[40px] !py-1.5 !text-xs w-36" title="Filter bulan tugas/selesai (opsional)">
+                    <button type="submit" class="el-btn el-btn-secondary !min-h-[40px] !py-1.5 !text-xs">
+                        Export CSV Profil
+                    </button>
+                </form>
+                <a href="{{ route('e-learning-karyawan.monitoring.index') }}" class="el-btn el-btn-secondary shrink-0">
+                    Daftar Monitoring
+                </a>
+            </div>
         </div>
     </x-slot>
 

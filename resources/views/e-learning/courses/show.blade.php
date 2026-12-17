@@ -17,7 +17,14 @@
                     Tenggat Kadiv: {{ $course->module_selection_deadline?->format('d/m/Y H:i') ?? 'Fleksibel' }}
                 </p>
             </div>
-            <div class="flex flex-wrap gap-2 shrink-0">
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <form method="GET" action="{{ route('e-learning-karyawan.courses.export-csv', $course) }}" class="flex flex-wrap items-center gap-1.5">
+                    <label for="course-export-periode" class="sr-only">Periode Bulan (YYYY-MM)</label>
+                    <input id="course-export-periode" name="periode" type="month" value="{{ request('periode') }}" class="el-input !min-h-[40px] !py-1.5 !text-xs w-36" title="Filter bulan tugas/selesai (opsional)">
+                    <button type="submit" class="el-btn el-btn-secondary !min-h-[40px] !py-1.5 !text-xs">
+                        Export CSV Event
+                    </button>
+                </form>
                 @if ($canManageEvents && $course->status !== 'archived')
                     <a href="{{ route('e-learning-karyawan.courses.edit', $course) }}" class="el-btn el-btn-secondary">Ubah / Perpanjang Tenggat</a>
                 @endif

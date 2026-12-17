@@ -374,6 +374,48 @@ class ELearningPermissionService
                 ->exists();
     }
 
+    public function canViewLearnerProfile(User $viewer, User|ELearningAssignment $target): bool
+    {
+        if ($target instanceof User) {
+            return $this->canViewEmployeeProfile($viewer, $target);
+        }
+
+        if ($target->user !== null) {
+            return $this->canViewEmployeeProfile($viewer, $target->user);
+        }
+
+        if ($this->hasGlobalMonitoringAccess($viewer)) {
+            return true;
+        }
+
+        if ($target->assigned_branch_id === null) {
+            return false;
+        }
+
+        if ($viewer->hasRole('korwil')) {
+            return in_array($target->participant_role_snapshot, ['fo', 'manager'], true)
+                && $viewer->branches()
+                    ->where('branches.is_active', true)
+                    ->where('branches.id', $target->assigned_branch_id)
+                    ->exists();
+        }
+
+        if ($this->isAreaManagerOnly($viewer)) {
+            if ($target->participant_role_snapshot !== 'fo') {
+                return false;
+            }
+
+            $branchIds = $viewer->managedBranches()->where('branches.is_active', true)->pluck('branches.id');
+            if ($branchIds->isEmpty()) {
+                $branchIds = $viewer->branches()->where('branches.is_active', true)->pluck('branches.id');
+            }
+
+            return $branchIds->contains((int) $target->assigned_branch_id);
+        }
+
+        return false;
+    }
+
     public function canSuperviseAssignment(User $user, ELearningAssignment $assignment): bool
     {
         if ($this->isSuperadminOrHr($user)) {

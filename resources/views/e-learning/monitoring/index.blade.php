@@ -6,7 +6,7 @@
         $viewMode = $viewMode ?? ($filters['view_mode'] ?? 'employee');
         $sort = $sort ?? ($filters['sort'] ?? 'priority');
         $activeScope = $filters['scope'] ?? '';
-        $hasAdvancedFilters = collect(['korwil_id', 'division_id', 'branch_id', 'role', 'status', 'search'])
+        $hasAdvancedFilters = collect(['korwil_id', 'division_id', 'branch_id', 'role', 'status', 'periode', 'search'])
             ->contains(fn ($key) => ! empty($filters[$key]));
         $cleanFilters = collect($filters)->filter(fn ($v) => $v !== null && $v !== '')->all();
         $baseQueryWithoutScope = collect($cleanFilters)->except(['scope', 'page'])->all();
@@ -46,9 +46,17 @@
                 <h1 class="mt-0.5 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Monitoring Tim &amp; Lapangan</h1>
                 <p class="mt-1 text-sm text-slate-600">Pantau penugasan, progres, hasil, dan tenggat belajar dalam satu tampilan.</p>
             </div>
-            <a href="{{ route('e-learning-karyawan.monitoring.export', $exportParams) }}" class="el-btn el-btn-secondary shrink-0">
-                Ekspor Excel
-            </a>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <a href="{{ route('e-learning-karyawan.monitoring.export-csv', array_merge($exportParams, ['mode' => 'summary'])) }}" class="el-btn el-btn-secondary !min-h-[40px] !py-1.5 !text-xs">
+                    CSV Ringkasan
+                </a>
+                <a href="{{ route('e-learning-karyawan.monitoring.export-csv', array_merge($exportParams, ['mode' => 'detailed'])) }}" class="el-btn el-btn-secondary !min-h-[40px] !py-1.5 !text-xs">
+                    CSV Rincian
+                </a>
+                <a href="{{ route('e-learning-karyawan.monitoring.export', $exportParams) }}" class="el-btn el-btn-secondary !min-h-[40px] !py-1.5 !text-xs">
+                    Ekspor Excel
+                </a>
+            </div>
         </div>
     </x-slot>
 
@@ -276,7 +284,12 @@
                     </select>
                 </div>
 
-                <div class="sm:col-span-2">
+                <div>
+                    <label for="periode" class="block mb-1 text-xs font-semibold text-slate-600">Periode Bulan</label>
+                    <input id="periode" name="periode" type="month" value="{{ $filters['periode'] ?? '' }}" class="w-full el-input">
+                </div>
+
+                <div>
                     <label for="search" class="block mb-1 text-xs font-semibold text-slate-600">Cari Peserta / Materi / Cabang</label>
                     <input id="search" name="search" value="{{ $filters['search'] ?? '' }}" type="search" placeholder="Nama, judul materi, atau cabang" class="w-full el-input">
                 </div>

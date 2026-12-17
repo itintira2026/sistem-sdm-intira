@@ -17,7 +17,14 @@
                     Divisi: {{ $module->ownerDivision?->name ?? $module->division?->name ?? 'Umum' }}
                 </p>
             </div>
-            <div class="flex flex-wrap gap-2 shrink-0">
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <form method="GET" action="{{ route('e-learning-karyawan.modules.export-csv', $module) }}" class="flex flex-wrap items-center gap-1.5">
+                    <label for="module-export-periode" class="sr-only">Periode Bulan (YYYY-MM)</label>
+                    <input id="module-export-periode" name="periode" type="month" value="{{ request('periode') }}" class="el-input !min-h-[40px] !py-1.5 !text-xs w-36" title="Filter bulan tugas/selesai (opsional)">
+                    <button type="submit" class="el-btn el-btn-secondary !min-h-[40px] !py-1.5 !text-xs">
+                        Export CSV Modul
+                    </button>
+                </form>
                 @if ($canManage)
                     <a href="{{ route('e-learning-karyawan.modules.questions.index', $module) }}" class="el-btn el-btn-primary">
                         Kelola Soal

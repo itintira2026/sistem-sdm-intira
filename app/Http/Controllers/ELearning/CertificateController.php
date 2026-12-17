@@ -22,9 +22,18 @@ class CertificateController extends Controller
         $assignments = ELearningAssignment::query()
             ->where('user_id', $user->id)
             ->where(function ($query): void {
-                $query->whereNotNull('completed_at')->orWhereIn('status', ['passed', 'failed', 'remedial']);
+                $query->whereNotNull('completed_at')
+                    ->orWhereIn('status', ['passed', 'failed', 'remedial', 'waiting_essay_review']);
             })
-            ->with(['assignable', 'parent.assignable', 'assignedBy'])
+            ->with([
+                'assignable',
+                'parent.assignable',
+                'assignedBy',
+                'attempts' => fn ($q) => $q->whereNotNull('submitted_at')
+                    ->with('assessment')
+                    ->orderByDesc('attempt_number')
+                    ->orderByDesc('id'),
+            ])
             ->orderByDesc('completed_at')
             ->orderByDesc('assigned_at')
             ->paginate(15);

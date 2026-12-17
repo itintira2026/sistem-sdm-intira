@@ -9,6 +9,7 @@ use App\Models\Division;
 use App\Models\ELearning\ELearningAssessment;
 use App\Models\ELearning\ELearningModule;
 use App\Models\ELearning\ELearningQuestion;
+use App\Services\ELearning\ELearningCsvExportService;
 use App\Services\ELearning\ELearningPermissionService;
 use App\Services\ELearning\ModuleBankService;
 use App\Services\ELearning\QuestionBankService;
@@ -25,7 +26,8 @@ class ModuleBankController extends Controller
         private readonly ELearningPermissionService $permissions,
         private readonly ModuleBankService $moduleBank,
         private readonly QuestionBankService $questionBank,
-        private readonly QuestionImportPreviewService $importPreviewService
+        private readonly QuestionImportPreviewService $importPreviewService,
+        private readonly ELearningCsvExportService $csvExports,
     ) {}
 
     public function index(Request $request)
@@ -105,6 +107,18 @@ class ModuleBankController extends Controller
             'canManage' => $canSeeAnswerKeys,
             'canSeeAnswerKeys' => $canSeeAnswerKeys,
         ]);
+    }
+
+    public function exportCsv(Request $request, ELearningModule $module)
+    {
+        $user = $request->user();
+        abort_unless($this->permissions->canViewModuleCatalog($user, $module), 403);
+
+        $validated = $request->validate([
+            'periode' => ['nullable', 'regex:'.ELearningCsvExportService::PERIODE_REGEX],
+        ]);
+
+        return $this->csvExports->exportModule($user, $module, $validated['periode'] ?? null);
     }
 
     public function edit(Request $request, ELearningModule $module)

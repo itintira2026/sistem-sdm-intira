@@ -199,12 +199,18 @@ Route::middleware('auth')->group(function () {
             Route::get('/modules/{assignment}/pdf', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'streamPdf'])->name('pdf');
             Route::post('/modules/{assignment}/heartbeat', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'heartbeat'])->name('heartbeat');
             Route::post('/modules/{assignment}/complete', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'complete'])->name('complete');
+            Route::get('/attempts/{attempt}/review', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'reviewAttempt'])->name('attempt-review');
+            Route::get('/attempts/{attempt}/answers/{answer}/file', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'downloadOwnAnswerFile'])->name('attempt-answer-file');
         });
         Route::get('/certificates', [\App\Http\Controllers\ELearning\CertificateController::class, 'index'])->name('certificates.index');
         Route::get('/certificates/verify', [\App\Http\Controllers\ELearning\CertificateController::class, 'verify'])->name('certificates.verify');
         Route::get('/certificates/{assignment}/pdf', [\App\Http\Controllers\ELearning\CertificateController::class, 'download'])->name('certificates.download');
         Route::get('/monitoring/export', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'export'])->name('monitoring.export');
+        Route::get('/monitoring/export-csv', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'exportCsv'])->name('monitoring.export-csv');
+        Route::get('/monitoring/employees/{employee}/export-csv', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'exportEmployeeCsv'])->whereNumber('employee')->name('monitoring.employee-export-csv');
         Route::get('/monitoring/employees/{employee}', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'profile'])->whereNumber('employee')->name('monitoring.profile');
+        Route::get('/monitoring/attempts/{attempt}', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'inspectAttempt'])->whereNumber('attempt')->name('monitoring.attempt');
+        Route::get('/monitoring/answers/{answer}/file', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'downloadAnswerFile'])->whereNumber('answer')->name('monitoring.answer-file');
         Route::get('/monitoring', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'index'])->name('monitoring.index');
 
         Route::prefix('grading')->name('grading.')->group(function () {
@@ -227,6 +233,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [\App\Http\Controllers\ELearning\AssignmentController::class, 'index'])->name('index');
             Route::get('/create', [\App\Http\Controllers\ELearning\AssignmentController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\ELearning\AssignmentController::class, 'store'])->name('store');
+            Route::get('/{assignment}', [\App\Http\Controllers\ELearning\AssignmentController::class, 'show'])->whereNumber('assignment')->name('show');
             Route::post('/bulk-reset-attempt', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'bulkResetAttempts'])->name('bulk-reset-attempt');
             Route::post('/{assignment}/reset-attempt', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'resetAttempt'])->name('reset-attempt');
             Route::delete('/{assignment}', [\App\Http\Controllers\ELearning\AssignmentController::class, 'destroy'])->name('destroy');
@@ -237,6 +244,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/create', [\App\Http\Controllers\ELearning\CourseEventController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\ELearning\CourseEventController::class, 'store'])->name('store');
             Route::get('/{course}', [\App\Http\Controllers\ELearning\CourseEventController::class, 'show'])->name('show');
+            Route::get('/{course}/export-csv', [\App\Http\Controllers\ELearning\CourseEventController::class, 'exportCsv'])->name('export-csv');
             Route::get('/{course}/edit', [\App\Http\Controllers\ELearning\CourseEventController::class, 'edit'])->name('edit');
             Route::put('/{course}', [\App\Http\Controllers\ELearning\CourseEventController::class, 'update'])->name('update');
             Route::post('/{course}/select-modules', [\App\Http\Controllers\ELearning\CourseEventController::class, 'selectModules'])->name('select-modules');
@@ -252,6 +260,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/questions/template', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'downloadTemplate'])->name('questions.template');
 
             Route::get('/{module}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'show'])->name('show');
+            Route::get('/{module}/export-csv', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'exportCsv'])->name('export-csv');
             Route::get('/{module}/edit', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'edit'])->name('edit');
             Route::put('/{module}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'update'])->name('update');
             Route::patch('/{module}/deactivate', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'deactivate'])->name('deactivate');

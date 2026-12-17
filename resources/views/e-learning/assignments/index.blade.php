@@ -127,7 +127,11 @@
                                 </div>
 
                                 <div>
-                                    <h2 class="text-base font-bold leading-snug text-slate-900">{{ $assignment->assignable?->title ?? 'Modul' }}</h2>
+                                    <h2 class="text-base font-bold leading-snug text-slate-900">
+                                        <a href="{{ route('e-learning-karyawan.assignments.show', $assignment) }}" class="transition hover:text-[#0B6B2E]">
+                                            {{ $assignment->assignable?->title ?? 'Modul' }}
+                                        </a>
+                                    </h2>
                                     <p class="mt-1 text-sm font-semibold text-slate-700">{{ $assignment->participant_name_snapshot }}</p>
                                     <p class="text-xs text-slate-500">
                                         {{ strtoupper($assignment->participant_role_snapshot) }} &bull;
@@ -161,37 +165,39 @@
                                 </dl>
                             </div>
 
-                            @if ($canCancel || $canAddAttempt)
-                                <div class="pt-3 mt-3 space-y-2 border-t border-slate-100">
-                                    @if ($canAddAttempt)
-                                        <form method="POST" action="{{ route('e-learning-karyawan.assignments.reset-attempt', $assignment) }}"
-                                            data-el-confirm="Pilih jumlah tambahan percobaan untuk peserta {{ $assignment->participant_name_snapshot }} (riwayat attempt lama tetap tersimpan)."
-                                            data-el-confirm-title="+ Tambah Percobaan"
-                                            data-el-confirm-btn="+1 Tambah Percobaan"
-                                            data-el-confirm-attempts="1"
-                                            data-el-confirm-variant="primary">
-                                            @csrf
-                                            <button type="submit" class="w-full el-btn border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
-                                                + Tambah Percobaan
-                                            </button>
-                                        </form>
-                                    @endif
+                            <div class="pt-3 mt-3 space-y-2 border-t border-slate-100">
+                                <a href="{{ route('e-learning-karyawan.assignments.show', $assignment) }}" class="w-full el-btn el-btn-secondary">
+                                    Detail Batch &amp; Peserta
+                                </a>
 
-                                    @if ($canCancel)
-                                        <form method="POST" action="{{ route('e-learning-karyawan.assignments.destroy', $assignment) }}"
-                                            data-el-confirm="Batalkan dan hapus penugasan ini? Hanya dapat dilakukan sebelum peserta mulai mengerjakan."
-                                            data-el-confirm-title="Batalkan Penugasan"
-                                            data-el-confirm-btn="Ya, Batalkan"
-                                            data-el-confirm-variant="danger">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="w-full px-3 py-2 text-xs font-semibold transition border rounded-xl border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 min-h-[44px]">
-                                                Batalkan Penugasan
-                                            </button>
-                                        </form>
-                                    @endif
-                                </div>
-                            @endif
+                                @if ($canAddAttempt)
+                                    <form method="POST" action="{{ route('e-learning-karyawan.assignments.reset-attempt', $assignment) }}"
+                                        data-el-confirm="Pilih jumlah tambahan percobaan untuk peserta {{ $assignment->participant_name_snapshot }} (riwayat attempt lama tetap tersimpan)."
+                                        data-el-confirm-title="+ Tambah Percobaan"
+                                        data-el-confirm-btn="+1 Tambah Percobaan"
+                                        data-el-confirm-attempts="1"
+                                        data-el-confirm-variant="primary">
+                                        @csrf
+                                        <button type="submit" class="w-full el-btn border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
+                                            + Tambah Percobaan
+                                        </button>
+                                    </form>
+                                @endif
+
+                                @if ($canCancel)
+                                    <form method="POST" action="{{ route('e-learning-karyawan.assignments.destroy', $assignment) }}"
+                                        data-el-confirm="Batalkan dan hapus penugasan ini? Hanya dapat dilakukan sebelum peserta mulai mengerjakan."
+                                        data-el-confirm-title="Batalkan Penugasan"
+                                        data-el-confirm-btn="Ya, Batalkan"
+                                        data-el-confirm-variant="danger">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="w-full px-3 py-2 text-xs font-semibold transition border rounded-xl border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 min-h-[44px]">
+                                            Batalkan Penugasan
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         </article>
                     @endforeach
                 </div>

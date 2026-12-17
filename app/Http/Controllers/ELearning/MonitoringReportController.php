@@ -8,13 +8,16 @@ use App\Models\Branch;
 use App\Models\Division;
 use App\Models\ELearning\ELearningAssignment;
 use App\Models\ELearning\ELearningAttempt;
+use App\Models\ELearning\ELearningAttemptAnswer;
 use App\Models\ELearning\ELearningCourse;
 use App\Models\ELearning\ELearningModule;
 use App\Models\User;
+use App\Services\ELearning\ELearningCsvExportService;
 use App\Services\ELearning\ELearningPermissionService;
 use App\Services\ELearning\MonitoringReportService;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -29,6 +32,7 @@ class MonitoringReportController extends Controller
         private readonly ELearningPermissionService $permissions,
         private readonly MonitoringReportService $reports,
         private readonly \App\Services\ELearning\TimezoneResolverService $timezoneResolver,
+        private readonly ELearningCsvExportService $csvExports,
     ) {}
 
     public function index(Request $request)
@@ -46,6 +50,7 @@ class MonitoringReportController extends Controller
             'role' => ['nullable', Rule::in($this->permissions->monitoringRoleOptions($viewer))],
             'status' => ['nullable', 'in:'.implode(',', self::STATUSES)],
             'scope' => ['nullable', 'in:active,history'],
+            'periode' => ['nullable', 'regex:'.ELearningCsvExportService::PERIODE_REGEX],
             'search' => ['nullable', 'string', 'max:120'],
         ]);
 
@@ -121,6 +126,7 @@ class MonitoringReportController extends Controller
             'role' => ['nullable', Rule::in($this->permissions->monitoringRoleOptions($viewer))],
             'status' => ['nullable', 'in:'.implode(',', self::STATUSES)],
             'scope' => ['nullable', 'in:active,history'],
+            'periode' => ['nullable', 'regex:'.ELearningCsvExportService::PERIODE_REGEX],
             'search' => ['nullable', 'string', 'max:120'],
         ]);
         $rows = $this->reports->assignmentsQuery($viewer, $filters)
@@ -130,6 +136,44 @@ class MonitoringReportController extends Controller
             new MonitoringReportExcelExport($rows),
             'monitoring-e-learning.xlsx'
         );
+    }
+
+    public function exportCsv(Request $request)
+    {
+        $viewer = $request->user();
+        abort_unless($this->permissions->canViewMonitoring($viewer), 403);
+
+        $filters = $request->validate([
+            'mode' => ['nullable', 'in:summary,detailed'],
+            'sort' => ['nullable', 'in:priority,name_asc,latest_activity'],
+            'korwil_id' => ['nullable', 'integer'],
+            'division_id' => ['nullable', 'integer'],
+            'branch_id' => ['nullable', 'integer'],
+            'role' => ['nullable', Rule::in($this->permissions->monitoringRoleOptions($viewer))],
+            'status' => ['nullable', 'in:'.implode(',', self::STATUSES)],
+            'scope' => ['nullable', 'in:active,history'],
+            'periode' => ['nullable', 'regex:'.ELearningCsvExportService::PERIODE_REGEX],
+            'search' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $mode = $filters['mode'] ?? 'summary';
+        $sort = $filters['sort'] ?? 'priority';
+
+        return $mode === 'detailed'
+            ? $this->csvExports->exportMonitoringDetailed($viewer, $filters, $sort)
+            : $this->csvExports->exportMonitoringSummary($viewer, $filters, $sort);
+    }
+
+    public function exportEmployeeCsv(Request $request, User $employee)
+    {
+        $viewer = $request->user();
+        abort_unless($this->permissions->canViewEmployeeProfile($viewer, $employee), 403);
+
+        $validated = $request->validate([
+            'periode' => ['nullable', 'regex:'.ELearningCsvExportService::PERIODE_REGEX],
+        ]);
+
+        return $this->csvExports->exportEmployeeProfile($employee, $validated['periode'] ?? null);
     }
 
     public function profile(Request $request, User $employee)
@@ -280,6 +324,71 @@ class MonitoringReportController extends Controller
     private function profileAssignmentsQuery(User $employee)
     {
         return ELearningAssignment::query()->where('user_id', $employee->id);
+    }
+
+    public function inspectAttempt(Request $request, ELearningAttempt $attempt)
+    {
+        $viewer = $request->user();
+        $attempt->load([
+            'assignment.user.roles',
+            'assignment.user.branches',
+            'assignment.assignable',
+            'assignment.parent.assignable',
+            'assignment.assignedBranch',
+            'assignment.watchLogs',
+            'assessment.module',
+            'answers.question.options',
+            'answers.selectedOption',
+            'gradedBy',
+        ]);
+
+        $assignment = $attempt->assignment;
+        abort_unless($assignment !== null && $this->permissions->canViewLearnerProfile($viewer, $assignment), 403);
+
+        $answers = $attempt->answers
+            ->sortBy(fn (ELearningAttemptAnswer $answer): string => sprintf(
+                '%06d-%010d',
+                (int) ($answer->question?->sort_order ?? 999999),
+                (int) $answer->id
+            ))
+            ->values();
+
+        $watchLogs = $assignment->watchLogs;
+        $totalWatchedSeconds = (int) $watchLogs->sum('duration_seconds');
+        $completedWatchSessions = $watchLogs->filter(
+            fn ($log): bool => (bool) $log->is_completed_session && $log->ended_at !== null
+        )->count();
+
+        $assessmentDurationSeconds = ($attempt->started_at && $attempt->submitted_at)
+            ? max(0, (int) $attempt->started_at->diffInSeconds($attempt->submitted_at))
+            : null;
+
+        return view('e-learning.monitoring.attempt', [
+            'attempt' => $attempt,
+            'assignment' => $assignment,
+            'answers' => $answers,
+            'watchSummary' => [
+                'total_seconds' => $totalWatchedSeconds,
+                'completed_sessions' => $completedWatchSessions,
+                'total_sessions' => $watchLogs->count(),
+                'replay_count' => $assignment->replay_count,
+            ],
+            'assessmentDurationSeconds' => $assessmentDurationSeconds,
+            'timezoneResolver' => $this->timezoneResolver,
+            'permissions' => $this->permissions,
+        ]);
+    }
+
+    public function downloadAnswerFile(Request $request, ELearningAttemptAnswer $answer)
+    {
+        $viewer = $request->user();
+        $answer->load(['attempt.assignment.user', 'attempt.assignment.assignedBranch']);
+        $assignment = $answer->attempt?->assignment;
+
+        abort_unless($assignment !== null && $this->permissions->canViewLearnerProfile($viewer, $assignment), 403);
+        abort_unless($answer->file_path && Storage::disk('local')->exists($answer->file_path), 404);
+
+        return Storage::disk('local')->download($answer->file_path, basename($answer->file_path));
     }
 
 }

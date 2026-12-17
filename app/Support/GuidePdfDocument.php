@@ -135,7 +135,7 @@ final class GuidePdfDocument
                 $extraImages[] = ['file' => 'create-task-period', 'title' => 'Bulan KPI dan jadwal tugas baru', 'cues' => [
                     'Bulan KPI dimulai dari bulan berjalan dan dapat diganti. Semua tanggal tugas baru berada di bulan pilihan.',
                     'Sekali memakai satu Tanggal Tugas. Harian dan Kumulatif menampilkan tanggal mulai serta selesai, paling lambat akhir bulan.',
-                    'Contoh Sekali 20 November: pengisian pada tanggal 20; keputusan atasan boleh kemudian. Untuk rapat tanggal lain, buat tugas Sekali terpisah. Mengganti bulan menghapus tanggal yang tidak sesuai.',
+                    'Contoh Sekali tanggal 20: pengisian pada tanggal 20 pada bulan terpilih; keputusan atasan boleh kemudian. Untuk rapat tanggal lain, buat tugas Sekali terpisah. Mengganti bulan menghapus tanggal yang tidak sesuai.',
                 ]];
             }
             $chapters[] = ['flow' => $flow, 'appendix' => in_array($slug, $cases, true), 'image' => $images[$slug] ?? null, 'extraImages' => $extraImages];

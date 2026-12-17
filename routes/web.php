@@ -199,6 +199,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/modules/{assignment}/pdf', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'streamPdf'])->name('pdf');
             Route::post('/modules/{assignment}/heartbeat', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'heartbeat'])->name('heartbeat');
             Route::post('/modules/{assignment}/complete', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'complete'])->name('complete');
+            Route::post('/modules/{assignment}/report-video-error', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'reportVideoError'])->name('report-video-error');
             Route::get('/attempts/{attempt}/review', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'reviewAttempt'])->name('attempt-review');
             Route::get('/attempts/{attempt}/answers/{answer}/file', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'downloadOwnAnswerFile'])->name('attempt-answer-file');
         });
@@ -257,9 +258,11 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'index'])->name('index');
             Route::get('/create', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'store'])->name('store');
+            Route::post('/check-youtube', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'checkYoutube'])->name('check-youtube');
             Route::get('/questions/template', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'downloadTemplate'])->name('questions.template');
 
             Route::get('/{module}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'show'])->name('show');
+            Route::post('/{module}/recheck-youtube', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'recheckYoutube'])->name('recheck-youtube');
             Route::get('/{module}/export-csv', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'exportCsv'])->name('export-csv');
             Route::get('/{module}/edit', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'edit'])->name('edit');
             Route::put('/{module}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'update'])->name('update');

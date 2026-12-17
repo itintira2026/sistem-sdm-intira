@@ -36,7 +36,7 @@ try {
     ...['fo','am','korwil','staff'].map(role=>({name:role+'-task-board',selector:'[data-task-board]',viewportWidth:1100,endSelector:'nav',cues:['[data-board-section="active"] h3','[data-board-section="upcoming"] h3','nav div p'],height:1800})),
     ...['fo','am','korwil','staff'].map(role=>({name:role+'-task-history',selector:'[data-my-kpi]',viewportWidth:1100,cues:['[aria-current="page"]','h3','summary'],height:1800})),
     {name:'create-task-period',source:'create-task',selector:'[data-task-period]',cues:['input[name="kpi_month"]','input[name="repeat_mode"]','input[name="task_date"]'],height:1050},
-    ...['am','korwil','director'].map(role=>({name:role+'-approval',selector:'main form',cues:['input[name="entry_ids[]"]','input[name="result"]','button[type="submit"]'],height:800})),
+    ...['am','korwil','director'].map(role=>({name:role+'-approval',selector:'main form[method="POST"]',cues:['input[name="entry_ids[]"]','input[name="result"]','button[type="submit"]'],height:800})),
     ...['am','korwil'].flatMap(role=>[
       {name:role+'-supervisor',selector:'main [x-data]',cues:['input[type="search"]','input[name="entries[1][result]"]','form button'],height:1000},
       {name:role+'-validation',selector:'main',cues:['.text-yellow-700',role==='am'?'input[name="check_status"]':'input[name="status"]','textarea[name="catatan"]'],height:1150},

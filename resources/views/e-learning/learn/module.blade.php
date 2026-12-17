@@ -245,6 +245,27 @@
                                         Lanjutkan Menonton
                                     </button>
                                 </div>
+
+                                {{-- 5) Friendly Error Curtain on YT onError (100/101/150) --}}
+                                <div
+                                    id="yt-error-overlay"
+                                    x-show="videoErrorCode !== null"
+                                    x-cloak
+                                    @contextmenu.prevent
+                                    class="absolute inset-0 z-40 flex flex-col items-center justify-center p-6 text-center select-none el-yt-curtain"
+                                >
+                                    <p class="max-w-md text-sm font-bold text-white sm:text-base">
+                                        Video materi sedang tidak dapat diputar (akses video dibatasi atau sedang diperbarui). Progres Anda tetap aman&mdash;silakan coba lagi nanti atau hubungi atasan/HR.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        id="yt-error-reload-btn"
+                                        @click.stop="window.location.reload()"
+                                        class="mt-4 el-btn el-btn-primary shadow-lg !px-5"
+                                    >
+                                        Coba Muat Ulang
+                                    </button>
+                                </div>
                             </div>
 
                             {{-- Custom HTML Controls Bar (remains visible inside outer fullscreen wrapper) --}}
@@ -476,6 +497,7 @@
             (function () {
                 const videoId = @json($youtubeId);
                 const heartbeatUrl = @json(route('e-learning-karyawan.learn.heartbeat', $assignment));
+                const reportErrorUrl = @json(route('e-learning-karyawan.learn.report-video-error', $assignment));
                 const csrfToken = @json(csrf_token());
                 const completedBtnLabel = @json($hasActivePostTest ? 'Lanjut ke Post-Test' : 'Tandai Selesai');
                 const initialAccessTimestamp = @json($watermarkAccessAt);
@@ -570,6 +592,8 @@
                         isMuted: false,
                         isFullscreen: false,
                         autoPausedByBlur: false,
+                        videoErrorCode: null,
+                        errorReported: false,
                         watermarkIndex: 0,
                         accessTimestamp: initialAccessTimestamp,
 
@@ -756,6 +780,22 @@
                                         } else if (e.data === YT.PlayerState.UNSTARTED || e.data === YT.PlayerState.CUED) {
                                             self.playerState = 'unstarted';
                                             stopTimers();
+                                        }
+                                    },
+                                    onError: function (e) {
+                                        stopTimers();
+                                        self.videoErrorCode = String(e.data ?? 'unknown');
+                                        if (!self.errorReported) {
+                                            self.errorReported = true;
+                                            fetch(reportErrorUrl, {
+                                                method: 'POST',
+                                                headers: {
+                                                    'Content-Type': 'application/json',
+                                                    'Accept': 'application/json',
+                                                    'X-CSRF-TOKEN': csrfToken
+                                                },
+                                                body: JSON.stringify({ error_code: self.videoErrorCode })
+                                            }).catch(() => null);
                                         }
                                     }
                                 }

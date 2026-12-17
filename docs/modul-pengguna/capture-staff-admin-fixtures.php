@@ -17,7 +17,7 @@ $staffEntry->validation_status = 'approved';
 $staffAssignee->setRelation('entries', collect([$staffEntry]));
 $staffSummary = $personalSummary;
 $staffSummary['composition']['divisions'] = ['finance'=>.86];
-$write('staff-kpi', view('tasks.my-kpi', $staffSummary + ['startOfMonth' => $month, 'prevMonth' => $month->copy()->subMonth(), 'nextMonth' => $month->copy()->addMonth(), 'monthlyKpi' => null, 'breakdown' => collect([['task' => $staffTask, 'assignee' => $staffAssignee, 'weight' => 24, 'percentage' => 80, 'contribution' => 19.2]]), 'composition' => ['total' => .86, 'task' => .8, 'result' => .9, 'task_weight' => .4, 'result_weight' => .6]])->render());
+$write('staff-kpi', view('tasks.my-kpi', $staffSummary + ['showTaskWeights' => true, 'month' => $month->month, 'year' => $month->year, 'startOfMonth' => $month, 'prevMonth' => $month->copy()->subMonth(), 'nextMonth' => $month->copy()->addMonth(), 'monthlyKpi' => null, 'breakdown' => collect([['task' => $staffTask, 'assignee' => $staffAssignee, 'weight' => 24, 'percentage' => 80, 'contribution' => 19.2]]), 'composition' => ['total' => .86, 'task' => .8, 'result' => .9, 'task_weight' => .4, 'result_weight' => .6]])->render());
 $admin = $person(801, 'Superadmin Contoh', 'superadmin');
 Illuminate\Support\Facades\Auth::setUser($admin);
 $write('admin-user', view('management_data.user.create', ['roles' => collect(['fo', 'manager', 'korwil', 'staff', 'kadiv'])->map(fn ($r) => new Spatie\Permission\Models\Role(['name' => $r, 'guard_name' => 'web']))])->render());
@@ -28,5 +28,6 @@ $reportRow = ['user' => $staff, 'branch' => 'Cabang Contoh', 'divisions' => ['fi
     'total' => ['tone' => 'green', 'label' => '86%'], 'excluded' => 0, 'coverage' => null, 'items' => [], 'moves' => [], 'notes' => [], 'task_details' => ['mode' => 'composed', 'divisions' => []]];
 $write('admin-finalization', view('kpi-reconciliation.index', ['role' => 'staff', 'roles' => ['fo' => 'FO', 'manager' => 'AM', 'korwil' => 'Korwil', 'staff' => 'Staff', 'kadiv' => 'Kadiv'], 'month' => Carbon\Carbon::parse('2026-10-01'),
     'branchId' => null, 'branches' => collect([$branch]), 'mode' => 'unfinalized', 'finalizedAt' => null, 'isSuperadmin' => true, 'scoped' => false, 'multiBranch' => [],
+    'users' => new Illuminate\Pagination\LengthAwarePaginator([$staff], 1, 20, 1, ['path' => '/kpi-reconciliation']),
     'report' => ['rows' => [$reportRow], 'divisionKeys' => ['finance'], 'stats' => ['users' => 1, 'average' => 86, 'scored' => 1, 'attention' => 0]]])->render());
 $write('admin-modules',view('guide-modules.index',['modules' => $cards, 'installed' => true])->render());

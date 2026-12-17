@@ -8,6 +8,7 @@ use App\Models\ELearning\ELearningCourse;
 use App\Services\ELearning\CourseEventService;
 use App\Services\ELearning\ELearningCsvExportService;
 use App\Services\ELearning\ELearningPermissionService;
+use App\Services\ELearning\YoutubeVerificationService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -18,6 +19,7 @@ class CourseEventController extends Controller
         private readonly CourseEventService $courseService,
         private readonly \App\Services\ELearning\TimezoneResolverService $timezoneResolver,
         private readonly ELearningCsvExportService $csvExports,
+        private readonly YoutubeVerificationService $youtubeVerifier,
     ) {}
 
     public function index(Request $request)
@@ -221,11 +223,29 @@ class CourseEventController extends Controller
         $user = $request->user();
         abort_unless($this->permissions->canManageCourses($user), 403);
 
+        $courseModules = $course->items()->with('module')->get()->pluck('module')->filter();
+        $preFlight = $this->youtubeVerifier->preFlightCheckModules($courseModules, 4);
+
+        if (! empty($preFlight['blocked'])) {
+            $names = collect($preFlight['blocked'])->pluck('title')->implode(', ');
+
+            return back()->withErrors([
+                'course' => "Penerbitan Event dibatalkan: Video YouTube pada modul ({$names}) tidak dapat diputar (Pribadi / dihapus / embed dimatikan). Perbaiki akses video sebelum menerbitkan.",
+            ]);
+        }
+
         $result = $this->courseService->publishCourse($user, $course);
 
-        return redirect()
+        $redirect = redirect()
             ->route('e-learning-karyawan.courses.show', $result['course'])
             ->with('success', "Event berhasil diterbitkan dan didistribusikan ke {$result['distributed_users']} peserta aktif.");
+
+        if (! empty($preFlight['timeouts'])) {
+            $timeoutNames = collect($preFlight['timeouts'])->pluck('title')->implode(', ');
+            $redirect->with('warning', "Peringatan: Koneksi ke YouTube lambat saat memeriksa modul ({$timeoutNames}), namun Event tetap diterbitkan.");
+        }
+
+        return $redirect;
     }
 
     public function enrollLateJoiners(Request $request, ELearningCourse $course)

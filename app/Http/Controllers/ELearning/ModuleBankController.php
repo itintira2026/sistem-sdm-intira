@@ -14,6 +14,7 @@ use App\Services\ELearning\ELearningPermissionService;
 use App\Services\ELearning\ModuleBankService;
 use App\Services\ELearning\QuestionBankService;
 use App\Services\ELearning\QuestionImportPreviewService;
+use App\Services\ELearning\YoutubeVerificationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +29,7 @@ class ModuleBankController extends Controller
         private readonly QuestionBankService $questionBank,
         private readonly QuestionImportPreviewService $importPreviewService,
         private readonly ELearningCsvExportService $csvExports,
+        private readonly YoutubeVerificationService $youtubeVerifier,
     ) {}
 
     public function index(Request $request)
@@ -421,6 +423,56 @@ class ModuleBankController extends Controller
             ->with('success', "{$savedCount} soal berhasil diimpor ke modul \"{$module->title}\".");
     }
 
+    public function checkYoutube(Request $request)
+    {
+        $user = $request->user();
+        abort_unless(
+            $this->permissions->canManageModule($user) || $this->permissions->canAccessModuleBank($user),
+            403
+        );
+
+        $validated = $request->validate([
+            'url' => ['required', 'string', 'max:2000'],
+        ]);
+
+        return response()->json($this->youtubeVerifier->verifyUrl($validated['url'], 5));
+    }
+
+    public function recheckYoutube(Request $request, ELearningModule $module)
+    {
+        $user = $request->user();
+        abort_unless(
+            $this->permissions->canManageModule($user, $module) || $this->permissions->canViewModuleCatalog($user, $module),
+            403
+        );
+
+        if ($module->content_type !== 'youtube') {
+            return back();
+        }
+
+        $result = $this->youtubeVerifier->verifyUrl($module->content_url, 5);
+
+        if ($result['status'] === 'ok') {
+            $module->update([
+                'last_video_error_at' => null,
+                'last_video_error_code' => null,
+            ]);
+
+            return back()->with('success', 'Akses video YouTube terverifikasi aktif dan dapat diputar.');
+        }
+
+        if ($result['status'] === 'blocked') {
+            $module->update([
+                'last_video_error_at' => now(),
+                'last_video_error_code' => (string) ($result['http_status'] ?? 'blocked'),
+            ]);
+
+            return back()->withErrors(['youtube' => $result['message'] ?? 'Video tidak dapat diputar.']);
+        }
+
+        return back()->with('warning', $result['message'] ?? 'Koneksi ke YouTube lambat. Silakan coba beberapa saat lagi.');
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -440,9 +492,18 @@ class ModuleBankController extends Controller
             ],
             'zoom_passcode' => ['nullable', 'string', 'max:100'],
             'min_duration_seconds' => ['nullable', 'integer', 'min:0', 'max:86400'],
-            'youtube_duration_seconds' => ['nullable', 'integer', 'min:0', 'max:86400'],
+            'youtube_duration_seconds' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'max:86400',
+                Rule::requiredIf(fn () => $request->input('content_type') === 'youtube'),
+            ],
             'is_public_library' => ['nullable', 'boolean'],
             'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.ModuleBankService::MAX_PDF_KB],
+        ], [
+            'youtube_duration_seconds.required' => 'Durasi video YouTube wajib terisi (klik "Ambil Data Video" atau isi manual jika jaringan lambat).',
+            'youtube_duration_seconds.min' => 'Durasi video YouTube minimal 1 detik.',
         ]);
     }
 }

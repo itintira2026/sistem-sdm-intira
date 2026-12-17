@@ -40,6 +40,8 @@ class ELearningModule extends Model
         'owner_division_id',
         'created_by',
         'is_active',
+        'last_video_error_at',
+        'last_video_error_code',
     ];
 
     protected $casts = [
@@ -48,6 +50,7 @@ class ELearningModule extends Model
         'is_public_library' => 'boolean',
         'version' => 'integer',
         'is_active' => 'boolean',
+        'last_video_error_at' => 'datetime',
     ];
 
     public function division(): BelongsTo

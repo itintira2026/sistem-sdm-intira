@@ -48,18 +48,24 @@ foreach (['fo'=>'fo', 'am'=>'manager', 'korwil'=>'korwil', 'staff'=>'staff'] as 
     $board=(new App\Support\MyTaskBoard)->build($items,collect(['2026-11-12','2026-11-13','2026-11-14','2026-11-15','2026-11-16']), '2026-11-15','2026-11',$boardProgress);
     $pagination=fn($rows,$perPage,$pageName)=>new Illuminate\Pagination\LengthAwarePaginator($rows,$rows->count(),$perPage,1,['path'=>'/tasks/my-tasks','pageName'=>$pageName]);
     $month=Carbon\Carbon::parse('2026-11-01');
+    request()->setRouteResolver(fn()=>null);
     $boardHtml=view('tasks.my-tasks',[
-        'todayEntries'=>$pagination($todayExamples,5,'today_page'),'todayCounts'=>['pending'=>1,'approved'=>1,'rejected'=>1],'todayStatus'=>'all',
+        'todayEntries'=>$pagination($todayExamples,5,'today_page'),'todayCounts'=>['pending'=>1,'approved'=>1,'corrected'=>0,'rejected'=>1],'todayStatus'=>'all',
         'previousPending'=>collect([(object)['kpi_month'=>'2026-10','total'=>2]]),
         'activeAssignees'=>$board['active'],'upcomingAssignees'=>$board['upcoming'], 'history'=>$pagination($board['history'],8,'selesai_page'),
         'selfRecordAssignees'=>$pagination(collect(),5,'self_record_page'), 'startOfMonth'=>$month,
+        'taskDivisionOptions'=>collect([$task->division])->filter(),
         'prevMonth'=>$month->copy()->subMonth(),'nextMonth'=>$month->copy()->addMonth(), 'month'=>11,'year'=>2026,
     ])->render();
     $write($key.'-task-board',$boardHtml);
     $write($key.'-shell',$boardHtml,true);
-    request()->setRouteResolver(fn()=>Illuminate\Support\Facades\Route::getRoutes()->getByName('tasks.my-kpi'));
+    $kpiRoute=Illuminate\Support\Facades\Route::getRoutes()->getByName('tasks.my-kpi');
+    $kpiRoute->bind(request());
+    request()->setRouteResolver(fn()=>$kpiRoute);
     $write($key.'-task-history', view('tasks.my-kpi', [
         'tab'=>'history', 'history'=>$pagination($board['history'],8,'history_page'),
+        'historyDivisions'=>collect([$task->division])->filter(), 'selectedDivision'=>null,
+        'month'=>$month->month, 'year'=>$month->year,
         'startOfMonth'=>$month, 'prevMonth'=>$month->copy()->subMonth(), 'nextMonth'=>$month->copy()->addMonth(),
     ])->render());
 }

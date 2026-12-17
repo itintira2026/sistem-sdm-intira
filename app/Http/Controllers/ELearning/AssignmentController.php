@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\ELearning\AssignmentService;
 use App\Services\ELearning\ELearningPermissionService;
 use App\Services\ELearning\TimezoneResolverService;
+use App\Services\ELearning\YoutubeVerificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
@@ -21,7 +22,8 @@ class AssignmentController extends Controller
     public function __construct(
         private readonly ELearningPermissionService $permissions,
         private readonly AssignmentService $assignmentService,
-        private readonly TimezoneResolverService $timezoneResolver
+        private readonly TimezoneResolverService $timezoneResolver,
+        private readonly YoutubeVerificationService $youtubeVerifier,
     ) {}
 
     public function index(Request $request)
@@ -290,6 +292,13 @@ class AssignmentController extends Controller
         ]);
 
         $module = ELearningModule::findOrFail($validated['module_id']);
+        $preFlight = $this->youtubeVerifier->preFlightCheckModules([$module], 4);
+        if (! empty($preFlight['blocked'])) {
+            return back()->withInput()->withErrors([
+                'module_id' => "Penugasan dibatalkan: Video YouTube pada modul \"{$module->title}\" tidak dapat diputar (Pribadi / dihapus / embed dimatikan). Periksa modul terlebih dahulu.",
+            ]);
+        }
+
         $created = $this->assignmentService->assignStandaloneModule(
             $user,
             $module,
@@ -300,9 +309,15 @@ class AssignmentController extends Controller
 
         $count = count($created);
 
-        return redirect()
+        $redirect = redirect()
             ->route('e-learning-karyawan.assignments.index')
             ->with('success', "Berhasil menugaskan modul \"{$module->title}\" kepada {$count} peserta.");
+
+        if (! empty($preFlight['timeouts'])) {
+            $redirect->with('warning', "Peringatan: Koneksi ke YouTube lambat saat memverifikasi \"{$module->title}\", namun penugasan tetap dibuat.");
+        }
+
+        return $redirect;
     }
 
     public function destroy(Request $request, ELearningAssignment $assignment)

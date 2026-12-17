@@ -51,7 +51,7 @@ $month=Carbon\Carbon::parse('2026-11-01');
 $entry->validation_status='approved'; $entry->value_number=8;
 $assignee->setRelation('entries',collect([$entry]));
 $personalSummary = require __DIR__.'/personal-summary-fixture.php';
-$write('my-kpi', view('tasks.my-kpi', $personalSummary + ['startOfMonth'=>$month,'prevMonth'=>$month->copy()->subMonth(),'nextMonth'=>$month->copy()->addMonth(),'monthlyKpi'=>null,'breakdown'=>collect([['task'=>$task,'assignee'=>$assignee,'weight'=>24,'percentage'=>80,'contribution'=>19.2]]),'composition'=>['total'=>.86,'task'=>.8,'result'=>.9,'task_weight'=>.4,'result_weight'=>.6]])->render());
+$write('my-kpi', view('tasks.my-kpi', $personalSummary + ['showTaskWeights'=>true,'month'=>$month->month,'year'=>$month->year,'startOfMonth'=>$month,'prevMonth'=>$month->copy()->subMonth(),'nextMonth'=>$month->copy()->addMonth(),'monthlyKpi'=>null,'breakdown'=>collect([['task'=>$task,'assignee'=>$assignee,'weight'=>24,'percentage'=>80,'contribution'=>19.2]]),'composition'=>['total'=>.86,'task'=>.8,'result'=>.9,'task_weight'=>.4,'result_weight'=>.6]])->render());
 $write('fo-report', view('daily-reports-fo.index', ['branch'=>$branch,'branchTime'=>Carbon\Carbon::parse('2026-11-15 09:00'),'needShiftSelection'=>true])->render());
 $cards=[];
 foreach(App\Support\GuideModuleRoles::LABELS as $key=>$label) {

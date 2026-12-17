@@ -69,6 +69,8 @@ class ELearningAssignment extends Model
         'last_reset_by_user_id',
         'last_reset_at',
         'certificate_code',
+        'last_video_error_at',
+        'last_video_error_code',
     ];
 
     protected $casts = [
@@ -89,6 +91,7 @@ class ELearningAssignment extends Model
         'attempt_count' => 'integer',
         'reset_count' => 'integer',
         'last_reset_at' => 'datetime',
+        'last_video_error_at' => 'datetime',
     ];
 
     protected static function booted(): void

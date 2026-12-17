@@ -163,8 +163,9 @@ class Phase2ModuleAndQuestionBankTest extends TestCase
                 'description' => 'SOP Keamanan IT',
                 'division_id' => $divIt->id,
                 'content_type' => 'youtube',
-                'content_url' => 'https://www.youtube.com/watch?v=abc123',
+                'content_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
                 'min_duration_seconds' => 60,
+                'youtube_duration_seconds' => 60,
                 'is_public_library' => '0',
             ])
             ->assertRedirect();

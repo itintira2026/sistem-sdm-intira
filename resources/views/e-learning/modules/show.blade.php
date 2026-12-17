@@ -43,6 +43,43 @@
     <div class="max-w-5xl px-4 py-6 mx-auto space-y-5 sm:px-6">
         @include('e-learning.components.ui-shell')
 
+        @if (session('success'))
+            <div class="p-4 text-sm font-medium border rounded-xl border-emerald-200 bg-emerald-50 text-[#0B6B2E]" role="status">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if (session('warning'))
+            <div class="p-4 text-sm font-medium border rounded-xl border-amber-200 bg-amber-50 text-amber-900" role="status">
+                {{ session('warning') }}
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="p-4 text-sm border rounded-xl border-rose-200 bg-rose-50 text-rose-800" role="alert">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
+        @if ($module->content_type === 'youtube' && $module->last_video_error_at)
+            <div class="flex flex-col gap-3 p-4 border rounded-xl border-rose-300 bg-rose-50 text-rose-900 sm:flex-row sm:items-center sm:justify-between" role="alert">
+                <div>
+                    <p class="text-sm font-bold">Kendala Pemutaran Video Terdeteksi</p>
+                    <p class="mt-0.5 text-xs">
+                        Terakhir dilaporkan pada <strong>{{ $module->last_video_error_at->format('d/m/Y H:i') }}</strong>
+                        (Kode: <span class="font-mono font-semibold">{{ $module->last_video_error_code ?: 'unknown' }}</span>).
+                        Periksa pengaturan privasi/embed YouTube lalu klik Cek Ulang Akses Video.
+                    </p>
+                </div>
+                <form method="POST" action="{{ route('e-learning-karyawan.modules.recheck-youtube', $module) }}" class="shrink-0">
+                    @csrf
+                    <button type="submit" class="el-btn el-btn-danger !min-h-[38px] !py-1.5 !px-4 !text-xs">
+                        Cek Ulang Akses Video
+                    </button>
+                </form>
+            </div>
+        @endif
+
         <section class="p-5 space-y-3 el-card sm:p-6">
             <h2 class="text-base font-bold text-slate-900">Informasi Materi</h2>
             <p class="text-sm leading-6 text-slate-600">{{ $module->description ?: 'Tidak ada deskripsi tambahan.' }}</p>
@@ -69,11 +106,21 @@
                     </a>
                 </div>
             @elseif ($module->content_url)
-                <div class="pt-3 text-sm">
-                    <span class="font-semibold text-slate-700">Tautan Materi:</span>
-                    <a href="{{ $module->content_url }}" target="_blank" rel="noopener noreferrer" class="text-[#0B6B2E] underline break-all">
-                        {{ $module->content_url }}
-                    </a>
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 text-sm">
+                    <div>
+                        <span class="font-semibold text-slate-700">Tautan Materi:</span>
+                        <a href="{{ $module->content_url }}" target="_blank" rel="noopener noreferrer" class="text-[#0B6B2E] underline break-all">
+                            {{ $module->content_url }}
+                        </a>
+                    </div>
+                    @if ($module->content_type === 'youtube')
+                        <form method="POST" action="{{ route('e-learning-karyawan.modules.recheck-youtube', $module) }}">
+                            @csrf
+                            <button type="submit" class="el-btn el-btn-secondary !min-h-[38px] !py-1.5 !px-3.5 !text-xs">
+                                Cek Ulang Akses Video
+                            </button>
+                        </form>
+                    @endif
                 </div>
             @endif
         </section>

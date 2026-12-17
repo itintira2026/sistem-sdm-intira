@@ -1,6 +1,6 @@
 # Modul PDF pengguna
 
-Modul tersedia untuk **FO, Kadiv, AM, Korwil, Direktur, Staff, dan Superadmin**, versi 1.3. PDF A4 memakai logo aplikasi, alur per role, gambar tampilan dengan data contoh, daftar isi bertaut, dan nomor halaman. Langkah utama ada di depan; contoh pengaturan dan arti pilihan lanjutan dikelompokkan setelahnya. Modul Superadmin berfokus pada operasional KPI.
+Modul tersedia untuk **FO, Kadiv, AM, Korwil, Direktur, Staff, dan Superadmin**, versi 1.4. PDF A4 memakai logo aplikasi, alur per role, gambar tampilan dengan data contoh, daftar isi bertaut, dan nomor halaman. Langkah utama ada di depan; contoh pengaturan dan arti pilihan lanjutan dikelompokkan setelahnya. Modul Superadmin berfokus pada operasional KPI.
 
 ## Penggunaan di aplikasi
 
@@ -34,7 +34,7 @@ Gunakan PHP yang sesuai `composer.lock` (lingkungan pengembangan ini memakai PHP
 ```powershell
 # Gambar yang sudah disimpan digunakan kembali.
 php artisan guide-modules:build
-php artisan guide-modules:build --role=fo --module-version=1.3
+php artisan guide-modules:build --role=fo --module-version=1.4
 php artisan guide-modules:build --role=am --role=korwil --role=direktur
 php artisan guide-modules:build --role=staff --role=superadmin
 ```
@@ -59,7 +59,7 @@ Pemeriksaan PDF opsional di mesin pengembangan:
 
 ```powershell
 python -m pip install --target storage/framework/testing/pdf-tools pypdfium2 pypdf
-python docs/modul-pengguna/verify-pdfs.py --version=1.3
+python docs/modul-pengguna/verify-pdfs.py --version=1.4
 python docs/modul-pengguna/verify-pdfs.py --role=am --role=korwil --role=direktur
 python docs/modul-pengguna/verify-pdfs.py --role=staff --role=superadmin
 ```
@@ -72,7 +72,7 @@ Sebelum menjalankan migrasi, gunakan prosedur backup database seperti biasa. Unt
 
 ```powershell
 php artisan migrate --path=database/migrations/2026_11_15_000001_create_guide_modules_table.php --force
-php artisan guide-modules:build --module-version=1.3 --publish
+php artisan guide-modules:build --module-version=1.4 --publish
 ```
 
 Tanpa `--role`, perintah membangun/menerbitkan semua modul yang sumbernya tersedia. Untuk melengkapi AM/Korwil/Direktur tanpa mengganti PDF FO/Kadiv yang sudah direview:

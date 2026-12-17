@@ -480,7 +480,7 @@ Bedakan nilai 0 dari data Belum lengkap. Periksa isian yang belum diputuskan dan
 
 #### 4. Tindak lanjuti sesuai kewenangan
 
-Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; koordinasikan pengaturan/koreksi kepada pengelolanya.
+Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; gunakan Ekspor Tugas Tim (Excel) dari halaman KPI Tim bila memerlukan rekap tugas anggota, atau koordinasikan pengaturan/koreksi kepada pengelolanya.
 
 **Setelah selesai**
 
@@ -720,7 +720,7 @@ Bedakan nilai 0 dari data Belum lengkap. Periksa isian yang belum diputuskan dan
 
 #### 4. Tindak lanjuti sesuai kewenangan
 
-Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; koordinasikan pengaturan/koreksi kepada pengelolanya.
+Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; gunakan Ekspor Tugas Tim (Excel) dari halaman KPI Tim bila memerlukan rekap tugas anggota, atau koordinasikan pengaturan/koreksi kepada pengelolanya.
 
 **Setelah selesai**
 
@@ -1109,7 +1109,7 @@ Bedakan nilai 0 dari data Belum lengkap. Periksa isian yang belum diputuskan dan
 
 #### 4. Tindak lanjuti sesuai kewenangan
 
-Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; koordinasikan pengaturan/koreksi kepada pengelolanya.
+Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; gunakan Ekspor Tugas Tim (Excel) dari halaman KPI Tim bila memerlukan rekap tugas anggota, atau koordinasikan pengaturan/koreksi kepada pengelolanya.
 
 **Setelah selesai**
 
@@ -1540,7 +1540,7 @@ Bedakan nilai 0 dari data Belum lengkap. Periksa isian yang belum diputuskan dan
 
 #### 4. Tindak lanjuti sesuai kewenangan
 
-Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; koordinasikan pengaturan/koreksi kepada pengelolanya.
+Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; gunakan Ekspor Tugas Tim (Excel) dari halaman KPI Tim bila memerlukan rekap tugas anggota, atau koordinasikan pengaturan/koreksi kepada pengelolanya.
 
 **Setelah selesai**
 
@@ -1612,7 +1612,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka atau Checklist sesuai kebutuhan |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Sekali/Harian/Kumulatif sesuai pekerjaan |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima sendiri atau Atasan langsung |
 | Target | Isi target jika Angka |
 
@@ -1690,7 +1690,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Sekali |
-| Jadwal | Bulan KPI November 2026, Tanggal Tugas 20 November: isi pada tanggal 20; keputusan atasan boleh kemudian. Rapat tanggal lain dibuat sebagai tugas Sekali terpisah. |
+| Jadwal | Contoh Tanggal Tugas tanggal 20 pada Bulan KPI terpilih: isi pada tanggal 20; keputusan atasan boleh kemudian. Rapat tanggal lain dibuat sebagai tugas Sekali terpisah. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 10 dokumen |
 
@@ -1768,7 +1768,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Harian |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 5 kunjungan per hari |
 
@@ -1846,7 +1846,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Kumulatif |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 10 dokumen selama periode |
 
@@ -1926,7 +1926,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Checklist |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Harian |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Atasan langsung |
 | Target | Tidak diperlukan untuk Checklist |
 
@@ -2875,7 +2875,7 @@ Bedakan nilai 0 dari data Belum lengkap. Periksa isian yang belum diputuskan dan
 
 #### 4. Tindak lanjuti sesuai kewenangan
 
-Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; koordinasikan pengaturan/koreksi kepada pengelolanya.
+Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; gunakan Ekspor Tugas Tim (Excel) dari halaman KPI Tim bila memerlukan rekap tugas anggota, atau koordinasikan pengaturan/koreksi kepada pengelolanya.
 
 **Setelah selesai**
 
@@ -2947,7 +2947,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka atau Checklist sesuai kebutuhan |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Sekali/Harian/Kumulatif sesuai pekerjaan |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima sendiri atau Atasan langsung |
 | Target | Isi target jika Angka |
 
@@ -3025,7 +3025,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Sekali |
-| Jadwal | Bulan KPI November 2026, Tanggal Tugas 20 November: isi pada tanggal 20; keputusan atasan boleh kemudian. Rapat tanggal lain dibuat sebagai tugas Sekali terpisah. |
+| Jadwal | Contoh Tanggal Tugas tanggal 20 pada Bulan KPI terpilih: isi pada tanggal 20; keputusan atasan boleh kemudian. Rapat tanggal lain dibuat sebagai tugas Sekali terpisah. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 10 dokumen |
 
@@ -3103,7 +3103,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Harian |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 5 kunjungan per hari |
 
@@ -3181,7 +3181,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Kumulatif |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 10 dokumen selama periode |
 
@@ -3261,7 +3261,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Checklist |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Harian |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Atasan langsung |
 | Target | Tidak diperlukan untuk Checklist |
 
@@ -3552,7 +3552,7 @@ Bedakan nilai 0 dari data Belum lengkap. Periksa isian yang belum diputuskan dan
 
 #### 4. Tindak lanjuti sesuai kewenangan
 
-Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; koordinasikan pengaturan/koreksi kepada pengelolanya.
+Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; gunakan Ekspor Tugas Tim (Excel) dari halaman KPI Tim bila memerlukan rekap tugas anggota, atau koordinasikan pengaturan/koreksi kepada pengelolanya.
 
 **Setelah selesai**
 
@@ -3624,7 +3624,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka atau Checklist sesuai kebutuhan |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Sekali/Harian/Kumulatif sesuai pekerjaan |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima sendiri atau Atasan langsung |
 | Target | Isi target jika Angka |
 
@@ -3702,7 +3702,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Sekali |
-| Jadwal | Bulan KPI November 2026, Tanggal Tugas 20 November: isi pada tanggal 20; keputusan atasan boleh kemudian. Rapat tanggal lain dibuat sebagai tugas Sekali terpisah. |
+| Jadwal | Contoh Tanggal Tugas tanggal 20 pada Bulan KPI terpilih: isi pada tanggal 20; keputusan atasan boleh kemudian. Rapat tanggal lain dibuat sebagai tugas Sekali terpisah. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 10 dokumen |
 
@@ -3780,7 +3780,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Harian |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 5 kunjungan per hari |
 
@@ -3858,7 +3858,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Kumulatif |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 10 dokumen selama periode |
 
@@ -3938,7 +3938,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Checklist |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Harian |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Atasan langsung |
 | Target | Tidak diperlukan untuk Checklist |
 
@@ -4620,7 +4620,7 @@ Bedakan nilai 0 dari data Belum lengkap. Periksa isian yang belum diputuskan dan
 
 #### 4. Tindak lanjuti sesuai kewenangan
 
-Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; koordinasikan pengaturan/koreksi kepada pengelolanya.
+Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; gunakan Ekspor Tugas Tim (Excel) dari halaman KPI Tim bila memerlukan rekap tugas anggota, atau koordinasikan pengaturan/koreksi kepada pengelolanya.
 
 **Setelah selesai**
 
@@ -5127,7 +5127,7 @@ Bedakan nilai 0 dari data Belum lengkap. Periksa isian yang belum diputuskan dan
 
 #### 4. Tindak lanjuti sesuai kewenangan
 
-Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; koordinasikan pengaturan/koreksi kepada pengelolanya.
+Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; gunakan Ekspor Tugas Tim (Excel) dari halaman KPI Tim bila memerlukan rekap tugas anggota, atau koordinasikan pengaturan/koreksi kepada pengelolanya.
 
 **Setelah selesai**
 
@@ -5199,7 +5199,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka atau Checklist sesuai kebutuhan |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Sekali/Harian/Kumulatif sesuai pekerjaan |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima sendiri atau Atasan langsung |
 | Target | Isi target jika Angka |
 
@@ -5277,7 +5277,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Sekali |
-| Jadwal | Bulan KPI November 2026, Tanggal Tugas 20 November: isi pada tanggal 20; keputusan atasan boleh kemudian. Rapat tanggal lain dibuat sebagai tugas Sekali terpisah. |
+| Jadwal | Contoh Tanggal Tugas tanggal 20 pada Bulan KPI terpilih: isi pada tanggal 20; keputusan atasan boleh kemudian. Rapat tanggal lain dibuat sebagai tugas Sekali terpisah. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 10 dokumen |
 
@@ -5355,7 +5355,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Harian |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 5 kunjungan per hari |
 
@@ -5433,7 +5433,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Angka |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Kumulatif |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Penerima tugas sendiri |
 | Target | 10 dokumen selama periode |
 
@@ -5513,7 +5513,7 @@ Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerj
 | Cara Tracking | Checklist |
 | Jenis satuan | Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan |
 | Pengulangan | Harian |
-| Jadwal | Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
+| Jadwal | Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total. |
 | Diisi oleh | Atasan langsung |
 | Target | Tidak diperlukan untuk Checklist |
 

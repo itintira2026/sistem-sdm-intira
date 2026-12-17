@@ -22,9 +22,13 @@ $makeEntries=function($worker,$input) use($task,$branch) {
 };
 foreach(['am'=>[$am,$fo],'korwil'=>[$korwil,$am],'director'=>[$director,$kadiv]] as $prefix=>[$actor,$worker]){
     Illuminate\Support\Facades\Auth::setUser($actor);
-    $write($prefix.'-approval',view('task-entries.approve-queue',['entries'=>$makeEntries($worker,'self')])->render());
+    $queueItems=$makeEntries($worker,'self');
+    $queuePaginator=new Illuminate\Pagination\LengthAwarePaginator($queueItems,$queueItems->count(),15,1,['path'=>'/task-approve-queue']);
+    $write($prefix.'-approval',view('task-entries.approve-queue',['entries'=>$queuePaginator,'queueCounts'=>['pending'=>1,'checked'=>0],'divisions'=>collect([$task->division])->filter(),'branches'=>collect([$branch])])->render());
     if($prefix==='director')continue;
-    $write($prefix.'-supervisor',view('task-entries.supervisor',['entries'=>$makeEntries($worker,'supervisor'),'branches'=>collect([$branch])])->render());
+    $supEntries=$makeEntries($worker,'supervisor');
+    $supGroups=$supEntries->map(fn($e)=>['label'=>$e->taskAssignee->user->name,'subtitle'=>$branch->name,'entries'=>collect([$e])])->values();
+    $write($prefix.'-supervisor',view('task-entries.supervisor',['entries'=>$supEntries,'groups'=>$supGroups,'branches'=>collect([$branch]),'divisions'=>collect([$task->division])->filter(),'groupBy'=>'person'])->render());
     $report=(object)['id'=>1,'user'=>$fo,'branch'=>$branch,'shift_label'=>'Shift Pagi','slot'=>1,'slot_time'=>'12:00','uploaded_at'=>Carbon\Carbon::parse('2026-11-15 12:05'),
         'fo_window_start'=>Carbon\Carbon::parse('2026-11-15 12:00'),'fo_window_end'=>Carbon\Carbon::parse('2026-11-15 13:00'),
         'manager_window_start'=>Carbon\Carbon::parse('2026-11-15 13:00'),'manager_window_end'=>Carbon\Carbon::parse('2026-11-15 14:00'),'validation_status'=>'pending','validation'=>null];

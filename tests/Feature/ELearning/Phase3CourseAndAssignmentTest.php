@@ -18,6 +18,7 @@ use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -79,6 +80,12 @@ class Phase3CourseAndAssignmentTest extends TestCase
             (require database_path('migrations/'.$file))->up();
         }
         (require database_path('migrations/2026_12_05_000001_add_best_post_test_score_to_e_learning_assignments_table.php'))->up();
+        Http::fake([
+            'www.youtube.com/*' => Http::response([
+                'title' => 'Mock YouTube Video',
+                'thumbnail_url' => 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+            ], 200),
+        ]);
 
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 

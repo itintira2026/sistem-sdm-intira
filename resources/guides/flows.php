@@ -156,7 +156,7 @@ $flows = [
             $step('Buka hasil tim', 'Buka KPI Tugas Tim atau Rekonsiliasi KPI Tugas & Hasil untuk gabungan.', 'kpi-tim'),
             $step('Pilih orang dan buka rincian', 'Gunakan filter yang tersedia. Periksa sumber nilai, target/batas, bobot, dan keputusan.'),
             $step('Telusuri bagian yang bermasalah', 'Bedakan nilai 0 dari data Belum lengkap. Periksa isian yang belum diputuskan dan indikator yang belum tersedia.'),
-            $step('Tindak lanjuti sesuai kewenangan', 'Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; koordinasikan pengaturan/koreksi kepada pengelolanya.'),
+            $step('Tindak lanjuti sesuai kewenangan', 'Selesaikan penilaian atau data yang menjadi tanggung jawab Anda; gunakan Ekspor Tugas Tim (Excel) dari halaman KPI Tim bila memerlukan rekap tugas anggota, atau koordinasikan pengaturan/koreksi kepada pengelolanya.'),
         ], ['Anda dapat menjelaskan penyebab capaian tanpa hanya mengandalkan total KPI.'], [
             $problem('Tidak dapat melihat orang tertentu', 'Periksa role, divisi, dan cabang yang dikelola. Hak melihat tidak otomatis memberi hak mengubah/menilai.'),
         ], [$ref('kpi-tim', [1])], ['rekonsiliasi']),
@@ -193,7 +193,7 @@ foreach ($taskCases as $slug => [$title, $summary, $tracking, $repeat, $input, $
             $step('Atur cara kerja tugas', 'Ikuti pilihan contoh berikut. Sesuaikan angka, satuan, dan periode dengan pekerjaan sebenarnya.', null,
                 ['Sekali: isi satu Tanggal Tugas. Harian/Kumulatif: isi tanggal mulai dan selesai dalam Bulan KPI; selesai paling lambat akhir bulan. Mengubah bulan mengosongkan tanggal di luar bulan baru.', 'Checklist tidak dipadukan dengan Kumulatif.'], [
                     ['Cara Tracking', $tracking], ['Jenis satuan', 'Angka biasa/Rupiah/Persen sesuai pekerjaan; label contoh: dokumen atau kunjungan'],
-                    ['Pengulangan', $repeat], ['Jadwal', $repeat === 'Sekali' ? 'Bulan KPI November 2026, Tanggal Tugas 20 November: isi pada tanggal 20; keputusan atasan boleh kemudian. Rapat tanggal lain dibuat sebagai tugas Sekali terpisah.' : 'Bulan KPI November 2026, mulai 16 November, selesai 30 November atau lebih awal. Harian mengikuti kalender hari kerja; Kumulatif satu isian total.'], ['Diisi oleh', $input], ['Target', $target],
+                    ['Pengulangan', $repeat], ['Jadwal', $repeat === 'Sekali' ? 'Contoh Tanggal Tugas tanggal 20 pada Bulan KPI terpilih: isi pada tanggal 20; keputusan atasan boleh kemudian. Rapat tanggal lain dibuat sebagai tugas Sekali terpisah.' : 'Contoh mulai tanggal 16 sampai akhir Bulan KPI terpilih (atau lebih awal). Harian mengikuti kalender hari kerja; Kumulatif satu isian total.'], ['Diisi oleh', $input], ['Target', $target],
                 ]),
             $step('Tentukan bukti dan bobot', 'Tentukan apakah bukti diperlukan dan isi bobot asli tugas.', null,
                 ['Tidak diperlukan: tanpa file. Opsional: boleh menambahkan bukti. Wajib: bukti harus tersedia saat pengiriman.', 'Jika hanya satu tugas, gunakan seluruh porsi Tugas. Jika beberapa tugas, jumlah bobotnya tetap harus sesuai komposisi.'],

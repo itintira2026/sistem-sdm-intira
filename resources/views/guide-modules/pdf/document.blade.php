@@ -18,7 +18,7 @@ p { margin:5pt 0 9pt; } ul,ol { margin:5pt 0 10pt; padding-left:19pt; } li { mar
 .case h1 { font-size:20pt; } .case .step { page-break-inside:auto; margin-bottom:5pt; } .case { line-height:1.32; }
 .case h3 { font-size:11pt; margin:7pt 0 3pt; padding-bottom:3pt; } .case p { margin:3pt 0 6pt; } .case li { margin-bottom:3pt; } .case .data th,.case .data td { padding:5pt; }
 </style></head><body>
-<div class="cover"><img src="{{ \App\Support\GuidePdfDocument::image('public/assets/logo-intira.png') }}" alt="INTIRA"><p class="eyebrow">Sistem SDM INTIRA</p><h1>Modul Pengguna</h1><p class="role">{{ $label }}</p><p class="lead">Langkah kerja, alur keputusan,<br>dan contoh penggunaan sistem.</p><p>Versi {{ $version }}<br>Diperbarui {{ $date }}</p><div class="note">Panduan sesuai peran {{ $label }}. Semua nama dan angka pada gambar merupakan data contoh.</div></div>
+<div class="cover"><img src="{{ \App\Support\GuidePdfDocument::image('public/assets/logo-kspps.png') }}" alt="KSPP Syariah Intira"><p class="eyebrow">Sistem SDM INTIRA</p><h1>Modul Pengguna</h1><p class="role">{{ $label }}</p><p class="lead">Langkah kerja, alur keputusan,<br>dan contoh penggunaan sistem.</p><p>Versi {{ $version }}</p><div class="note">Panduan sesuai peran {{ $label }}. Semua nama dan angka pada gambar merupakan data contoh.</div></div>
 <div class="toc"><h1>Daftar isi</h1><p>Klik judul untuk menuju bagian yang dibutuhkan.</p><a href="#mulai">Mulai dari alur kerja Anda</a>
 @foreach($chapters as $index=>$chapter)
 @if($index===count(array_filter($chapters,fn($c)=>!$c['appendix'])))<h3>Contoh pengaturan dan kondisi khusus</h3>@endif

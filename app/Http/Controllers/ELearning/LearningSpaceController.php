@@ -10,6 +10,7 @@ use App\Models\ELearning\ELearningCourse;
 use App\Models\ELearning\ELearningModule;
 use App\Services\ELearning\LearningPlayerService;
 use App\Services\ELearning\TimezoneResolverService;
+use App\Services\ELearning\YoutubeVerificationService;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +19,8 @@ class LearningSpaceController extends Controller
 {
     public function __construct(
         private readonly LearningPlayerService $playerService,
-        private readonly TimezoneResolverService $timezoneResolver
+        private readonly TimezoneResolverService $timezoneResolver,
+        private readonly YoutubeVerificationService $youtubeVerifier,
     ) {}
 
     public function index(Request $request)
@@ -305,16 +307,36 @@ class LearningSpaceController extends Controller
         return Storage::disk('local')->download($answer->file_path, basename($answer->file_path));
     }
 
+    public function reportVideoError(Request $request, ELearningAssignment $assignment)
+    {
+        abort_unless((int) $assignment->user_id === (int) $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'error_code' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        $code = isset($validated['error_code']) && $validated['error_code'] !== ''
+            ? (string) $validated['error_code']
+            : 'unknown';
+
+        $now = now();
+        $assignment->update([
+            'last_video_error_at' => $assignment->last_video_error_at ?? $now,
+            'last_video_error_code' => $code,
+        ]);
+
+        if ($assignment->assignable_type === ELearningModule::class && $assignment->assignable) {
+            $assignment->assignable->update([
+                'last_video_error_at' => $now,
+                'last_video_error_code' => $code,
+            ]);
+        }
+
+        return response()->json(['recorded' => true]);
+    }
+
     private function extractYoutubeId(?string $url): ?string
     {
-        if (! $url) {
-            return null;
-        }
-
-        if (preg_match('~(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{6,})~', $url, $matches) === 1) {
-            return $matches[1];
-        }
-
-        return null;
+        return $this->youtubeVerifier->extractVideoId($url);
     }
 }

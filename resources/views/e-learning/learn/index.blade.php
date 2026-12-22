@@ -31,15 +31,17 @@
             $nowInBranch = now()->setTimezone($branchTz);
 
             $isPassed = $assignment->status === 'passed';
+            $isExcused = $assignment->status === 'excused';
             $isExhausted = $assignment->status === 'failed';
-            $isExpired = ! $isPassed && $assignment->is_overdue;
-            $isLocked = $isExhausted || $isExpired;
+            $isExpired = ! $isPassed && ! $isExcused && $assignment->is_overdue;
+            $isLocked = $isExhausted || $isExpired || $isExcused;
             $isUnderReview = $assignment->status === 'waiting_essay_review';
             $assignerName = $assignment->assigned_by_name_snapshot ?: 'Supervisor';
 
             $dueInBranch = $assignment->due_date?->copy()->setTimezone($branchTz);
             $isDueSoon = ! $isExpired
                 && ! $isPassed
+                && ! $isExcused
                 && $dueInBranch !== null
                 && $dueInBranch->between($nowInBranch, $nowInBranch->copy()->addHours(48));
 
@@ -47,6 +49,9 @@
             if ($isPassed) {
                 $primaryStatusKey = 'passed';
                 $primaryStatusLabel = 'Lulus';
+            } elseif ($isExcused) {
+                $primaryStatusKey = 'excused';
+                $primaryStatusLabel = 'Dikecualikan — Kendala Materi';
             } elseif ($isExhausted) {
                 $primaryStatusKey = 'failed';
                 $primaryStatusLabel = 'Kuota Habis';
@@ -69,6 +74,8 @@
                 $countdownCue = 'Tanpa batas waktu';
             } elseif ($isPassed) {
                 $countdownCue = 'Selesai';
+            } elseif ($isExcused) {
+                $countdownCue = 'Dikecualikan';
             } elseif ($isExpired) {
                 $countdownCue = 'Melewati tenggat '.$dueInBranch->format('d/m/Y H:i').' '.$tzShort;
             } elseif ($dueInBranch->isSameDay($nowInBranch)) {
@@ -131,6 +138,7 @@
                 'tzShort' => $tzShort,
                 'dueInBranch' => $dueInBranch,
                 'isPassed' => $isPassed,
+                'isExcused' => $isExcused,
                 'isExhausted' => $isExhausted,
                 'isExpired' => $isExpired,
                 'isLocked' => $isLocked,
@@ -292,7 +300,11 @@
                                                 'label' => $m['primaryStatusLabel'],
                                                 'size' => 'xs',
                                             ])
-                                            @if (!$m['isCourse'] && $assignment->assignment_sequence > 1)
+                                            @if (!$m['isCourse'] && $assignment->is_replacement)
+                                                <span class="px-2 py-0.5 text-[11px] font-semibold border rounded-md border-sky-200 bg-sky-50 text-sky-800">
+                                                    Pengganti Materi
+                                                </span>
+                                            @elseif (!$m['isCourse'] && $assignment->assignment_sequence > 1)
                                                 <span class="px-2 py-0.5 text-[11px] font-semibold border rounded-md border-amber-200 bg-amber-50 text-amber-800 tabular-nums">
                                                     Penugasan #{{ $assignment->assignment_sequence }} — Ulang
                                                 </span>
@@ -307,7 +319,7 @@
                                             </h3>
                                             <p class="mt-0.5 text-xs text-slate-600 tabular-nums">
                                                 @if (!$m['isCourse'] && $m['assignable']?->division?->name)
-                                                    Divisi {{ $m['assignable']->division->name }} &bull; v{{ $assignment->module_version }} &bull;
+                                                    Divisi {{ $m['assignable']->division->name }} &bull; v{{ $assignment->module_version_label }} &bull;
                                                 @elseif ($m['isCourse'])
                                                     {{ $m['passedMods'] }} / {{ $m['totalMods'] }} modul selesai ({{ $m['progressPct'] }}%) &bull;
                                                 @endif
@@ -458,7 +470,7 @@
                                 $m = $buildCardMeta($assignment);
                                 $archiveBorder = $m['isPassed']
                                     ? 'border-l-4 border-l-[#0B6B2E]'
-                                    : 'border-l-4 border-l-rose-600';
+                                    : ($m['isExcused'] ? 'border-l-4 border-l-amber-500' : 'border-l-4 border-l-rose-600');
                             @endphp
                             <article
                                 x-show="matches(@js($m['titleSearch']), @js($m['divisionSearch']), @js($m['itemKind']))"
@@ -506,6 +518,11 @@
                                             </dd>
                                         </div>
                                     </dl>
+                                    @if ($m['isExcused'] && $assignment->excused_reason)
+                                        <p class="p-2 text-[11px] rounded-lg border border-amber-200 bg-amber-50/80 text-amber-900">
+                                            {{ $assignment->excused_reason }}
+                                        </p>
+                                    @endif
                                 </div>
 
                                 <div class="pt-3 space-y-2 border-t border-slate-100">

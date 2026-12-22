@@ -35,6 +35,10 @@
                     <span class="px-2.5 py-1 text-xs font-semibold border rounded-lg border-emerald-200 bg-emerald-50 text-[#0B6B2E]">
                         Event Besar
                     </span>
+                @elseif ($assignment->is_replacement)
+                    <span class="px-2.5 py-1 text-xs font-semibold border rounded-lg border-sky-200 bg-sky-50 text-sky-800">
+                        Pengganti Materi
+                    </span>
                 @elseif ($standalone)
                     <span class="px-2.5 py-1 text-xs font-semibold border rounded-lg border-teal-200 bg-teal-50 text-[#0D9488] tabular-nums">
                         Penugasan #{{ $assignment->assignment_sequence }}{{ $assignment->assignment_sequence > 1 ? ' · Ulang' : '' }}
@@ -46,7 +50,7 @@
                 @endif
                 @if (!$isCourse)
                     <span class="px-2.5 py-1 text-xs font-semibold border rounded-lg border-slate-200 bg-white text-slate-700 tabular-nums">
-                        Materi v{{ $assignment->module_version }}
+                        Materi v{{ $assignment->module_version_label }}
                     </span>
                 @endif
                 @if (!empty($meta['division_name']))
@@ -74,6 +78,22 @@
                 Ditugaskan {{ $assignment->assigned_at?->format('d/m/Y') }} &bull;
                 Tenggat {{ $assignment->due_date ? $assignment->due_date->copy()->setTimezone($branchTz)->format('d/m/Y H:i').' ('.$tzShort.')' : 'tanpa batas' }}
             </p>
+            @if ($assignment->last_video_error_at)
+                <p class="text-xs font-medium text-rose-700 tabular-nums">
+                    Kendala video tercatat {{ $assignment->last_video_error_at->copy()->setTimezone($branchTz)->format('d M Y H:i') }}
+                    @if ($assignment->due_date)
+                        — {{ $assignment->last_video_error_at->lt($assignment->due_date) ? 'sebelum tenggat' : 'setelah tenggat' }} {{ $assignment->due_date->copy()->setTimezone($branchTz)->format('d M Y') }}
+                    @endif
+                </p>
+            @endif
+            @if ($assignment->status === 'excused' && $assignment->excused_reason)
+                <p class="p-2.5 text-xs border rounded-lg border-amber-200 bg-amber-50 text-amber-900">
+                    <strong>Alasan pengecualian:</strong> {{ $assignment->excused_reason }}
+                    @if ($assignment->excused_by_name_snapshot)
+                        <span class="block mt-0.5 text-[11px] text-amber-700">Oleh {{ $assignment->excused_by_name_snapshot }} &bull; {{ $assignment->excused_at?->copy()->setTimezone($branchTz)->format('d/m/Y H:i') }}</span>
+                    @endif
+                </p>
+            @endif
         </div>
 
         @if ($assignment->status === 'passed' && $assignment->certificate_code)
@@ -162,17 +182,29 @@
         </details>
     @endif
 
-    @if ($assignment->status === 'failed' && $canReset($assignment))
-        <form method="POST" action="{{ route('e-learning-karyawan.assignments.reset-attempt', $assignment) }}"
-            data-el-confirm="Pilih jumlah tambahan percobaan untuk penugasan ini (kuota ditambahkan ke batas maksimal peserta tanpa mengubah pengaturan modul)."
-            data-el-confirm-title="+ Tambah Percobaan"
-            data-el-confirm-btn="+1 Tambah Percobaan"
-            data-el-confirm-attempts="1"
-            data-el-confirm-variant="primary">
-            @csrf
-            <button type="submit" class="el-btn border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
-                + Tambah Percobaan
+    <div class="flex flex-wrap items-center gap-2">
+        @if ($assignment->status === 'failed' && $canReset($assignment))
+            <form method="POST" action="{{ route('e-learning-karyawan.assignments.reset-attempt', $assignment) }}"
+                data-el-confirm="Pilih jumlah tambahan percobaan untuk penugasan ini (kuota ditambahkan ke batas maksimal peserta tanpa mengubah pengaturan modul)."
+                data-el-confirm-title="+ Tambah Percobaan"
+                data-el-confirm-btn="+1 Tambah Percobaan"
+                data-el-confirm-attempts="1"
+                data-el-confirm-variant="primary">
+                @csrf
+                <button type="submit" class="el-btn border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
+                    + Tambah Percobaan
+                </button>
+            </form>
+        @endif
+
+        @if (!in_array($assignment->status, ['passed', 'excused'], true) && ($permissions ?? app(\App\Services\ELearning\ELearningPermissionService::class))->canExcuseAssignment(auth()->user(), $assignment))
+            <button
+                type="button"
+                @click="window.dispatchEvent(new CustomEvent('el-excuse', { detail: { action: @js(route('e-learning-karyawan.assignments.excuse', $assignment)), participant: @js($title) } }))"
+                class="el-btn border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+            >
+                Tandai Kendala / Kecualikan
             </button>
-        </form>
-    @endif
+        @endif
+    </div>
 </article>

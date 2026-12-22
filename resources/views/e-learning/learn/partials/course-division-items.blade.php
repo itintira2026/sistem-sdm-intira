@@ -61,7 +61,7 @@
                     <div class="flex flex-wrap items-start justify-between gap-2 mt-3">
                         <h3 class="flex-1 min-w-0 text-sm font-bold leading-5 text-slate-900">{{ $module->title }}</h3>
                         <span class="px-2 py-1 text-xs font-semibold rounded-md shrink-0 bg-slate-100 text-slate-600 tabular-nums">
-                            v{{ $item->locked_module_version ?? $module->version }}
+                            v{{ $module?->version_label ?? (($item->locked_module_version ?? 1).'.0.0') }}
                         </span>
                     </div>
                 </div>

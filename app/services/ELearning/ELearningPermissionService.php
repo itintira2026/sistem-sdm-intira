@@ -522,6 +522,39 @@ class ELearningPermissionService
             || ($assignment->assigned_by_user_id !== null && (int) $assignment->assigned_by_user_id === (int) $user->id);
     }
 
+    public function canExcuseAssignment(User $user, ELearningAssignment $assignment): bool
+    {
+        if ($this->isSuperadminOrHr($user)) {
+            return true;
+        }
+
+        if ($user->hasAnyRole(['fo', 'manager'])) {
+            return false;
+        }
+
+        if ($assignment->assigned_by_user_id !== null
+            && (int) $assignment->assigned_by_user_id === (int) $user->id) {
+            return true;
+        }
+
+        $owners = collect([$assignment->assignable]);
+        if ($assignment->assignable instanceof ELearningModule && $assignment->parent?->assignable instanceof ELearningCourse) {
+            $owners->push($assignment->parent->assignable);
+        }
+
+        return $owners->contains(function ($owner) use ($user): bool {
+            if (! $owner instanceof ELearningModule && ! $owner instanceof ELearningCourse) {
+                return false;
+            }
+            if (! $user->hasRole($owner->owner_role)) {
+                return false;
+            }
+
+            return $owner->owner_division_id === null
+                || (int) $user->division_id === (int) $owner->owner_division_id;
+        });
+    }
+
     public function canViewMonitoring(User $user): bool
     {
         return $this->isSuperadminOrHr($user)

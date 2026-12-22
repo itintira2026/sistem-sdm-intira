@@ -23,7 +23,8 @@ class ModuleBankService
     public const MAX_PDF_KB = 15360; // 15 MB
 
     public function __construct(
-        private readonly ELearningPermissionService $permissions
+        private readonly ELearningPermissionService $permissions,
+        private readonly TimezoneResolverService $timezoneResolver,
     ) {}
 
     public function visibleModulesQuery(User $user, array $filters = []): Builder
@@ -147,6 +148,45 @@ class ModuleBankService
         return $candidate;
     }
 
+    public static function bumpVersionLabel(string $current, string $tier): string
+    {
+        $parts = explode('.', trim($current));
+        $major = max(1, (int) ($parts[0] ?? 1));
+        $minor = max(0, (int) ($parts[1] ?? 0));
+        $patch = max(0, (int) ($parts[2] ?? 0));
+
+        return match ($tier) {
+            'patch' => "{$major}.{$minor}.".($patch + 1),
+            'minor' => "{$major}.".($minor + 1).'.0',
+            'major' => ($major + 1).'.0.0',
+            default => throw ValidationException::withMessages([
+                'version_tier' => 'Tingkat versi tidak valid. Pilih Kecil, Sedang, atau Besar.',
+            ]),
+        };
+    }
+
+    public function bumpModuleVersionForQuestionSync(ELearningModule $module, string $defaultNote = 'Pembaruan soal / evaluasi'): ELearningModule
+    {
+        $note = trim((string) ($module->version_note ?? ''));
+
+        $module->update([
+            'version_label' => self::bumpVersionLabel($module->version_label, 'minor'),
+            'version_note' => $note !== '' ? $note : $defaultNote,
+        ]);
+
+        return $module->fresh();
+    }
+
+    public function eligibleIncompleteLearnersQuery(ELearningModule $module): Builder
+    {
+        return ELearningAssignment::query()
+            ->where('assignable_type', ELearningModule::class)
+            ->where('assignable_id', $module->id)
+            ->whereNotNull('user_id')
+            ->whereHas('user', fn (Builder $q) => $q->where('is_active', true))
+            ->whereNotIn('status', ['passed', 'waiting_essay_review', 'excused']);
+    }
+
     public function requiresCloneOnEdit(ELearningModule $module): bool
     {
         if ($module->assignments()->exists()) {
@@ -194,6 +234,8 @@ class ModuleBankService
                         : null,
                     'is_public_library' => (bool) ($data['is_public_library'] ?? false),
                     'version' => 1,
+                    'version_label' => '1.0.0',
+                    'version_note' => null,
                     'owner_role' => $ownerRole,
                     'owner_division_id' => $ownerDivisionId ? (int) $ownerDivisionId : null,
                     'created_by' => $actor->id,
@@ -235,6 +277,17 @@ class ModuleBankService
                     ? $actor->division_id
                     : ($data['owner_division_id'] ?? $divisionId ?? $locked->owner_division_id);
 
+                $resolvedContentUrl = $this->resolveContentUrl($data);
+                $resolvedZoomPasscode = $newContentType === 'zoom' ? ($data['zoom_passcode'] ?? null) : null;
+                $resolvedMinDuration = $this->resolveMinDuration($data);
+                $resolvedYtDuration = $newContentType === 'youtube' && ! empty($data['youtube_duration_seconds'])
+                    ? (int) $data['youtube_duration_seconds']
+                    : null;
+                $resolvedPublicLibrary = (bool) ($data['is_public_library'] ?? false);
+                $resolvedVersionNote = isset($data['version_note']) && trim((string) $data['version_note']) !== ''
+                    ? trim((string) $data['version_note'])
+                    : null;
+
                 if (! $this->requiresCloneOnEdit($locked)) {
                     $oldFilePath = $locked->file_path;
                     $resolvedFilePath = $newContentType === 'pdf'
@@ -247,14 +300,14 @@ class ModuleBankService
                         'division_id' => $divisionId ? (int) $divisionId : null,
                         'owner_division_id' => $ownerDivisionId ? (int) $ownerDivisionId : null,
                         'content_type' => $newContentType,
-                        'content_url' => $this->resolveContentUrl($data),
+                        'content_url' => $resolvedContentUrl,
                         'file_path' => $resolvedFilePath,
-                        'zoom_passcode' => $newContentType === 'zoom' ? ($data['zoom_passcode'] ?? null) : null,
-                        'min_duration_seconds' => $this->resolveMinDuration($data),
-                        'youtube_duration_seconds' => $newContentType === 'youtube' && ! empty($data['youtube_duration_seconds'])
-                            ? (int) $data['youtube_duration_seconds']
-                            : null,
-                        'is_public_library' => (bool) ($data['is_public_library'] ?? false),
+                        'zoom_passcode' => $resolvedZoomPasscode,
+                        'min_duration_seconds' => $resolvedMinDuration,
+                        'youtube_duration_seconds' => $resolvedYtDuration,
+                        'is_public_library' => $resolvedPublicLibrary,
+                        'version_label' => $locked->version_label ?: '1.0.0',
+                        'version_note' => $resolvedVersionNote ?? $locked->version_note,
                     ]);
 
                     return [
@@ -264,8 +317,47 @@ class ModuleBankService
                     ];
                 }
 
+                $versionTier = (string) ($data['version_tier'] ?? 'minor');
+                if (! in_array($versionTier, ['patch', 'minor', 'major'], true)) {
+                    throw ValidationException::withMessages([
+                        'version_tier' => 'Tingkat versi tidak valid. Pilih Kecil, Sedang, atau Besar.',
+                    ]);
+                }
+
+                $nonTypoChanged = $newContentType !== $locked->content_type
+                    || $resolvedContentUrl !== $locked->content_url
+                    || $storedPath !== null
+                    || $resolvedZoomPasscode !== $locked->zoom_passcode
+                    || $resolvedMinDuration !== (int) $locked->min_duration_seconds
+                    || $resolvedYtDuration !== ($locked->youtube_duration_seconds !== null ? (int) $locked->youtube_duration_seconds : null)
+                    || ($divisionId ? (int) $divisionId : null) !== ($locked->division_id ? (int) $locked->division_id : null)
+                    || ($ownerDivisionId ? (int) $ownerDivisionId : null) !== ($locked->owner_division_id ? (int) $locked->owner_division_id : null)
+                    || $resolvedPublicLibrary !== (bool) $locked->is_public_library;
+
+                if ($versionTier === 'patch') {
+                    if ($nonTypoChanged) {
+                        throw ValidationException::withMessages([
+                            'version_tier' => 'Perubahan materi, tipe, durasi, divisi, atau pengaturan pustaka wajib memilih versi Sedang (+0.1.0) atau Besar (+1.0.0).',
+                        ]);
+                    }
+
+                    $locked->update([
+                        'title' => trim((string) $data['title']),
+                        'description' => $data['description'] ?? null,
+                        'version_label' => self::bumpVersionLabel($locked->version_label, 'patch'),
+                        'version_note' => $resolvedVersionNote ?? $locked->version_note,
+                    ]);
+
+                    return [
+                        'module' => $locked->fresh(),
+                        'cloned' => false,
+                        'purge_candidate' => null,
+                    ];
+                }
+
                 // Clone-on-Edit: deactivate old row (leave old file_path intact!), insert incremented version
                 $newVersion = $locked->version + 1;
+                $newVersionLabel = self::bumpVersionLabel($locked->version_label, $versionTier);
                 $newSlug = $this->generateClonedSlug($locked->slug, $newVersion);
                 $clonedFilePath = $newContentType === 'pdf'
                     ? ($storedPath ?? $locked->file_path)
@@ -279,15 +371,15 @@ class ModuleBankService
                     'description' => $data['description'] ?? null,
                     'division_id' => $divisionId ? (int) $divisionId : null,
                     'content_type' => $newContentType,
-                    'content_url' => $this->resolveContentUrl($data),
+                    'content_url' => $resolvedContentUrl,
                     'file_path' => $clonedFilePath,
-                    'zoom_passcode' => $newContentType === 'zoom' ? ($data['zoom_passcode'] ?? null) : null,
-                    'min_duration_seconds' => $this->resolveMinDuration($data),
-                    'youtube_duration_seconds' => $newContentType === 'youtube' && ! empty($data['youtube_duration_seconds'])
-                        ? (int) $data['youtube_duration_seconds']
-                        : null,
-                    'is_public_library' => (bool) ($data['is_public_library'] ?? false),
+                    'zoom_passcode' => $resolvedZoomPasscode,
+                    'min_duration_seconds' => $resolvedMinDuration,
+                    'youtube_duration_seconds' => $resolvedYtDuration,
+                    'is_public_library' => $resolvedPublicLibrary,
                     'version' => $newVersion,
+                    'version_label' => $newVersionLabel,
+                    'version_note' => $resolvedVersionNote,
                     'owner_role' => $locked->owner_role,
                     'owner_division_id' => $ownerDivisionId ? (int) $ownerDivisionId : null,
                     'created_by' => $actor->id,
@@ -302,9 +394,69 @@ class ModuleBankService
                     ->whereHas('course', fn (Builder $q) => $q->where('status', 'draft'))
                     ->update(['module_id' => $cloned->id]);
 
+                $migratedCount = 0;
+                $shouldMigrate = ($data['migrate_incomplete'] ?? 'keep') === 'migrate'
+                    && $locked->content_type === 'youtube'
+                    && $newContentType === 'youtube'
+                    && $resolvedContentUrl !== $locked->content_url;
+
+                if ($shouldMigrate) {
+                    $rawDueDate = trim((string) ($data['migration_due_date'] ?? ''));
+                    if ($rawDueDate === '') {
+                        throw ValidationException::withMessages([
+                            'migration_due_date' => 'Tenggat baru wajib diisi saat mengalihkan peserta ke versi baru.',
+                        ]);
+                    }
+
+                    $eligibleAssignments = $this->eligibleIncompleteLearnersQuery($locked)
+                        ->with(['user', 'assignedBranch'])
+                        ->lockForUpdate()
+                        ->get();
+
+                    $actorRole = $this->permissions->primaryRole($actor);
+
+                    foreach ($eligibleAssignments as $oldAssignment) {
+                        $tz = $this->timezoneResolver->resolveForAssignment($oldAssignment);
+                        $newDueDate = $this->timezoneResolver->parseDueDateInBranch($rawDueDate, $tz);
+
+                        $newAssignment = ELearningAssignment::create([
+                            'user_id' => $oldAssignment->user_id,
+                            'participant_name_snapshot' => $oldAssignment->participant_name_snapshot,
+                            'participant_role_snapshot' => $oldAssignment->participant_role_snapshot,
+                            'participant_branch_snapshot' => $oldAssignment->participant_branch_snapshot,
+                            'parent_assignment_id' => $oldAssignment->parent_assignment_id,
+                            'parent_assignment_key' => $oldAssignment->parent_assignment_key,
+                            'assignable_type' => ELearningModule::class,
+                            'assignable_id' => $cloned->id,
+                            'assignment_sequence' => $oldAssignment->assignment_sequence,
+                            'module_version' => $cloned->version,
+                            'assigned_by_user_id' => $actor->id,
+                            'assigned_by_name_snapshot' => $actor->name,
+                            'assigned_by_role' => $actorRole,
+                            'assigned_branch_id' => $oldAssignment->assigned_branch_id,
+                            'assigned_at' => now(),
+                            'due_date' => $newDueDate,
+                            'status' => 'assigned',
+                            'is_replacement' => true,
+                        ]);
+
+                        $oldAssignment->update([
+                            'status' => 'excused',
+                            'excused_reason' => "Digantikan oleh v{$cloned->version_label} karena pembaruan video",
+                            'excused_by_user_id' => $actor->id,
+                            'excused_by_name_snapshot' => $actor->name,
+                            'excused_at' => now(),
+                            'replaced_by_assignment_id' => $newAssignment->id,
+                        ]);
+
+                        $migratedCount++;
+                    }
+                }
+
                 return [
                     'module' => $cloned,
                     'cloned' => true,
+                    'migrated_count' => $migratedCount,
                     'purge_candidate' => null,
                 ];
             });
@@ -322,6 +474,7 @@ class ModuleBankService
         return [
             'module' => $result['module'],
             'cloned' => $result['cloned'],
+            'migrated_count' => (int) ($result['migrated_count'] ?? 0),
         ];
     }
 

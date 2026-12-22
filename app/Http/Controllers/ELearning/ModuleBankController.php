@@ -76,7 +76,7 @@ class ModuleBankController extends Controller
 
         return redirect()
             ->route('e-learning-karyawan.modules.questions.index', $module)
-            ->with('success', "Modul \"{$module->title}\" (v{$module->version}) berhasil dibuat. Silakan kelola soal tes.");
+            ->with('success', "Modul \"{$module->title}\" (v{$module->version_label}) berhasil dibuat. Silakan kelola soal tes.");
     }
 
     public function show(Request $request, ELearningModule $module)
@@ -128,10 +128,21 @@ class ModuleBankController extends Controller
         $user = $request->user();
         abort_unless($this->permissions->canManageModule($user, $module), 403);
 
+        $willClone = $this->moduleBank->requiresCloneOnEdit($module);
+        $eligibleIncompleteCount = ($willClone && $module->content_type === 'youtube')
+            ? $this->moduleBank->eligibleIncompleteLearnersQuery($module)->count()
+            : 0;
+
         return view('e-learning.modules.form', [
             'module' => $module->load(['division', 'ownerDivision']),
             'divisions' => Division::query()->orderBy('name')->get(),
-            'willClone' => $this->moduleBank->requiresCloneOnEdit($module),
+            'willClone' => $willClone,
+            'eligibleIncompleteCount' => $eligibleIncompleteCount,
+            'semverTargets' => [
+                'patch' => ModuleBankService::bumpVersionLabel($module->version_label, 'patch'),
+                'minor' => ModuleBankService::bumpVersionLabel($module->version_label, 'minor'),
+                'major' => ModuleBankService::bumpVersionLabel($module->version_label, 'major'),
+            ],
             'isNonHrKadiv' => $user->hasRole('kadiv') && ! $this->permissions->isHr($user),
             'hasEmptyActivePostTest' => $module->assessments()
                 ->where('type', 'post_test')
@@ -152,8 +163,12 @@ class ModuleBankController extends Controller
         $saved = $result['module'];
 
         $message = $result['cloned']
-            ? "Modul berhasil di-clone ke versi baru (v{$saved->version}) dengan slug {$saved->slug}; versi lama tetap tersimpan nonaktif."
-            : "Modul \"{$saved->title}\" berhasil diperbarui.";
+            ? "Modul berhasil di-clone ke versi baru (v{$saved->version_label}) dengan slug {$saved->slug}; versi lama tetap tersimpan nonaktif."
+            : "Modul \"{$saved->title}\" (v{$saved->version_label}) berhasil diperbarui.";
+
+        if (! empty($result['migrated_count'])) {
+            $message .= " {$result['migrated_count']} peserta aktif belum selesai dialihkan ke versi baru.";
+        }
 
         return redirect()
             ->route('e-learning-karyawan.modules.edit', $saved)
@@ -169,7 +184,7 @@ class ModuleBankController extends Controller
 
         return redirect()
             ->route('e-learning-karyawan.modules.index')
-            ->with('success', "Modul \"{$module->title}\" (v{$module->version}) dinonaktifkan dari katalog.");
+            ->with('success', "Modul \"{$module->title}\" (v{$module->version_label}) dinonaktifkan dari katalog.");
     }
 
     public function downloadPdf(Request $request, ELearningModule $module)
@@ -292,8 +307,12 @@ class ModuleBankController extends Controller
             'correct_option',
         ]));
 
+        if ($result['cloned']) {
+            $this->moduleBank->bumpModuleVersionForQuestionSync($module);
+        }
+
         $message = $result['cloned']
-            ? 'Soal sudah memiliki riwayat jawaban peserta sehingga di-clone menjadi soal aktif baru; versi lama dinonaktifkan untuk menjaga arsip nilai.'
+            ? 'Soal sudah memiliki riwayat jawaban peserta sehingga di-clone menjadi soal aktif baru (versi modul otomatis naik ke v'.$module->fresh()->version_label.'); versi soal lama dinonaktifkan untuk menjaga arsip nilai.'
             : 'Soal berhasil diperbarui.';
 
         return redirect()
@@ -500,6 +519,10 @@ class ModuleBankController extends Controller
                 Rule::requiredIf(fn () => $request->input('content_type') === 'youtube'),
             ],
             'is_public_library' => ['nullable', 'boolean'],
+            'version_tier' => ['nullable', Rule::in(['patch', 'minor', 'major'])],
+            'version_note' => ['nullable', 'string', 'max:255'],
+            'migrate_incomplete' => ['nullable', Rule::in(['keep', 'migrate'])],
+            'migration_due_date' => ['nullable', 'date', Rule::requiredIf(fn () => $request->input('migrate_incomplete') === 'migrate')],
             'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.ModuleBankService::MAX_PDF_KB],
         ], [
             'youtube_duration_seconds.required' => 'Durasi video YouTube wajib terisi (klik "Ambil Data Video" atau isi manual jika jaringan lambat).',

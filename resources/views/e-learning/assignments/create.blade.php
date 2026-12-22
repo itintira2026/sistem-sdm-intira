@@ -53,7 +53,7 @@
                                 $hasEmptyPostTest = $activePostTest !== null && (int) $activePostTest->active_questions_count === 0;
                             @endphp
                             <option value="{{ $module->id }}" @selected((string) old('module_id') === (string) $module->id)>
-                                {{ $module->title }} ({{ strtoupper(str_replace('_', ' ', $module->content_type)) }} &bull; v{{ $module->version }}){{ $hasEmptyPostTest ? ' — PERHATIAN: Post-Test aktif 0 soal' : '' }}
+                                {{ $module->title }} ({{ strtoupper(str_replace('_', ' ', $module->content_type)) }} &bull; v{{ $module->version_label }}){{ $hasEmptyPostTest ? ' — PERHATIAN: Post-Test aktif 0 soal' : '' }}
                             </option>
                         @endforeach
                     </select>

@@ -169,7 +169,7 @@
                                                     <div>
                                                         <span class="block text-sm font-semibold text-slate-900">{{ $module->title }}</span>
                                                         <span class="text-xs text-slate-500 tabular-nums">
-                                                            {{ strtoupper(str_replace('_', ' ', $module->content_type)) }} &bull; v{{ $module->version }}
+                                                            {{ strtoupper(str_replace('_', ' ', $module->content_type)) }} &bull; v{{ $module->version_label }}
                                                         </span>
                                                     </div>
                                                 </label>
@@ -200,7 +200,7 @@
                                                 <p class="text-sm font-semibold text-slate-900">{{ $item->module?->title }}</p>
                                                 <p class="text-xs text-slate-500 tabular-nums">
                                                     {{ strtoupper(str_replace('_', ' ', $item->module?->content_type ?? '')) }} &bull;
-                                                    Versi Terkunci: v{{ $item->locked_module_version ?? $item->module?->version ?? 1 }}
+                                                    Versi Terkunci: v{{ $item->module?->version_label ?? (($item->locked_module_version ?? 1).'.0.0') }}
                                                 </p>
                                             </div>
                                             <span class="px-2.5 py-1 text-xs font-semibold border rounded-lg {{ $item->is_mandatory ? 'border-emerald-200 bg-emerald-50 text-[#0B6B2E]' : 'border-slate-200 bg-white text-slate-600' }}">

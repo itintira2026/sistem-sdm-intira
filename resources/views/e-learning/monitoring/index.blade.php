@@ -507,7 +507,7 @@
                                                             @if ($effectiveMaxAttempts !== null)
                                                                 {{ (int) $assignment->attempt_count }}/{{ $effectiveMaxAttempts > 0 ? $effectiveMaxAttempts : '∞' }}
                                                             @else
-                                                                #{{ $assignment->assignment_sequence }} &bull; v{{ $assignment->module_version }}
+                                                                #{{ $assignment->assignment_sequence }} &bull; v{{ $assignment->module_version_label }}
                                                             @endif
                                                             @if ($extraAttempts > 0)
                                                                 <span class="ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-50 text-[#0B6B2E] border border-emerald-200">+{{ $extraAttempts }}</span>
@@ -727,7 +727,7 @@
                                                     <span class="ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-50 text-[#0B6B2E] border border-emerald-200">+{{ $extraAttempts }} Tambahan</span>
                                                 @endif
                                             @else
-                                                #{{ $assignment->assignment_sequence }} &bull; v{{ $assignment->module_version }}
+                                                #{{ $assignment->assignment_sequence }} &bull; v{{ $assignment->module_version_label }}
                                             @endif
                                         </dd>
                                     </div>

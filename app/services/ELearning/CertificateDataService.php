@@ -122,7 +122,7 @@ class CertificateDataService
                 ?: '-',
             'title' => $module?->title ?: $course?->title ?: 'Pembelajaran Intira',
             'eventTitle' => $course?->title,
-            'moduleVersion' => $module ? ($assignment->module_version ?: $module->version) : null,
+            'moduleVersion' => $module ? ($module->version_label ?: (($assignment->module_version ?: $module->version).'.0.0')) : null,
             'pgScore' => $assignment->pg_score,
             'essayScore' => $assignment->essay_score,
             'finalScore' => $assignment->final_score,

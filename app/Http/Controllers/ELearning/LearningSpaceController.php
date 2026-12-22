@@ -42,7 +42,7 @@ class LearningSpaceController extends Controller
         $collection = $assignments->getCollection();
 
         $isLockedOut = fn (ELearningAssignment $a): bool => $a->status === 'failed'
-            || ($a->status !== 'passed' && $a->is_overdue);
+            || (! in_array($a->status, ['passed', 'excused'], true) && $a->is_overdue);
 
         $zoneActive = $collection
             ->filter(fn (ELearningAssignment $a): bool => in_array($a->status, ['in_progress', 'remedial', 'assigned', 'pre_test_pending', 'post_test_pending'], true)
@@ -66,7 +66,7 @@ class LearningSpaceController extends Controller
             ->values();
 
         $zoneArchive = $collection
-            ->filter(fn (ELearningAssignment $a): bool => $a->status === 'passed' || $isLockedOut($a))
+            ->filter(fn (ELearningAssignment $a): bool => in_array($a->status, ['passed', 'excused'], true) || $isLockedOut($a))
             ->values();
 
         $stickyActiveTask = $zoneActive->first(

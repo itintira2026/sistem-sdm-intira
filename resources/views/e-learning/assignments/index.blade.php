@@ -143,7 +143,7 @@
                                     <div>
                                         <dt class="text-slate-500">Versi &amp; Percobaan</dt>
                                         <dd class="mt-0.5 font-semibold text-slate-800">
-                                            v{{ $assignment->module_version }}
+                                            v{{ $assignment->module_version_label }}
                                             @if ($effectiveMaxAttempts !== null)
                                                 &bull; {{ (int) $assignment->attempt_count }}/{{ $effectiveMaxAttempts > 0 ? $effectiveMaxAttempts : '∞' }}
                                             @endif

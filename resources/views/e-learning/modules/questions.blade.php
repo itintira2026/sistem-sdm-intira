@@ -9,7 +9,7 @@
                 <div class="flex flex-wrap items-center gap-2 mt-0.5">
                     <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Kelola Soal: {{ $module->title }}</h1>
                     <span class="px-2.5 py-1 text-xs font-semibold border rounded-lg border-slate-200 bg-slate-50 text-slate-700 tabular-nums">
-                        v{{ $module->version }}
+                        v{{ $module->version_label }}
                     </span>
                 </div>
                 <p class="mt-1 text-sm text-slate-600">

@@ -8,7 +8,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{{ $module->title }}</h1>
                     <span class="px-2.5 py-1 text-xs font-semibold border rounded-lg border-slate-200 bg-slate-50 text-slate-700 tabular-nums">
-                        v{{ $module->version }}
+                        v{{ $module->version_label }}
                     </span>
                     @include('e-learning.components.status-badge', ['status' => $module->is_active ? 'active' : 'inactive'])
                 </div>
@@ -16,6 +16,9 @@
                     Slug: <span class="font-mono text-xs">{{ $module->slug }}</span> &bull;
                     Divisi: {{ $module->ownerDivision?->name ?? $module->division?->name ?? 'Umum' }}
                 </p>
+                @if (filled($module->version_note))
+                    <p class="mt-1 text-xs text-slate-500">Catatan versi: {{ $module->version_note }}</p>
+                @endif
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
                 <form method="GET" action="{{ route('e-learning-karyawan.modules.export-csv', $module) }}" class="flex flex-wrap items-center gap-1.5">

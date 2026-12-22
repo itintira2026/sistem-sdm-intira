@@ -26,7 +26,7 @@
                 <div class="flex flex-wrap items-center gap-2 mt-1">
                     <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{{ $batchTitle }}</h1>
                     <span class="px-2.5 py-0.5 text-xs font-semibold border rounded-lg border-slate-200 bg-slate-50 text-slate-700 tabular-nums">
-                        v{{ $assignment->module_version }}
+                        v{{ $assignment->module_version_label }}
                     </span>
                     @if ($courseContext)
                         <span class="px-2.5 py-0.5 text-xs font-semibold border rounded-lg border-emerald-200 bg-emerald-50 text-[#0B6B2E]">
@@ -215,7 +215,7 @@
                                     $pBranch = $participant->participant_branch_snapshot ?: $participant->assignedBranch?->name ?: 'Head Office';
                                     $pTz = $timezoneResolver->resolveForAssignment($participant);
                                     $pTzShort = $timezoneResolver->shortLabel($pTz);
-                                    $pOverdue = $participant->status !== 'passed' && $participant->is_overdue;
+                                    $pOverdue = ! in_array($participant->status, ['passed', 'excused'], true) && $participant->is_overdue;
 
                                     $latestAttempt = $participant->attempts->first();
                                     $waitingAttempt = $participant->attempts->firstWhere('status', 'waiting_review');
@@ -225,6 +225,8 @@
                                         && $waitingAttempt !== null
                                         && $permissions->canGradeAssignment($viewer, $participant);
                                     $canReset = $permissions->canResetAttempt($viewer, $participant);
+                                    $canExcuse = ! in_array($participant->status, ['passed', 'excused'], true)
+                                        && $permissions->canExcuseAssignment($viewer, $participant);
                                     $canCancel = $permissions->canCancelAssignment($viewer, $participant);
 
                                     $postTestAssessment = $participant->assignable instanceof \App\Models\ELearning\ELearningModule
@@ -276,6 +278,22 @@
                                         <p class="text-xs tabular-nums {{ $pOverdue ? 'text-rose-700 font-semibold' : 'text-slate-500' }}">
                                             {{ $participant->due_date ? $participant->due_date->copy()->setTimezone($pTz)->format('d/m/Y H:i').' '.$pTzShort : 'Tanpa batas' }}
                                         </p>
+                                        @if ($participant->last_video_error_at)
+                                            <p class="text-[11px] font-medium text-rose-700 tabular-nums">
+                                                Kendala video tercatat {{ $participant->last_video_error_at->copy()->setTimezone($pTz)->format('d M Y H:i') }}
+                                                @if ($participant->due_date)
+                                                    — {{ $participant->last_video_error_at->lt($participant->due_date) ? 'sebelum tenggat' : 'setelah tenggat' }} {{ $participant->due_date->copy()->setTimezone($pTz)->format('d M Y') }}
+                                                @endif
+                                            </p>
+                                        @endif
+                                        @if ($participant->status === 'excused' && $participant->excused_reason)
+                                            <p class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                                                {{ $participant->excused_reason }}
+                                                @if ($participant->excused_by_name_snapshot)
+                                                    <span class="block text-[10px] text-amber-700">Oleh {{ $participant->excused_by_name_snapshot }} &bull; {{ $participant->excused_at?->copy()->setTimezone($pTz)->format('d/m/Y H:i') }}</span>
+                                                @endif
+                                            </p>
+                                        @endif
                                     </td>
 
                                     <td class="px-4 py-3.5 align-top text-xs tabular-nums text-slate-700">
@@ -333,6 +351,16 @@
                                                         + Tambah Percobaan
                                                     </button>
                                                 </form>
+                                            @endif
+
+                                            @if ($canExcuse)
+                                                <button
+                                                    type="button"
+                                                    @click="window.dispatchEvent(new CustomEvent('el-excuse', { detail: { action: @js(route('e-learning-karyawan.assignments.excuse', $participant)), participant: @js($pName) } }))"
+                                                    class="el-btn !min-h-[36px] !py-1 !px-3 !text-xs border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                                                >
+                                                    Tandai Kendala / Kecualikan
+                                                </button>
                                             @endif
 
                                             @if ($canCancel)

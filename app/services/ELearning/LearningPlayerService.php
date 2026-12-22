@@ -28,7 +28,7 @@ class LearningPlayerService
 
         $statusFilter = $filters['status'] ?? '';
         if ($statusFilter === 'active') {
-            $query->where('status', '!=', 'passed');
+            $query->whereNotIn('status', ['passed', 'excused']);
         } elseif ($statusFilter === 'overdue') {
             $query->overdue();
         } elseif ($statusFilter !== '') {
@@ -368,18 +368,23 @@ class LearningPlayerService
             ->pluck('module_id');
 
         $children = $parent->children()
-            ->whereIn('assignable_id', $mandatoryModuleIds)
+            ->where(function ($q) use ($mandatoryModuleIds): void {
+                $q->whereIn('assignable_id', $mandatoryModuleIds)
+                    ->orWhere('is_replacement', true);
+            })
             ->get();
 
-        if ($children->contains('status', 'failed')) {
+        $nonExcusedChildren = $children->reject(fn (ELearningAssignment $c): bool => $c->status === 'excused');
+
+        if ($nonExcusedChildren->contains('status', 'failed')) {
             $parent->update(['status' => 'failed']);
 
             return;
         }
 
         $allMandatoryPassed = $mandatoryModuleIds->isNotEmpty()
-            && $children->count() === $mandatoryModuleIds->count()
-            && $children->every(fn (ELearningAssignment $c): bool => $c->status === 'passed');
+            && $children->whereIn('assignable_id', $mandatoryModuleIds)->count() === $mandatoryModuleIds->count()
+            && $nonExcusedChildren->every(fn (ELearningAssignment $c): bool => $c->status === 'passed');
 
         if ($allMandatoryPassed) {
             $parent->update([

@@ -36,6 +36,8 @@ class ELearningModule extends Model
         'youtube_duration_seconds',
         'is_public_library',
         'version',
+        'version_label',
+        'version_note',
         'owner_role',
         'owner_division_id',
         'created_by',
@@ -101,5 +103,16 @@ class ELearningModule extends Model
     public function scopePublicLibrary(Builder $query): Builder
     {
         return $query->where('is_public_library', true);
+    }
+
+    public function getVersionLabelAttribute(?string $value): string
+    {
+        if (is_string($value) && trim($value) !== '') {
+            return trim($value);
+        }
+
+        $major = max(1, (int) ($this->attributes['version'] ?? 1));
+
+        return "{$major}.0.0";
     }
 }

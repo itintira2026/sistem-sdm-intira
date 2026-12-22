@@ -13,6 +13,7 @@
         'remedial' => ['Remedial', 'border-amber-200 bg-amber-50 text-amber-800'],
         'passed' => ['Lulus', 'border-emerald-200 bg-emerald-50 text-[#0B6B2E]'],
         'failed' => ['Tidak Lulus', 'border-rose-200 bg-rose-50 text-rose-800'],
+        'excused' => ['Dikecualikan — Kendala Materi', 'border-amber-300 bg-amber-50 text-amber-900'],
         'draft' => ['Draft', 'border-slate-200 bg-slate-50 text-slate-700'],
         'published' => ['Terbit', 'border-emerald-200 bg-emerald-50 text-[#0B6B2E]'],
         'active' => ['Aktif', 'border-emerald-200 bg-emerald-50 text-[#0B6B2E]'],

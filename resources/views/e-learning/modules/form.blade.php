@@ -57,7 +57,7 @@
 
         @if ($isEdit && $willClone)
             <div class="p-4 text-sm border rounded-xl border-amber-200 bg-amber-50/80 text-amber-900">
-                <strong>Mode Clone-on-Edit Aktif:</strong> Modul ini sudah memiliki penugasan peserta atau terhubung ke Event yang sudah diterbitkan. Menyimpan perubahan akan membuat versi baru (<strong>v{{ $module->version + 1 }}</strong>) dengan slug baru, menyalin soal aktifnya, dan menonaktifkan versi lama (<strong>v{{ $module->version }}</strong>) agar riwayat peserta tetap utuh.
+                <strong>Modul Sudah Digunakan (v{{ $module->version_label }}):</strong> Modul ini sudah memiliki penugasan peserta atau terhubung ke Event yang sudah diterbitkan. Perbaikan typo judul/deskripsi dapat disimpan langsung (<strong>Kecil +0.0.1</strong>), sedangkan perubahan materi, durasi, atau divisi akan membuat versi baru (<strong>Sedang +0.1.0</strong> atau <strong>Besar +1.0.0</strong>) agar riwayat peserta tetap utuh.
             </div>
         @endif
 
@@ -78,6 +78,13 @@
                 ytDurationSeconds: @js($initialYtDuration),
                 checkUrl: @js(route('e-learning-karyawan.modules.check-youtube')),
                 csrfToken: @js(csrf_token()),
+                willClone: @js($isEdit && $willClone),
+                versionTier: @js(old('version_tier', 'minor')),
+                currentVersionLabel: @js($module?->version_label ?? '1.0.0'),
+                semverTargets: @js($semverTargets ?? ['patch' => '1.0.1', 'minor' => '1.1.0', 'major' => '2.0.0']),
+                initialContentUrl: @js($module?->content_url ?? ''),
+                eligibleIncompleteCount: @js((int) ($eligibleIncompleteCount ?? 0)),
+                migrateIncomplete: @js(old('migrate_incomplete', 'keep')),
             })"
             class="p-5 space-y-5 el-card sm:p-6">
             @csrf
@@ -293,6 +300,79 @@
                 </div>
             </div>
 
+            @if ($isEdit && $willClone)
+                <div class="p-4 space-y-3 border rounded-xl border-slate-200 bg-slate-50/70">
+                    <div>
+                        <p class="text-sm font-bold text-slate-900">Tingkat Perubahan Versi (Saat ini v{{ $module->version_label }})</p>
+                        <p class="text-xs text-slate-600">Pilih tingkat versi sesuai jenis perubahan yang Anda lakukan.</p>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                        <label class="flex items-start gap-2.5 p-3 bg-white border rounded-xl cursor-pointer transition"
+                            :class="versionTier === 'patch' ? 'border-[#0B6B2E] ring-1 ring-[#0B6B2E]' : 'border-slate-200 hover:border-slate-300'">
+                            <input type="radio" name="version_tier" value="patch" x-model="versionTier" class="mt-0.5 text-[#0B6B2E] focus:ring-[#0B6B2E]">
+                            <span class="text-xs">
+                                <span class="block font-bold text-slate-900">Kecil (+0.0.1) &rarr; v{{ $semverTargets['patch'] ?? '1.0.1' }}</span>
+                                <span class="block mt-0.5 text-slate-600">Perbaiki typo judul / deskripsi saja</span>
+                            </span>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 bg-white border rounded-xl cursor-pointer transition"
+                            :class="versionTier === 'minor' ? 'border-[#0B6B2E] ring-1 ring-[#0B6B2E]' : 'border-slate-200 hover:border-slate-300'">
+                            <input type="radio" name="version_tier" value="minor" x-model="versionTier" class="mt-0.5 text-[#0B6B2E] focus:ring-[#0B6B2E]">
+                            <span class="text-xs">
+                                <span class="block font-bold text-slate-900">Sedang (+0.1.0) &rarr; v{{ $semverTargets['minor'] ?? '1.1.0' }}</span>
+                                <span class="block mt-0.5 text-slate-600">Revisi materi, durasi, atau soal</span>
+                            </span>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 bg-white border rounded-xl cursor-pointer transition"
+                            :class="versionTier === 'major' ? 'border-[#0B6B2E] ring-1 ring-[#0B6B2E]' : 'border-slate-200 hover:border-slate-300'">
+                            <input type="radio" name="version_tier" value="major" x-model="versionTier" class="mt-0.5 text-[#0B6B2E] focus:ring-[#0B6B2E]">
+                            <span class="text-xs">
+                                <span class="block font-bold text-slate-900">Besar (+1.0.0) &rarr; v{{ $semverTargets['major'] ?? '2.0.0' }}</span>
+                                <span class="block mt-0.5 text-slate-600">Ganti total SOP / video baru</span>
+                            </span>
+                        </label>
+                    </div>
+                    <div>
+                        <label for="version_note" class="block mb-1 text-xs font-semibold text-slate-700">Catatan Versi (Opsional)</label>
+                        <input id="version_note" name="version_note" type="text" maxlength="255"
+                            value="{{ old('version_note') }}"
+                            placeholder="Contoh: Perbaiki typo judul atau perbarui video SOP terbaru"
+                            class="w-full el-input !text-sm">
+                    </div>
+
+                    @if ($module->content_type === 'youtube' && ($eligibleIncompleteCount ?? 0) > 0)
+                        <div
+                            x-show="contentType === 'youtube' && contentUrl.trim() !== initialContentUrl.trim()"
+                            x-cloak
+                            class="p-3.5 space-y-2.5 border rounded-xl border-amber-300 bg-amber-50/80"
+                        >
+                            <p class="text-xs font-bold text-amber-900">
+                                Link Video YouTube Diganti ({{ $eligibleIncompleteCount }} peserta aktif belum selesai di versi v{{ $module->version_label }})
+                            </p>
+                            <div class="space-y-2">
+                                <label class="flex items-start gap-2 text-xs text-slate-800 cursor-pointer">
+                                    <input type="radio" name="migrate_incomplete" value="keep" x-model="migrateIncomplete" class="mt-0.5 text-[#0B6B2E] focus:ring-[#0B6B2E]">
+                                    <span><strong>Biarkan di versi lama</strong> — Peserta yang sudah ditugaskan tetap mengerjakan versi lama.</span>
+                                </label>
+                                <label class="flex items-start gap-2 text-xs text-slate-800 cursor-pointer">
+                                    <input type="radio" name="migrate_incomplete" value="migrate" x-model="migrateIncomplete" class="mt-0.5 text-[#0B6B2E] focus:ring-[#0B6B2E]">
+                                    <span><strong>Alihkan peserta aktif yang belum selesai ke versi baru</strong> — Tugas lama ({{ $eligibleIncompleteCount }} peserta aktif) ditandai <em>Dikecualikan</em> dan dibuatkan tugas pengganti di versi baru.</span>
+                                </label>
+                            </div>
+                            <div x-show="migrateIncomplete === 'migrate'" x-cloak class="pt-1">
+                                <label for="migration_due_date" class="block mb-1 text-xs font-semibold text-slate-800">
+                                    Tenggat Baru <span class="text-rose-600">*</span>
+                                </label>
+                                <input id="migration_due_date" name="migration_due_date" type="datetime-local"
+                                    value="{{ old('migration_due_date') }}"
+                                    :required="contentType === 'youtube' && contentUrl.trim() !== initialContentUrl.trim() && migrateIncomplete === 'migrate'"
+                                    class="w-full sm:w-72 el-input !text-xs">
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endif
+
             <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
                 <button
                     type="submit"
@@ -300,7 +380,15 @@
                     :disabled="!canSubmit"
                     class="w-full sm:w-auto el-btn el-btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                    {{ $isEdit ? ($willClone ? 'Simpan sebagai Versi Baru (v'.($module->version + 1).')' : 'Simpan Perubahan Modul') : 'Simpan Modul' }}
+                    @if ($isEdit && $willClone)
+                        <span x-text="versionTier === 'patch' ? ('Simpan Perubahan (v' + (semverTargets.patch || currentVersionLabel) + ')') : ('Simpan sebagai Versi Baru (v' + (semverTargets[versionTier] || currentVersionLabel) + ')')">
+                            Simpan sebagai Versi Baru (v{{ $semverTargets['minor'] ?? $module->version_label }})
+                        </span>
+                    @elseif ($isEdit)
+                        Simpan Perubahan Modul
+                    @else
+                        Simpan Modul
+                    @endif
                 </button>
             </div>
         </form>
@@ -362,6 +450,38 @@
                     manualDurationOpen: false,
                     ytMessage: '',
                     ytMeta: { title: '', thumbnail_url: '', embed_url: '' },
+                    willClone: Boolean(config.willClone),
+                    versionTier: config.versionTier || 'minor',
+                    currentVersionLabel: config.currentVersionLabel || '1.0.0',
+                    semverTargets: config.semverTargets || { patch: '1.0.1', minor: '1.1.0', major: '2.0.0' },
+                    initialContentUrl: config.initialContentUrl || '',
+                    eligibleIncompleteCount: Number(config.eligibleIncompleteCount || 0),
+                    migrateIncomplete: config.migrateIncomplete || 'keep',
+
+                    init() {
+                        if (this.willClone) {
+                            this.$watch('contentType', () => this.bumpDefaultTierToMinor());
+                            const nonTypoSelectors = [
+                                '#division_id',
+                                '#pdf_file',
+                                '#zoom_passcode',
+                                '#min_duration_seconds',
+                                '#is_public_library',
+                            ];
+                            nonTypoSelectors.forEach((sel) => {
+                                const el = this.$el.querySelector(sel);
+                                if (el) {
+                                    el.addEventListener('change', () => this.bumpDefaultTierToMinor());
+                                }
+                            });
+                        }
+                    },
+
+                    bumpDefaultTierToMinor() {
+                        if (this.willClone && this.versionTier === 'patch') {
+                            this.versionTier = 'minor';
+                        }
+                    },
 
                     get formattedDuration() {
                         const s = Math.max(0, Number(this.ytDurationSeconds || 0));
@@ -377,6 +497,7 @@
                     },
 
                     onUrlInput() {
+                        this.bumpDefaultTierToMinor();
                         if (this.contentType !== 'youtube') return;
                         this.ytState = 'dirty';
                         this.ytDurationSeconds = 0;

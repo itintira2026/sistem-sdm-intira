@@ -69,7 +69,25 @@
                         Koreksi Esai Sekarang
                     </a>
                 @endif
+                @if (!in_array($assignment->status, ['passed', 'excused'], true) && $permissions->canExcuseAssignment(auth()->user(), $assignment))
+                    <button
+                        type="button"
+                        @click="window.dispatchEvent(new CustomEvent('el-excuse', { detail: { action: @js(route('e-learning-karyawan.assignments.excuse', $assignment)), participant: @js($learnerName) } }))"
+                        class="el-btn !min-h-[38px] !py-1.5 !px-4 !text-xs border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                    >
+                        Tandai Kendala / Kecualikan
+                    </button>
+                @endif
             </div>
+
+            @if ($assignment->last_video_error_at)
+                <p class="text-xs font-medium text-rose-700 tabular-nums">
+                    Kendala video tercatat {{ $assignment->last_video_error_at->copy()->setTimezone($branchTz)->format('d M Y H:i') }}
+                    @if ($assignment->due_date)
+                        — {{ $assignment->last_video_error_at->lt($assignment->due_date) ? 'sebelum tenggat' : 'setelah tenggat' }} {{ $assignment->due_date->copy()->setTimezone($branchTz)->format('d M Y') }}
+                    @endif
+                </p>
+            @endif
 
             <dl class="grid grid-cols-1 gap-3 pt-3 border-t sm:grid-cols-2 lg:grid-cols-4 border-slate-100 tabular-nums">
                 <div class="p-3.5 border rounded-xl border-slate-200/80 bg-slate-50">

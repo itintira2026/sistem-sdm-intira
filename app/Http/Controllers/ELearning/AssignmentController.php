@@ -11,11 +11,13 @@ use App\Models\ELearning\ELearningModule;
 use App\Models\User;
 use App\Services\ELearning\AssignmentService;
 use App\Services\ELearning\ELearningPermissionService;
+use App\Services\ELearning\LearningPlayerService;
 use App\Services\ELearning\TimezoneResolverService;
 use App\Services\ELearning\YoutubeVerificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AssignmentController extends Controller
 {
@@ -70,7 +72,7 @@ class AssignmentController extends Controller
 
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:120'],
-            'status' => ['nullable', 'in:assigned,pre_test_pending,in_progress,post_test_pending,waiting_essay_review,remedial,passed,failed,overdue'],
+            'status' => ['nullable', 'in:assigned,pre_test_pending,in_progress,post_test_pending,waiting_essay_review,remedial,passed,failed,excused,overdue'],
             'branch_id' => ['nullable', 'integer'],
         ]);
 
@@ -182,7 +184,7 @@ class AssignmentController extends Controller
                 WHEN status = 'failed' THEN 1
                 WHEN status = 'waiting_essay_review' THEN 2
                 WHEN status = 'remedial' THEN 3
-                WHEN status != 'passed' THEN 4
+                WHEN status NOT IN ('passed', 'excused') THEN 4
                 ELSE 5
             END ASC")
             ->orderBy('participant_name_snapshot')
@@ -318,6 +320,44 @@ class AssignmentController extends Controller
         }
 
         return $redirect;
+    }
+
+    public function excuse(Request $request, ELearningAssignment $assignment)
+    {
+        $user = $request->user();
+        $assignment->loadMissing(['assignable', 'parent.assignable']);
+        abort_unless($this->permissions->canExcuseAssignment($user, $assignment), 403);
+
+        $validated = $request->validate([
+            'excused_reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'excused_reason.required' => 'Alasan pengecualian wajib diisi.',
+            'excused_reason.min' => 'Alasan pengecualian minimal 5 karakter.',
+            'excused_reason.max' => 'Alasan pengecualian maksimal 500 karakter.',
+        ]);
+
+        DB::transaction(function () use ($assignment, $user, $validated): void {
+            /** @var ELearningAssignment $locked */
+            $locked = ELearningAssignment::query()->whereKey($assignment->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === 'passed') {
+                abort(422, 'Penugasan yang sudah lulus tidak dapat dikecualikan.');
+            }
+
+            $locked->update([
+                'status' => 'excused',
+                'excused_reason' => trim((string) $validated['excused_reason']),
+                'excused_by_user_id' => $user->id,
+                'excused_by_name_snapshot' => $user->name,
+                'excused_at' => now(),
+            ]);
+
+            if ($locked->parent_assignment_id) {
+                app(LearningPlayerService::class)->propagateParentCourseCompletion($locked);
+            }
+        });
+
+        return back()->with('success', 'Penugasan ditandai sebagai Dikecualikan — Kendala Materi.');
     }
 
     public function destroy(Request $request, ELearningAssignment $assignment)

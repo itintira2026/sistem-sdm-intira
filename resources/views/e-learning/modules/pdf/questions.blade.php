@@ -29,7 +29,7 @@
         <p class="brand-tagline">INOVASI PASTI NUSANTARA</p>
         <h1 class="title">Bank Soal: {{ $module->title }}</h1>
         <p class="meta">
-            Versi: v{{ $module->version }} |
+            Versi: v{{ $module->version_label }} |
             Tipe Materi: {{ strtoupper(str_replace('_', ' ', $module->content_type)) }} |
             Divisi Pemilik: {{ $module->ownerDivision?->name ?? 'Lintas Divisi' }} |
             Dicetak: {{ now()->format('d/m/Y H:i') }}

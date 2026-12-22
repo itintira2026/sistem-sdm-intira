@@ -23,6 +23,7 @@ class ELearningAssignment extends Model
         'remedial',
         'passed',
         'failed',
+        'excused',
     ];
 
     public const NON_FINAL_STATUSES = [
@@ -56,6 +57,12 @@ class ELearningAssignment extends Model
         'due_date',
         'completed_at',
         'status',
+        'excused_reason',
+        'excused_by_user_id',
+        'excused_by_name_snapshot',
+        'excused_at',
+        'replaced_by_assignment_id',
+        'is_replacement',
         'watched_seconds',
         'max_watched_seconds',
         'material_opened_at',
@@ -92,6 +99,8 @@ class ELearningAssignment extends Model
         'reset_count' => 'integer',
         'last_reset_at' => 'datetime',
         'last_video_error_at' => 'datetime',
+        'excused_at' => 'datetime',
+        'is_replacement' => 'boolean',
     ];
 
     protected static function booted(): void
@@ -136,6 +145,16 @@ class ELearningAssignment extends Model
         return $this->belongsTo(User::class, 'last_reset_by_user_id');
     }
 
+    public function excusedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'excused_by_user_id');
+    }
+
+    public function replacedByAssignment(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'replaced_by_assignment_id');
+    }
+
     public function attempts(): HasMany
     {
         return $this->hasMany(ELearningAttempt::class, 'assignment_id')->orderBy('attempt_number');
@@ -148,7 +167,7 @@ class ELearningAssignment extends Model
 
     public function getIsOverdueAttribute(): bool
     {
-        if ($this->status === 'passed') {
+        if (in_array($this->status, ['passed', 'excused'], true)) {
             return false;
         }
 
@@ -171,7 +190,7 @@ class ELearningAssignment extends Model
     public function scopeOverdue(Builder $query, ?Carbon $now = null): Builder
     {
         return app(TimezoneResolverService::class)->scopeOverdue(
-            $query->where($this->qualifyColumn('status'), '!=', 'passed'),
+            $query->whereNotIn($this->qualifyColumn('status'), ['passed', 'excused']),
             $now
         );
     }
@@ -179,6 +198,17 @@ class ELearningAssignment extends Model
     public function getExtraAttemptsAttribute(): int
     {
         return (int) $this->reset_count;
+    }
+
+    public function getModuleVersionLabelAttribute(): string
+    {
+        if ($this->assignable_type === ELearningModule::class && $this->assignable instanceof ELearningModule) {
+            return $this->assignable->version_label;
+        }
+
+        $major = max(1, (int) ($this->attributes['module_version'] ?? 1));
+
+        return "{$major}.0.0";
     }
 
     public function effectiveMaxAttempts(?ELearningAssessment $assessment): int

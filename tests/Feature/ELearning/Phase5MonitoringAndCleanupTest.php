@@ -209,7 +209,7 @@ class Phase5MonitoringAndCleanupTest extends TestCase
         }
 
         $this->actingAs($kadiv)->get(route('e-learning-karyawan.monitoring.profile', $fo))
-            ->assertOk()->assertSee('Penugasan #2')->assertSee('Materi v3')
+            ->assertOk()->assertSee('Penugasan #2')->assertSee('Materi v1.0.0')
             ->assertSee('Skor Esai / File')->assertSee('Attempt #1')
             ->assertSee('Hidden Video Watch Log · Replay 1')->assertSee('00:05:00')
             ->assertSee('+ Tambah Percobaan');

@@ -87,7 +87,7 @@ class MonitoringReportService
                 'eLearningAssignments as in_progress_assignments_count' => fn (Builder $q) => $this->applyFilters($q, $viewer, $filters)
                     ->whereIn('e_learning_assignments.status', ['assigned', 'pre_test_pending', 'in_progress', 'post_test_pending', 'remedial']),
                 'eLearningAssignments as overdue_assignments_count' => fn (Builder $q) => $this->applyFilters($q, $viewer, $filters)
-                    ->where('e_learning_assignments.status', '!=', 'passed')
+                    ->whereNotIn('e_learning_assignments.status', ['passed', 'excused'])
                     ->overdue(),
                 'eLearningAssignments as failed_assignments_count' => fn (Builder $q) => $this->applyFilters($q, $viewer, $filters)
                     ->where('e_learning_assignments.status', 'failed'),
@@ -96,11 +96,12 @@ class MonitoringReportService
                 'eLearningAssignments as priority_issues_count' => fn (Builder $q) => $this->applyFilters($q, $viewer, $filters)
                     ->where(function (Builder $p): void {
                         $p->where('e_learning_assignments.status', 'failed')
-                            ->orWhere(fn (Builder $o) => $o->where('e_learning_assignments.status', '!=', 'passed')->overdue());
+                            ->orWhere(fn (Builder $o) => $o->whereNotIn('e_learning_assignments.status', ['passed', 'excused'])->overdue());
                     }),
             ])
             ->withAvg([
                 'eLearningAssignments as assignments_avg_final_score' => fn (Builder $q) => $this->applyFilters($q, $viewer, $filters)
+                    ->where('e_learning_assignments.status', '!=', 'excused')
                     ->whereNotNull('e_learning_assignments.final_score'),
             ], 'final_score')
             ->addSelect([
@@ -180,10 +181,10 @@ class MonitoringReportService
                 SUM(CASE WHEN e_learning_assignments.status = 'passed' THEN 1 ELSE 0 END) as passed_count,
                 SUM(CASE WHEN e_learning_assignments.status = 'waiting_essay_review' THEN 1 ELSE 0 END) as waiting_review_count,
                 SUM(CASE WHEN e_learning_assignments.status IN ('assigned', 'pre_test_pending', 'in_progress', 'post_test_pending', 'remedial') THEN 1 ELSE 0 END) as in_progress_count,
-                SUM(CASE WHEN e_learning_assignments.status != 'passed' AND e_learning_assignments.due_date IS NOT NULL AND e_learning_assignments.due_date < ? THEN 1 ELSE 0 END) as overdue_count,
+                SUM(CASE WHEN e_learning_assignments.status NOT IN ('passed', 'excused') AND e_learning_assignments.due_date IS NOT NULL AND e_learning_assignments.due_date < ? THEN 1 ELSE 0 END) as overdue_count,
                 SUM(CASE WHEN e_learning_assignments.status = 'failed' THEN 1 ELSE 0 END) as failed_count,
-                SUM(CASE WHEN e_learning_assignments.status = 'failed' OR (e_learning_assignments.status != 'passed' AND e_learning_assignments.due_date IS NOT NULL AND e_learning_assignments.due_date < ?) THEN 1 ELSE 0 END) as needs_action_count,
-                AVG(e_learning_assignments.final_score) as avg_score",
+                SUM(CASE WHEN e_learning_assignments.status = 'failed' OR (e_learning_assignments.status NOT IN ('passed', 'excused') AND e_learning_assignments.due_date IS NOT NULL AND e_learning_assignments.due_date < ?) THEN 1 ELSE 0 END) as needs_action_count,
+                AVG(CASE WHEN e_learning_assignments.status != 'excused' THEN e_learning_assignments.final_score ELSE NULL END) as avg_score",
                 [$nowInAppTz, $nowInAppTz]
             )
             ->toBase()
@@ -234,8 +235,8 @@ class MonitoringReportService
                 "CASE
                     WHEN e_learning_assignments.status = 'failed' THEN 1
                     WHEN e_learning_assignments.status = 'waiting_essay_review' THEN 2
-                    WHEN e_learning_assignments.status != 'passed' AND e_learning_assignments.due_date IS NOT NULL AND e_learning_assignments.due_date < ? THEN 3
-                    WHEN e_learning_assignments.status != 'passed' THEN 4
+                    WHEN e_learning_assignments.status NOT IN ('passed', 'excused') AND e_learning_assignments.due_date IS NOT NULL AND e_learning_assignments.due_date < ? THEN 3
+                    WHEN e_learning_assignments.status NOT IN ('passed', 'excused') THEN 4
                     ELSE 5
                 END ASC",
                 [$nowInAppTz]

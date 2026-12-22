@@ -86,6 +86,7 @@ class Phase2ModuleAndQuestionBankTest extends TestCase
             (require database_path('migrations/'.$file))->up();
         }
         (require database_path('migrations/2026_12_05_000001_add_best_post_test_score_to_e_learning_assignments_table.php'))->up();
+        (require database_path('migrations/2026_12_18_000001_add_semver_columns_to_e_learning_modules_table.php'))->up();
 
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 

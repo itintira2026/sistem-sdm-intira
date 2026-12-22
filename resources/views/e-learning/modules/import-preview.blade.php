@@ -8,7 +8,7 @@
                 <p class="text-xs font-bold tracking-wider uppercase text-[#0B6B2E]">Impor Massal Bank Soal</p>
                 <h1 class="mt-0.5 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Impor Soal Excel (Preview &amp; Edit)</h1>
                 <p class="mt-1 text-sm text-slate-600">
-                    Modul: <strong>{{ $module->title }}</strong> (<span class="tabular-nums">v{{ $module->version }}</span>)
+                    Modul: <strong>{{ $module->title }}</strong> (<span class="tabular-nums">v{{ $module->version_label }}</span>)
                 </p>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">

@@ -156,8 +156,8 @@ class ELearningCsvExportService
         $suffix = $periode ? '-'.$periode : '';
         $filename = 'export-modul-'.$module->id.$suffix.'.csv';
 
-        return $this->streamCsv($filename, $headers, function ($handle) use ($query): void {
-            $query->chunk(200, function ($rows) use ($handle): void {
+        return $this->streamCsv($filename, $headers, function ($handle) use ($query, $module): void {
+            $query->chunk(200, function ($rows) use ($handle, $module): void {
                 foreach ($rows as $assignment) {
                     $tz = $this->timezoneResolver->resolveForAssignment($assignment);
                     $role = $assignment->user?->roles?->first()?->name ?: $assignment->participant_role_snapshot;
@@ -173,7 +173,7 @@ class ELearningCsvExportService
                         $branch,
                         $context,
                         (int) $assignment->assignment_sequence,
-                        'v'.(int) $assignment->module_version,
+                        'v'.$module->version_label,
                         $assigner,
                         $assignment->assigned_at ? $assignment->assigned_at->copy()->setTimezone($tz)->format('Y-m-d H:i') : '-',
                         $assignment->due_date ? $assignment->due_date->copy()->setTimezone($tz)->format('Y-m-d H:i') : '-',
@@ -243,7 +243,7 @@ class ELearningCsvExportService
                         $assignment->assignable?->title ?? 'Materi E-Learning',
                         $assignment->parent?->assignable?->title ?? ($isCourse ? '-' : 'Satuan'),
                         (int) $assignment->assignment_sequence,
-                        'v'.(int) $assignment->module_version,
+                        'v'.$assignment->module_version_label,
                         $assigner,
                         $branch,
                         $assignment->assigned_at ? $assignment->assigned_at->copy()->setTimezone($tz)->format('Y-m-d H:i') : '-',
@@ -296,7 +296,7 @@ class ELearningCsvExportService
                         : ($employee->division?->name ?: 'Head Office');
 
                     $overdueCount = $employee->eLearningAssignments
-                        ->filter(fn (ELearningAssignment $a): bool => $a->status !== 'passed' && $a->is_overdue)
+                        ->filter(fn (ELearningAssignment $a): bool => ! in_array($a->status, ['passed', 'excused'], true) && $a->is_overdue)
                         ->count();
 
                     $avg = $employee->assignments_avg_final_score;
@@ -359,7 +359,7 @@ class ELearningCsvExportService
                     $role = $assignment->user?->roles?->first()?->name ?: $assignment->participant_role_snapshot;
                     $branch = $assignment->participant_branch_snapshot ?: $assignment->assignedBranch?->name ?: 'Head Office';
                     $assigner = $assignment->assigned_by_name_snapshot ?: ($assignment->assignedBy?->name ?? 'Supervisor');
-                    $isOverdue = $assignment->status !== 'passed' && $assignment->is_overdue;
+                    $isOverdue = ! in_array($assignment->status, ['passed', 'excused'], true) && $assignment->is_overdue;
 
                     fputcsv($handle, [
                         $assignment->user?->name ?: $assignment->participant_name_snapshot,
@@ -369,7 +369,7 @@ class ELearningCsvExportService
                         $assignment->assignable?->title ?: ($assignment->parent?->assignable?->title ?: 'Materi E-Learning'),
                         $assignment->parent?->assignable?->title ?? ($isCourse ? '-' : 'Satuan'),
                         (int) $assignment->assignment_sequence,
-                        'v'.(int) $assignment->module_version,
+                        'v'.$assignment->module_version_label,
                         $assigner,
                         $assignment->assigned_at ? $assignment->assigned_at->copy()->setTimezone($tz)->format('Y-m-d H:i') : '-',
                         $assignment->due_date ? $assignment->due_date->copy()->setTimezone($tz)->format('Y-m-d H:i') : '-',
@@ -428,6 +428,7 @@ class ELearningCsvExportService
             'remedial' => 'Remedial',
             'passed' => 'Lulus',
             'failed' => 'Gagal',
+            'excused' => 'Dikecualikan (Kendala Materi)',
             default => strtoupper(str_replace('_', ' ', (string) $assignment->status)),
         };
     }

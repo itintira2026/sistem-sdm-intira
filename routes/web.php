@@ -237,6 +237,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/{assignment}', [\App\Http\Controllers\ELearning\AssignmentController::class, 'show'])->whereNumber('assignment')->name('show');
             Route::post('/bulk-reset-attempt', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'bulkResetAttempts'])->name('bulk-reset-attempt');
             Route::post('/{assignment}/reset-attempt', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'resetAttempt'])->name('reset-attempt');
+            Route::post('/{assignment}/excuse', [\App\Http\Controllers\ELearning\AssignmentController::class, 'excuse'])->name('excuse');
             Route::delete('/{assignment}', [\App\Http\Controllers\ELearning\AssignmentController::class, 'destroy'])->name('destroy');
         });
 

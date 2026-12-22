@@ -131,7 +131,7 @@
                                         {{ $typeLabel }}
                                     </span>
                                     <span class="px-2.5 py-1 text-xs font-semibold border rounded-lg border-slate-200 bg-slate-50 text-slate-700 tabular-nums">
-                                        v{{ $module->version }}
+                                        v{{ $module->version_label }}
                                     </span>
                                     @if ($module->is_public_library)
                                         <span class="px-2.5 py-1 text-xs font-semibold border rounded-lg border-emerald-200 bg-emerald-50 text-[#0B6B2E]">
@@ -194,7 +194,7 @@
 
                             @if ($canManageThis && $module->is_active)
                                 <form method="POST" action="{{ route('e-learning-karyawan.modules.deactivate', $module) }}"
-                                    data-el-confirm="Nonaktifkan modul '{{ $module->title }}' (v{{ $module->version }}) dari katalog aktif? Riwayat peserta lama tetap aman."
+                                    data-el-confirm="Nonaktifkan modul '{{ $module->title }}' (v{{ $module->version_label }}) dari katalog aktif? Riwayat peserta lama tetap aman."
                                     data-el-confirm-title="Nonaktifkan Modul"
                                     data-el-confirm-btn="Ya, Nonaktifkan"
                                     data-el-confirm-variant="danger">

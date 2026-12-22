@@ -35,7 +35,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{{ $module->title }}</h1>
                     <span class="px-2.5 py-1 text-xs font-semibold border rounded-lg border-slate-200 bg-slate-50 text-slate-700 tabular-nums">
-                        v{{ $assignment->module_version }}
+                        v{{ $assignment->module_version_label }}
                     </span>
                     @include('e-learning.components.status-badge', ['status' => $assignment->status])
                 </div>

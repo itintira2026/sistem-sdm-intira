@@ -19,22 +19,63 @@ class KpiDataLoader
      *
      * @param array<int,int> $userIds
      * @param array<int,int> $fieldIds
+     * @param array<int,string> $modes
+     * @param array<int,int> $branchFieldIds field_id yang level-nya 'branch'
+     * @param array<int,int|array<int,int>> $userBranchMap [userId => branchId|branchIds]
      * @return array<int,array<int,array{value:?float,target:?float,actual:?float}>> [userId][fieldId]
      */
-    public function forUsers(array $userIds, Carbon $month, array $fieldIds, array $modes = []): array
-    {
+    public function forUsers(
+        array $userIds,
+        Carbon $month,
+        array $fieldIds,
+        array $modes = [],
+        array $branchFieldIds = [],
+        array $userBranchMap = []
+    ): array {
         if (empty($userIds) || empty($fieldIds)) {
             return [];
         }
 
         $fields = ReportField::whereIn('id', $fieldIds)->get()->keyBy('id');
 
-        $targets = ReportTarget::where('period_month', $month->toDateString())
-            ->where('subject_type', 'user')
-            ->whereIn('subject_id', $userIds)
-            ->whereIn('field_id', $fieldIds)
-            ->get()
-            ->groupBy('subject_id');
+        $branchFieldSet = array_flip(array_map('intval', $branchFieldIds));
+        $userTargetFieldIds = array_values(array_filter($fieldIds, fn ($id) => ! isset($branchFieldSet[(int) $id])));
+        $branchTargetFieldIds = array_values(array_filter($fieldIds, fn ($id) => isset($branchFieldSet[(int) $id])));
+
+        $targets = $userTargetFieldIds
+            ? ReportTarget::where('period_month', $month->toDateString())
+                ->where('subject_type', 'user')
+                ->whereIn('subject_id', $userIds)
+                ->whereIn('field_id', $userTargetFieldIds)
+                ->get()
+                ->groupBy('subject_id')
+            : collect();
+
+        $branchTargets = collect();
+        if ($branchTargetFieldIds && $userBranchMap) {
+            $allBranchIds = [];
+            foreach ($userIds as $uid) {
+                $mapped = $userBranchMap[$uid] ?? null;
+                if (is_array($mapped)) {
+                    foreach ($mapped as $bid) {
+                        if ($bid) {
+                            $allBranchIds[(int) $bid] = true;
+                        }
+                    }
+                } elseif ($mapped) {
+                    $allBranchIds[(int) $mapped] = true;
+                }
+            }
+
+            if ($allBranchIds) {
+                $branchTargets = ReportTarget::where('period_month', $month->toDateString())
+                    ->where('subject_type', 'branch')
+                    ->whereIn('subject_id', array_keys($allBranchIds))
+                    ->whereIn('field_id', $branchTargetFieldIds)
+                    ->get()
+                    ->groupBy('subject_id');
+            }
+        }
 
         $formFieldIds = $fields->filter(fn($f) => $f->input_source === 'form')->keys()->all();
         $sums = [];
@@ -67,22 +108,74 @@ class KpiDataLoader
             $byField = ($targets->get($userId) ?? collect())->keyBy('field_id');
 
             foreach ($fields as $fieldId => $field) {
-                $t = $byField->get($fieldId);
+                if (isset($branchFieldSet[(int) $fieldId])) {
+                    [$actual, $targetValue] = $this->resolveBranchTargetValues(
+                        $userBranchMap[$userId] ?? null,
+                        (int) $fieldId,
+                        $branchTargets,
+                        $modes[$fieldId] ?? $field->collect_mode ?? 'sum'
+                    );
+                } else {
+                    $t = $byField->get($fieldId);
+                    $actual = $t && $t->actual !== null ? (float) $t->actual : null;
+                    $targetValue = $t && $t->target !== null ? (float) $t->target : null;
+                }
+
                 $isUpload = $field->input_source === 'upload';
-                $actual = $t && $t->actual !== null ? (float) $t->actual : null;
-
-
                 $isDaily = $field->input_source === 'daily';
 
                 $result[$userId][$fieldId] = [
                     'value'  => $isUpload ? $actual : ($isDaily ? ($daily[$userId][$fieldId] ?? null) : ($sums[$userId][$fieldId] ?? 0.0)),
-                    'target' => $t && $t->target !== null ? (float) $t->target : null,
+                    'target' => $targetValue,
                     'actual' => $isUpload ? null : $actual,
                 ];
             }
         }
 
         return $result;
+    }
+
+    /**
+     * Ambil nilai actual & target dari ReportTarget bertipe 'branch'.
+     *
+     * @param int|array<int,int>|null $branchIds
+     * @return array{0:?float,1:?float} [actual, target]
+     */
+    private function resolveBranchTargetValues(int|array|null $branchIds, int $fieldId, Collection $branchTargets, string $mode): array
+    {
+        if (empty($branchIds)) {
+            return [null, null];
+        }
+
+        $ids = is_array($branchIds)
+            ? array_values(array_unique(array_filter(array_map('intval', $branchIds))))
+            : [(int) $branchIds];
+
+        if (empty($ids)) {
+            return [null, null];
+        }
+
+        $actuals = [];
+        $targets = [];
+
+        foreach ($ids as $bid) {
+            $row = ($branchTargets->get($bid) ?? collect())->firstWhere('field_id', $fieldId);
+            if (! $row) {
+                continue;
+            }
+            if ($row->actual !== null) {
+                $actuals[] = (float) $row->actual;
+            }
+            if ($row->target !== null) {
+                $targets[] = (float) $row->target;
+            }
+        }
+
+        $isAvg = $mode === 'avg';
+        $actual = $actuals ? ($isAvg ? array_sum($actuals) / count($actuals) : array_sum($actuals)) : null;
+        $target = $targets ? ($isAvg ? array_sum($targets) / count($targets) : array_sum($targets)) : null;
+
+        return [$actual, $target];
     }
     /** @return array<int,array<int,float>> [userId][fieldId] */
     private function dailyValues(array $userIds, Carbon $month, Collection $fields, array $modes): array

@@ -54,6 +54,7 @@ class KpiResultService
                 'limit_base_field_id' => $i->limit_base_field_id,
                 'rollup'              => $i->rollup ?? 'self',
                 'auto_source'         => $i->auto_source,
+                'level'               => $i->effective('level') ?? 'user',
             ])
             ->values()
             ->all();
@@ -101,14 +102,49 @@ class KpiResultService
             fn($id) => ($rollups[$id] ?? 'self') === 'managed'
         ));
 
+        $branchFieldIds = collect($specs)
+            ->filter(fn ($s) => ($s['level'] ?? 'user') === 'branch')
+            ->pluck('field_id')
+            ->merge(
+                $this->activeItems($role, $month)
+                    ->filter(fn ($i) => ($i->effective('level') ?? 'user') === 'branch')
+                    ->pluck('field_id')
+            )
+            ->unique()
+            ->values()
+            ->all();
+
         $allFieldIds = array_values(array_filter(
             $fieldIds,
             fn($id) => ($rollups[$id] ?? 'self') === 'all'
         ));
-        [$allSummed] = $this->sumAllFo($allFieldIds, $month);
+        $foBranchMap = ($role === 'fo' || $managedFieldIds || ($allFieldIds && $branchFieldIds))
+            ? $this->org->foBranchMap()
+            : [];
+
+        [$allSummed] = $this->sumAllFo($allFieldIds, $month, $branchFieldIds, $foBranchMap);
+
+        $branchesByUser = [];
+        $userBranchMap = [];
+        if ($role === 'fo') {
+            $userBranchMap = $foBranchMap;
+        } elseif (in_array($role, ['manager', 'korwil'], true)) {
+            foreach ($users as $user) {
+                $managedIds = $this->org->managedBranchIds($user);
+                $branchesByUser[$user->id] = $managedIds;
+                $userBranchMap[$user->id] = $managedIds;
+            }
+        }
 
         $modes = collect($specs)->pluck('collect_mode', 'field_id')->all();
-        $selfData = $this->loader->forUsers($users->pluck('id')->all(), $month, $fieldIds, $modes);
+        $selfData = $this->loader->forUsers(
+            $users->pluck('id')->all(),
+            $month,
+            $fieldIds,
+            $modes,
+            $branchFieldIds,
+            $userBranchMap
+        );
 
         // Item kepatuhan otomatis: nilai dari laporan harian, bukan dari upload
         $attendanceFieldIds = collect($specs)
@@ -126,14 +162,13 @@ class KpiResultService
         }
 
         // Rantai: user -> cabang yang dipegang -> FO di cabang itu
-        $branchesByUser = [];
         $foByUser = [];
 
         if ($managedFieldIds) {
-            $foBranchMap = $this->org->foBranchMap();
-
             foreach ($users as $user) {
-                $branchesByUser[$user->id] = $this->org->managedBranchIds($user);
+                if (! isset($branchesByUser[$user->id])) {
+                    $branchesByUser[$user->id] = $this->org->managedBranchIds($user);
+                }
                 $foByUser[$user->id] = $this->org->foIdsInBranches($foBranchMap, $branchesByUser[$user->id]);
             }
         }
@@ -141,7 +176,7 @@ class KpiResultService
         $allFoIds = array_values(array_unique(array_merge(...array_values($foByUser))));
 
         $foData = ($managedFieldIds && $allFoIds)
-            ? $this->loader->forUsers($allFoIds, $month, $managedFieldIds)
+            ? $this->loader->forUsers($allFoIds, $month, $managedFieldIds, $modes, $branchFieldIds, $foBranchMap)
             : [];
 
         $weights = $this->divisionWeights($role);
@@ -153,7 +188,17 @@ class KpiResultService
             $coverage = [];
 
             if ($managedFieldIds) {
-                $summed = $this->aggregator->sum($foByUser[$user->id] ?? [], $foData, $managedFieldIds);
+                $branchManagedIds = array_values(array_intersect($managedFieldIds, $branchFieldIds));
+                $userManagedIds = array_values(array_diff($managedFieldIds, $branchFieldIds));
+
+                $summed = $userManagedIds
+                    ? $this->aggregator->sum($foByUser[$user->id] ?? [], $foData, $userManagedIds)
+                    : [];
+
+                if ($branchManagedIds) {
+                    $dedupedFoIds = $this->uniqueBranchFoIds($foByUser[$user->id] ?? [], $foBranchMap);
+                    $summed += $this->aggregator->sum($dedupedFoIds, $foData, $branchManagedIds);
+                }
 
                 foreach ($allSummed as $fieldId => $entry) {
                     $data[$fieldId] = $entry;
@@ -282,19 +327,54 @@ class KpiResultService
             'limit_base_field_id' => $i->limit_base_field_id,
             'rollup'              => $i->rollup ?? 'self',
             'auto_source'         => $i->auto_source,
+            'level'               => $i->effective('level') ?? 'user',
         ];
     }
 
     /** Jumlah data seluruh FO aktif per field. @return array{0:array,1:int} [data per field, jumlah FO] */
-    private function sumAllFo(array $fieldIds, Carbon $month): array
+    private function sumAllFo(array $fieldIds, Carbon $month, array $branchFieldIds = [], array $foBranchMap = []): array
     {
         if (empty($fieldIds)) {
             return [[], 0];
         }
 
         $foIds = $this->org->activeFoIds();
-        $data = $this->loader->forUsers($foIds, $month, $fieldIds);
+        $data = $this->loader->forUsers($foIds, $month, $fieldIds, [], $branchFieldIds, $foBranchMap);
 
-        return [$this->aggregator->sum($foIds, $data, $fieldIds), count($foIds)];
+        $branchIds = array_values(array_intersect($fieldIds, $branchFieldIds));
+        $userIds = array_values(array_diff($fieldIds, $branchFieldIds));
+
+        $summed = $userIds ? $this->aggregator->sum($foIds, $data, $userIds) : [];
+        if ($branchIds) {
+            $dedupedFoIds = $this->uniqueBranchFoIds($foIds, $foBranchMap);
+            $summed += $this->aggregator->sum($dedupedFoIds, $data, $branchIds);
+        }
+
+        return [$summed, count($foIds)];
+    }
+
+    /**
+     * Ambil maksimal 1 FO perwakilan per cabang agar field bertipe level='branch'
+     * tidak terhitung ganda saat diagregasi oleh AM/Korwil.
+     *
+     * @param array<int,int> $foIds
+     * @param array<int,int> $foBranchMap
+     * @return array<int,int>
+     */
+    private function uniqueBranchFoIds(array $foIds, array $foBranchMap): array
+    {
+        $seenBranches = [];
+        $uniqueFoIds = [];
+
+        foreach ($foIds as $foId) {
+            $bid = $foBranchMap[$foId] ?? null;
+            if (! $bid || isset($seenBranches[$bid])) {
+                continue;
+            }
+            $seenBranches[$bid] = true;
+            $uniqueFoIds[] = $foId;
+        }
+
+        return $uniqueFoIds;
     }
 }

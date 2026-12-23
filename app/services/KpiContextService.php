@@ -31,7 +31,7 @@ class KpiContextService
         }
 
         $managerial = in_array($role, ['manager', 'korwil'], true);
-        $foBranchMap = $managerial ? $this->org->foBranchMap() : [];
+        $foBranchMap = ($managerial || $role === 'fo') ? $this->org->foBranchMap() : [];
         $foIdsByUser = [];
         $managedByUser = [];
 
@@ -51,12 +51,16 @@ class KpiContextService
         )));
 
         $notes = $this->targetNotes($month, $subjectIds);
+        $branchNotes = $this->branchTargetNotes($month, $role, $users, $foBranchMap, $managedByUser);
         $names = User::whereIn('id', $subjectIds)->pluck('name', 'id')->all();
         $out = [];
 
         foreach ($users as $user) {
             $moves = [];
-            $own = $notes[$user->id] ?? [];
+            $own = array_values(array_unique(array_merge(
+                $notes[$user->id] ?? [],
+                $branchNotes[$user->id] ?? []
+            )));
 
             if ($role === 'fo') {
                 $branches = [];
@@ -131,5 +135,63 @@ class KpiContextService
             ->groupBy('subject_id')
             ->map(fn($rows) => $rows->pluck('note')->map(fn($n) => trim($n))->filter()->unique()->values()->all())
             ->all();
+    }
+
+    /** @return array<int,array<int,string>> [userId] => catatan unik dari target cabang */
+    private function branchTargetNotes(
+        Carbon $month,
+        string $role,
+        Collection $users,
+        array $foBranchMap,
+        array $managedByUser
+    ): array {
+        if (! in_array($role, ['fo', 'manager', 'korwil'], true)) {
+            return [];
+        }
+
+        $branchIdsByUser = [];
+        $allBranchIds = [];
+
+        foreach ($users as $user) {
+            if ($role === 'fo') {
+                $bid = $foBranchMap[$user->id] ?? null;
+                $ids = $bid ? [(int) $bid] : [];
+            } else {
+                $ids = array_values(array_unique(array_map('intval', $managedByUser[$user->id] ?? [])));
+            }
+
+            $branchIdsByUser[$user->id] = $ids;
+            foreach ($ids as $id) {
+                $allBranchIds[$id] = true;
+            }
+        }
+
+        if (empty($allBranchIds)) {
+            return [];
+        }
+
+        $notesByBranch = ReportTarget::where('period_month', $month->copy()->startOfMonth()->toDateString())
+            ->where('subject_type', 'branch')
+            ->whereIn('subject_id', array_keys($allBranchIds))
+            ->whereNotNull('note')
+            ->get(['subject_id', 'note'])
+            ->groupBy('subject_id')
+            ->map(fn ($rows) => $rows->pluck('note')->map(fn ($n) => trim((string) $n))->filter()->unique()->values()->all())
+            ->all();
+
+        $out = [];
+        foreach ($branchIdsByUser as $userId => $ids) {
+            $collected = [];
+            foreach ($ids as $bid) {
+                foreach ($notesByBranch[$bid] ?? [] as $text) {
+                    $collected[] = $text;
+                }
+            }
+            if ($collected) {
+                $out[$userId] = array_values(array_unique($collected));
+            }
+        }
+
+        return $out;
     }
 }

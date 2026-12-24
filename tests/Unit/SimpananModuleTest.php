@@ -52,10 +52,10 @@ test('masa kerja dihitung otomatis dan berhenti saat tanggal resign tercatat', f
 });
 
 test('resign mengubah status karyawan menjadi NON AKTIF dan menonaktifkan akun user', function () {
-    $hr = User::factory()->create(['username' => 'hr_resign']);
+    $hr = User::factory()->create(['is_active' => true, 'username' => 'hr_resign']);
     $hr->assignRole('hr');
 
-    $emp = User::factory()->create(['name' => 'Rina Resign', 'username' => 'rina_resign', 'is_active' => true]);
+    $emp = User::factory()->create(['is_active' => true, 'name' => 'Rina Resign', 'username' => 'rina_resign', 'is_active' => true]);
     $emp->assignRole('fo');
 
     $karyawan = Karyawan::create([
@@ -104,10 +104,10 @@ test('alokasi setoran mengikuti aturan pokok, wajib, sukarela dan penyesuaian ak
 });
 
 test('sync dari payroll membuat karyawan & rekening simpanan, mencegah double sync', function () {
-    $admin = User::factory()->create(['username' => 'admin_sync']);
+    $admin = User::factory()->create(['is_active' => true, 'username' => 'admin_sync']);
     $admin->assignRole('finance');
 
-    $emp = User::factory()->create(['name' => 'Budi Santoso', 'username' => 'budi_sync']);
+    $emp = User::factory()->create(['is_active' => true, 'name' => 'Budi Santoso', 'username' => 'budi_sync']);
     $emp->assignRole('fo');
 
     GajihPokok::create([
@@ -153,10 +153,10 @@ test('sync dari payroll membuat karyawan & rekening simpanan, mencegah double sy
 });
 
 test('penarikan menahan simpanan pokok dan memotong sukarela dulu lalu wajib saat approve', function () {
-    $admin = User::factory()->create(['username' => 'admin_wd']);
+    $admin = User::factory()->create(['is_active' => true, 'username' => 'admin_wd']);
     $admin->assignRole('hr');
 
-    $emp = User::factory()->create(['name' => 'Siti Aminah', 'username' => 'siti_wd']);
+    $emp = User::factory()->create(['is_active' => true, 'name' => 'Siti Aminah', 'username' => 'siti_wd']);
     $emp->assignRole('fo');
 
     $karyawan = Karyawan::create([
@@ -193,10 +193,10 @@ test('penarikan menahan simpanan pokok dan memotong sukarela dulu lalu wajib saa
 });
 
 test('hak akses finance, hr, superadmin bisa buka /karyawan & /simpanan sedangkan fo hanya /simpanan-saya', function () {
-    $finance = User::factory()->create(['username' => 'fin_test']);
+    $finance = User::factory()->create(['is_active' => true, 'username' => 'fin_test']);
     $finance->assignRole('finance');
 
-    $fo = User::factory()->create(['username' => 'fo_test']);
+    $fo = User::factory()->create(['is_active' => true, 'username' => 'fo_test']);
     $fo->assignRole('fo');
 
     $this->actingAs($finance)->get(route('karyawan.index'))->assertOk();
@@ -210,11 +210,11 @@ test('hak akses finance, hr, superadmin bisa buka /karyawan & /simpanan sedangka
 });
 
 test('tombol tarik dari user dan tarik dari karyawan berjalan 1 klik tanpa duplikasi', function () {
-    $hr = User::factory()->create(['name' => 'HR Admin', 'username' => 'hr_pull']);
+    $hr = User::factory()->create(['is_active' => true, 'name' => 'HR Admin', 'username' => 'hr_pull']);
     $hr->assignRole('hr');
 
-    $u1 = User::factory()->create(['name' => 'Karyawan Satu', 'username' => 'kry_satu']);
-    $u2 = User::factory()->create(['name' => 'Karyawan Dua', 'username' => 'kry_dua']);
+    $u1 = User::factory()->create(['is_active' => true, 'name' => 'Karyawan Satu', 'username' => 'kry_satu']);
+    $u2 = User::factory()->create(['is_active' => true, 'name' => 'Karyawan Dua', 'username' => 'kry_dua']);
 
     // 1. Tarik semua User -> Karyawan
     $this->actingAs($hr)->post(route('karyawan.sync-users'))->assertRedirect(route('karyawan.index'));
@@ -235,7 +235,7 @@ test('tombol tarik dari user dan tarik dari karyawan berjalan 1 klik tanpa dupli
 });
 
 test('simpanan wajib hanya dipotong maksimal sekali per bulan, setoran berikutnya di bulan yang sama masuk sukarela 100%', function () {
-    $admin = User::factory()->create(['username' => 'admin_wajib_cap']);
+    $admin = User::factory()->create(['is_active' => true, 'username' => 'admin_wajib_cap']);
     $admin->assignRole('finance');
 
     $karyawan = Karyawan::create([
@@ -275,7 +275,7 @@ test('simpanan wajib hanya dipotong maksimal sekali per bulan, setoran berikutny
 });
 
 test('setoran massal mengisi semua karyawan aktif sekaligus dan melewati yang non aktif atau sudah setor', function () {
-    $admin = User::factory()->create(['username' => 'admin_bulk']);
+    $admin = User::factory()->create(['is_active' => true, 'username' => 'admin_bulk']);
     $admin->assignRole('finance');
 
     $k1 = Karyawan::create(['kode_karyawan' => 'KRY0101', 'nama' => 'Aktif 1', 'wilayah' => 'Kalimantan', 'status' => 'AKTIF']);
@@ -322,7 +322,7 @@ test('setoran massal mengisi semua karyawan aktif sekaligus dan melewati yang no
 });
 
 test('import excel setoran bulanan memproses nominal berbeda per karyawan dan melewati nominal 0', function () {
-    $admin = User::factory()->create(['username' => 'admin_bulk_xls']);
+    $admin = User::factory()->create(['is_active' => true, 'username' => 'admin_bulk_xls']);
     $admin->assignRole('finance');
 
     $k1 = Karyawan::create(['kode_karyawan' => 'KRY0201', 'nama' => 'HO Satu', 'status' => 'AKTIF']);
@@ -355,7 +355,7 @@ test('import excel setoran bulanan memproses nominal berbeda per karyawan dan me
 });
 
 test('halaman arus kas bisa diakses dan fitur ralat & hapus transaksi menghitung ulang saldo otomatis', function () {
-    $admin = User::factory()->create(['username' => 'admin_cashflow']);
+    $admin = User::factory()->create(['is_active' => true, 'username' => 'admin_cashflow']);
     $admin->assignRole('finance');
 
     $karyawan = Karyawan::create(['kode_karyawan' => 'KRY0301', 'nama' => 'Ralat User', 'status' => 'AKTIF']);
@@ -414,10 +414,10 @@ test('ringkasan card simpanan ikut terfilter berdasarkan search, status, dan wil
 });
 
 test('ralat melewati H+3 hari ditolak untuk finance/hr dan hanya boleh superadmin dengan konfirmasi', function () {
-    $finance = User::factory()->create(['username' => 'fin_h3']);
+    $finance = User::factory()->create(['is_active' => true, 'username' => 'fin_h3']);
     $finance->assignRole('finance');
 
-    $superadmin = User::factory()->create(['username' => 'sa_h3']);
+    $superadmin = User::factory()->create(['is_active' => true, 'username' => 'sa_h3']);
     $superadmin->assignRole('superadmin');
 
     $karyawan = Karyawan::create(['kode_karyawan' => 'KRY0501', 'nama' => 'Tes H+3', 'status' => 'AKTIF']);
@@ -463,10 +463,10 @@ test('ralat melewati H+3 hari ditolak untuk finance/hr dan hanya boleh superadmi
 });
 
 test('pengajuan penarikan menggenerate dokumen PDF dan link WA Admin sesuai pengaturan', function () {
-    $finance = User::factory()->create(['username' => 'fin_pdf']);
+    $finance = User::factory()->create(['is_active' => true, 'username' => 'fin_pdf']);
     $finance->assignRole('finance');
 
-    $emp = User::factory()->create(['name' => 'Siska Agustina', 'username' => 'siska_pdf']);
+    $emp = User::factory()->create(['is_active' => true, 'name' => 'Siska Agustina', 'username' => 'siska_pdf']);
     $emp->assignRole('fo');
 
     // Simpan pengaturan No WA Admin (0812... otomatis jadi 62812...) & nama verifikator Finance
@@ -517,7 +517,7 @@ test('pengajuan penarikan menggenerate dokumen PDF dan link WA Admin sesuai peng
 });
 
 test('tambah simpanan manual terarah memvalidasi pokok dan wajib bulanan', function () {
-    $finance = User::factory()->create(['username' => 'fin_target']);
+    $finance = User::factory()->create(['is_active' => true, 'username' => 'fin_target']);
     $finance->assignRole('finance');
 
     $karyawan = Karyawan::create(['kode_karyawan' => 'KRY0601', 'nama' => 'Tes Terarah', 'status' => 'AKTIF']);
@@ -567,7 +567,7 @@ test('tambah simpanan manual terarah memvalidasi pokok dan wajib bulanan', funct
 });
 
 test('tambah user di /users/create otomatis membuat data karyawan dan rekening simpanan', function () {
-    $hr = User::factory()->create(['username' => 'hr_create_usr']);
+    $hr = User::factory()->create(['is_active' => true, 'username' => 'hr_create_usr']);
     $hr->assignRole('hr');
 
     $this->actingAs($hr)->get(route('users.create'))->assertOk();

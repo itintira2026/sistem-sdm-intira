@@ -308,6 +308,8 @@ class User extends Authenticatable
             'id',
             'id'
         );
+    }
+
     public function division()
     {
         return $this->belongsTo(Division::class);

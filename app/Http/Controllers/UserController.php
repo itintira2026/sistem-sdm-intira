@@ -50,6 +50,11 @@ class UserController extends Controller
 
         $roles = Role::all();
 
+        if ($request->header('X-Live-Search') === '1') {
+            return response()->view('management_data.user.partials.results', compact('users'))
+                ->header('X-Live-Search', '1')->header('Cache-Control', 'no-store, private');
+        }
+
         return view('management_data.user.index', compact(
             'users',
             'roles',
@@ -220,6 +225,10 @@ class UserController extends Controller
             'branch_managers.*' => 'boolean',
         ]);
 
+        $mutation = app(\App\Services\TaskAccountMutationService::class);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request,$user,$validated,$mutation) {
+        User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+        $before = $mutation->capture($user);
         // Update basic info
         $user->name = $validated['name'];
         $user->username = $validated['username'];
@@ -291,6 +300,8 @@ class UserController extends Controller
             );
         }
 
+        $mutation->sync($user,$before);
+        });
         return redirect()->route('users.index')
             ->with('success', 'Pengguna berhasil diperbarui!');
     }
@@ -313,7 +324,13 @@ class UserController extends Controller
 
     public function deactivate(User $user)
     {
-        $user->update(['is_active' => false]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($user) {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $mutation = app(\App\Services\TaskAccountMutationService::class);
+            $before = $mutation->capture($user);
+            $user->update(['is_active'=>false]);
+            $mutation->sync($user,$before);
+        });
 
         return redirect()->route('users.index')
             ->with('success', 'Pengguna berhasil dinonaktifkan');

@@ -27,6 +27,11 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    public function createdTasks()
+    {
+        return $this->hasMany(Task::class, 'created_by');
+    }
+
     protected $casts = [
         'email_verified_at' => 'datetime',
         'is_active' => 'boolean',
@@ -313,5 +318,10 @@ class User extends Authenticatable
     public function division()
     {
         return $this->belongsTo(Division::class);
+    }
+
+    public function eLearningAssignments()
+    {
+        return $this->hasMany(\App\Models\ELearning\ELearningAssignment::class, 'user_id');
     }
 }

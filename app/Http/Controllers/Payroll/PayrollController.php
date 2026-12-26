@@ -38,6 +38,11 @@ class PayrollController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
+        if ($request->header('X-Live-Search') === '1') {
+            return response()->view('payroll.partials.results', compact('branches'))
+                ->header('X-Live-Search', '1')->header('Cache-Control', 'no-store, private');
+        }
+
         return view('payroll.index', compact(
             'branches',
             'perPage',

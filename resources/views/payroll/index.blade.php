@@ -59,11 +59,11 @@
                         Daftar Cabang
                     </h3>
 
-                    <form method="GET" action="{{ route('gaji-pokok.index') }}" class="flex flex-wrap gap-4 mb-6">
+                    <form method="GET" action="{{ route('gaji-pokok.index') }}" data-live-search="payroll-results" class="flex flex-wrap gap-4 mb-6">
 
                         {{-- PER PAGE --}}
                         <div>
-                            <select name="per_page" onchange="this.form.submit()"
+                            <select name="per_page"
                                 class="px-4 py-2 pr-10 border border-gray-300 rounded-lg appearance-none focus:ring-teal-500">
                                 @foreach ([10, 25, 50, 100] as $size)
                                     <option value="{{ $size }}"
@@ -76,7 +76,7 @@
 
                         {{-- STATUS --}}
                         <div>
-                            <select name="status" onchange="this.form.submit()"
+                            <select name="status"
                                 class="px-4 py-2 pr-10 border border-gray-300 rounded-lg appearance-none focus:ring-teal-500">
                                 <option value="">Semua Status</option>
                                 <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>Aktif</option>
@@ -97,125 +97,19 @@
                                 placeholder="Cari kode cabang atau nama cabang..."
                                 class="w-full py-2 pl-10 pr-4 border border-gray-300 rounded-lg focus:ring-teal-500"> --}}
                             <input type="text" name="search" value="{{ request('search') }}"
-                                placeholder="Cari kode cabang atau nama cabang..." oninput="debounceSearch(this)"
+                                placeholder="Cari kode cabang atau nama cabang..."
                                 class="w-full py-2 pl-10 pr-4 border border-gray-300 rounded-lg focus:ring-teal-500" />
                         </div>
 
-                        {{-- <button type="submit" class="px-4 py-2 text-white bg-teal-600 rounded-lg hover:bg-teal-700">
-                            Cari
-                        </button> --}}
+                        <button type="submit" class="self-start px-4 py-2 text-white transition bg-teal-600 rounded-lg hover:bg-teal-700">Cari</button>
+                        <p class="w-full text-xs text-gray-500">Hasil diperbarui otomatis setelah berhenti mengetik. Enter atau Cari untuk mencari langsung.</p>
+                        <p data-search-status role="status" aria-live="polite" class="w-full text-sm text-gray-600"></p>
                     </form>
 
                     {{-- <div class="overflow-x-auto">
                         <table class="w-full"> --}}
-                    <div class="relative w-full overflow-x-auto md:overflow-x-visible custom-scrollbar">
-                        <table class="w-full text-sm min-w-max whitespace-nowrap">
-                            <thead>
-                                <tr class="border-b border-gray-200">
-                                    <th class="px-4 py-4 min-w-[120px] text-left">Kode</th>
-                                    <th class="px-4 py-4 min-w-[220px] text-left">Nama Cabang</th>
-                                    <th class="px-4 py-4 min-w-[150px] text-left">Jumlah User</th>
-                                    <th class="px-4 py-4 min-w-[120px] text-left">Status</th>
-                                    <th class="px-4 py-4 min-w-[140px] text-left">Dibuat</th>
-                                    <th class="px-4 py-4 min-w-[80px] text-left">Aksi</th>
-                                </tr>
-                            </thead>
-
-
-                            <tbody>
-                                @forelse ($branches as $branch)
-                                    @php
-                                        $branchName = $branch->name ?? 'Unknown';
-                                        $branchCode = $branch->code ?? '-';
-                                        $branchActive = isset($branch->is_active) ? $branch->is_active : false;
-                                        $branchUsers = $branch->users ?? collect();
-                                        $branchUserCount = $branchUsers->count();
-                                        $branchCreated = isset($branch->created_at)
-                                            ? $branch->created_at->format('d M Y')
-                                            : '-';
-                                    @endphp
-
-                                    <tr class="border-b border-gray-100 hover:bg-gray-50">
-                                        <td class="px-4 py-4 whitespace-nowrap">
-                                            <span
-                                                class="px-3 py-1 text-sm font-medium rounded bg-cyan-100 text-cyan-700">
-                                                {{ $branchCode }}
-                                            </span>
-                                        </td>
-
-                                        <td class="px-4 py-4 font-medium text-gray-700 whitespace-nowrap">
-                                            {{ $branchName }}
-                                        </td>
-
-                                        <td class="px-4 py-4 whitespace-nowrap">
-                                            <span class="px-3 py-1 text-sm rounded bg-cyan-100 text-cyan-700">
-                                                {{ $branchUserCount }} user
-                                            </span>
-                                        </td>
-
-                                        <td class="px-4 py-4 whitespace-nowrap">
-                                            @if ($branchActive)
-                                                <span
-                                                    class="px-3 py-1 text-sm font-medium text-green-700 bg-green-100 rounded">
-                                                    Aktif
-                                                </span>
-                                            @else
-                                                <span
-                                                    class="px-3 py-1 text-sm font-medium text-red-700 bg-red-100 rounded">
-                                                    Tidak Aktif
-                                                </span>
-                                            @endif
-                                        </td>
-
-                                        <td class="px-4 py-4 text-sm text-gray-500 whitespace-nowrap">
-                                            {{ $branchCreated }}
-                                        </td>
-
-                                        <td class="px-4 py-4 whitespace-nowrap">
-                                            <div class="relative inline-block text-left">
-                                                <button type="button" onclick="toggleDropdown({{ $branch->id }})"
-                                                    class="text-gray-400 hover:text-gray-600">
-
-                                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                                                        <path
-                                                            d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                                                    </svg>
-                                                </button>
-                                                <div id="dropdown-{{ $branch->id }}"
-                                                    class="fixed z-50 hidden w-48 bg-white rounded-lg shadow-lg ring-1 ring-black ring-opacity-5">
-                                                    <div class="py-1">
-                                                        <a href="{{ route('gaji-pokok.detail', parameters: $branch) }}"
-                                                            class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                                            Gaji Pokok Detail
-                                                        </a>
-
-
-                                                        <a href="{{ route('potongan.index', $branch) }}"
-                                                            class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                                            Potongan Detail
-                                                        </a>
-
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </td>
-                                    </tr>
-
-                                @empty
-                                    <tr>
-                                        <td colspan="6" class="py-6 text-center text-gray-500">
-                                            Data cabang belum tersedia
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-
-                        </table>
-                    </div>
-
-                    {{-- Pagination --}}
-                    <div class="mt-6">
-                        {{ $branches->links() }}
+                    <div id="payroll-results" aria-busy="false">
+                        @include('payroll.partials.results')
                     </div>
 
                 </div>
@@ -348,14 +242,7 @@
     </div>
 
     <script>
-        let searchTimer;
 
-        function debounceSearch(input) {
-            clearTimeout(searchTimer);
-            searchTimer = setTimeout(() => {
-                input.closest('form').submit();
-            }, 400); // tunggu 400ms setelah user berhenti ketik
-        };
 
         let currentImport = null;
 

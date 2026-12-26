@@ -19,25 +19,7 @@ class TaskCheckQueueController extends Controller
 {
     public function index(TaskValidationService $validationService)
     {
-        $user = Auth::user();
-
-        $candidates = TaskEntry::with(['taskAssignee.task', 'taskAssignee.user', 'attachments'])
-            ->where('validation_status', 'pending')
-            ->whereHas('taskAssignee.task', fn($q) => $q->where('has_weight', true))
-            // BARU: assignee yang sudah dibekukan (mutasi jabatan atau
-            // dinonaktifkan manual) gak boleh nongol di antrian lagi.
-            ->whereHas('taskAssignee', fn($q) => $q->whereNull('finalized_at'))
-            ->get();
-
-        $entries = $candidates->filter(fn($entry) => $validationService->canCheck($user, $entry))->values();
-
-        // Highlight kurang/lebih dari target (logic ada di TaskEntry::compareToTarget)
-        $entries = $entries->map(function ($entry) {
-            $entry->comparison = $entry->compareToTarget();
-            return $entry;
-        });
-
-        return view('task-entries.check-queue', compact('entries'));
+        return redirect()->route('task-approve-queue.index');
     }
 
     public function bulkCheck(Request $request, TaskValidationService $validationService)

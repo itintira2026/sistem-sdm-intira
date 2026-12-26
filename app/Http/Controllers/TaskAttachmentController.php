@@ -18,6 +18,6 @@ class TaskAttachmentController extends Controller
 
         $disk = Storage::disk('local')->exists($attachment->file_path) ? 'local' : 'public';
 
-        return Storage::disk($disk)->response($attachment->file_path, $attachment->file_name);
+        return Storage::disk($disk)->download($attachment->file_path, $attachment->file_name);
     }
 }

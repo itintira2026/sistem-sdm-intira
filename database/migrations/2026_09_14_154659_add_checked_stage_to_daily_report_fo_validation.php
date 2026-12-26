@@ -32,12 +32,18 @@ return new class extends Migration
         // -----------------------------------------------------------
         // 1. Tambah value 'checked' di enum validation_status (header laporan)
         // -----------------------------------------------------------
-        DB::statement("
-            ALTER TABLE daily_report_fo
-            MODIFY COLUMN validation_status
-            ENUM('pending', 'checked', 'approved', 'rejected')
-            NOT NULL DEFAULT 'pending'
-        ");
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            Schema::table('daily_report_fo', fn (Blueprint $table) => $table
+                ->enum('validation_status', ['pending', 'checked', 'approved', 'rejected'])
+                ->default('pending')->change());
+        } else {
+            DB::statement("
+                ALTER TABLE daily_report_fo
+                MODIFY COLUMN validation_status
+                ENUM('pending', 'checked', 'approved', 'rejected')
+                NOT NULL DEFAULT 'pending'
+            ");
+        }
 
         // -----------------------------------------------------------
         // 2. Tambah kolom checked_by & checked_at
@@ -57,25 +63,22 @@ return new class extends Migration
         //    (baris validasi sekarang dibuat pas tahap "checked",
         //    approver/waktu approve belum ada sampai Korwil approve)
         // -----------------------------------------------------------
-        DB::statement("
-            ALTER TABLE daily_report_fo_validations
-            MODIFY COLUMN manager_id BIGINT UNSIGNED NULL
-        ");
-
-        DB::statement("
-            ALTER TABLE daily_report_fo_validations
-            MODIFY COLUMN validated_at TIMESTAMP NULL
-        ");
-
-        // -----------------------------------------------------------
-        // 4. Tambah value 'checked' di enum status (baris validasi)
-        // -----------------------------------------------------------
-        DB::statement("
-            ALTER TABLE daily_report_fo_validations
-            MODIFY COLUMN status
-            ENUM('checked', 'approved', 'rejected')
-            NOT NULL
-        ");
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            Schema::table('daily_report_fo_validations', function (Blueprint $table) {
+                $table->foreignId('manager_id')->nullable()->change();
+                $table->timestamp('validated_at')->nullable()->change();
+                $table->enum('status', ['checked', 'approved', 'rejected'])->change();
+            });
+        } else {
+            DB::statement("ALTER TABLE daily_report_fo_validations MODIFY COLUMN manager_id BIGINT UNSIGNED NULL");
+            DB::statement("ALTER TABLE daily_report_fo_validations MODIFY COLUMN validated_at TIMESTAMP NULL");
+            DB::statement("
+                ALTER TABLE daily_report_fo_validations
+                MODIFY COLUMN status
+                ENUM('checked', 'approved', 'rejected')
+                NOT NULL
+            ");
+        }
     }
 
     public function down(): void
@@ -87,33 +90,34 @@ return new class extends Migration
         // dulu data yang null sebelum rollback kalau sudah dipakai production.
         // -----------------------------------------------------------
 
-        DB::statement("
-            ALTER TABLE daily_report_fo_validations
-            MODIFY COLUMN status
-            ENUM('approved', 'rejected')
-            NOT NULL
-        ");
-
-        DB::statement("
-            ALTER TABLE daily_report_fo_validations
-            MODIFY COLUMN validated_at TIMESTAMP NOT NULL
-        ");
-
-        DB::statement("
-            ALTER TABLE daily_report_fo_validations
-            MODIFY COLUMN manager_id BIGINT UNSIGNED NOT NULL
-        ");
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            Schema::table('daily_report_fo_validations', function (Blueprint $table) {
+                $table->enum('status', ['approved', 'rejected'])->change();
+                $table->timestamp('validated_at')->nullable(false)->change();
+                $table->foreignId('manager_id')->nullable(false)->change();
+            });
+        } else {
+            DB::statement("ALTER TABLE daily_report_fo_validations MODIFY COLUMN status ENUM('approved', 'rejected') NOT NULL");
+            DB::statement("ALTER TABLE daily_report_fo_validations MODIFY COLUMN validated_at TIMESTAMP NOT NULL");
+            DB::statement("ALTER TABLE daily_report_fo_validations MODIFY COLUMN manager_id BIGINT UNSIGNED NOT NULL");
+        }
 
         Schema::table('daily_report_fo_validations', function (Blueprint $table) {
             $table->dropForeign(['checked_by']);
             $table->dropColumn(['checked_by', 'checked_at']);
         });
 
-        DB::statement("
-            ALTER TABLE daily_report_fo
-            MODIFY COLUMN validation_status
-            ENUM('pending', 'approved', 'rejected')
-            NOT NULL DEFAULT 'pending'
-        ");
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            Schema::table('daily_report_fo', fn (Blueprint $table) => $table
+                ->enum('validation_status', ['pending', 'approved', 'rejected'])
+                ->default('pending')->change());
+        } else {
+            DB::statement("
+                ALTER TABLE daily_report_fo
+                MODIFY COLUMN validation_status
+                ENUM('pending', 'approved', 'rejected')
+                NOT NULL DEFAULT 'pending'
+            ");
+        }
     }
 };

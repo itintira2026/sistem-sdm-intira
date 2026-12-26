@@ -1,0 +1,302 @@
+================================================================================
+REKAP KONDISI EXISTING CODEBASE TERKAIT PENGEMBANGAN E-LEARNING
+Project: sistem-sdm-intira (Laravel 12)
+Tanggal: 2026-12-01
+================================================================================
+
+Dokumen ini berisi rekap murni dari tabel, model, method, controller, route,
+dan view yang SUDAH ADA di codebase saat ini dan berkaitan langsung dengan
+pengembangan fitur E-Learning.
+
+
+================================================================================
+BAGIAN 1: KOMPONEN E-LEARNING YANG SUDAH ADA
+================================================================================
+
+1. Tabel: `e_learning_karyawans`
+   - Migration: database/migrations/2026_02_24_132033_create_e_learning_karyawans_table.php
+   - Struktur Kolom Saat Ini:
+     * id         : bigIncrements (PK)
+     * created_at : timestamp (nullable)
+     * updated_at : timestamp (nullable)
+   - Status: Tabel sudah dibuat, namun belum memiliki kolom bisnis apapun.
+
+2. Model: `App\Models\ELearningKaryawan`
+   - File: app/Models/ELearningKaryawan.php
+   - Status: Class model sudah ada (extends `Illuminate\Database\Eloquent\Model`),
+     tetapi masih kosong (belum ada `$fillable`, `$casts`, relasi, maupun method).
+
+3. Controller: `App\Http\Controllers\ELearningKaryawanController`
+   - File: app/Http/Controllers/ELearningKaryawanController.php
+   - Method yang ada (resource controller standar):
+     * index()                                      -> return view('on-working-page');
+     * create()                                     -> kosong
+     * store(Request $request)                      -> kosong
+     * show(ELearningKaryawan $eLearningKaryawan)    -> kosong
+     * edit(ELearningKaryawan $eLearningKaryawan)    -> kosong
+     * update(Request $request, ELearningKaryawan $eLearningKaryawan) -> kosong
+     * destroy(ELearningKaryawan $eLearningKaryawan) -> kosong
+
+4. Route:
+   - File: routes/web.php (baris 191, di dalam group middleware `auth`)
+   - Definisi:
+     Route::resource('e-learning-karyawan', ELearningKaryawanController::class);
+   - Route names yang aktif:
+     e-learning-karyawan.index, create, store, show, edit, update, destroy
+
+5. View & Navigasi:
+   - Sidebar (resources/views/layouts/sidebar.blade.php, baris 71-73):
+     Menu "E-Learning Karyawan" berada di section "Saya" (tampil untuk semua role),
+     mengarah ke `route('e-learning-karyawan.index')`.
+   - View halaman saat ini: resources/views/on-working-page.blade.php
+     ("Sedang Dalam Pengembangan"). Belum ada folder view khusus e-learning.
+
+
+================================================================================
+BAGIAN 2: REKAP TABEL, MODEL, METHOD, & CONTROLLER EXISTING YANG BERDAMPAK
+================================================================================
+
+--------------------------------------------------------------------------------
+2.1 TABEL `users`
+--------------------------------------------------------------------------------
+- Migration:
+  * database/migrations/0001_01_01_000000_create_users_table.php
+  * database/migrations/2026_09_21_100939_add_division_id_to_users_table.php
+
+- Struktur Kolom `users`:
+  * id                : bigIncrements (PK)
+  * division_id       : foreignId -> `divisions.id` (NULLABLE, nullOnDelete)
+                        Catatan di migrasi: hanya untuk `kadiv` & `staff`;
+                        `fo`, `manager`/AM, `korwil`, `ketua`, `direktur_*`,
+                        `owner`, `superadmin` dibiarkan NULL.
+  * name              : string
+  * email             : string, unique
+  * email_verified_at : timestamp (nullable)
+  * username          : string, unique
+  * profile_photo     : string (nullable)
+  * phone             : string (nullable)
+  * is_active         : boolean (default true)
+  * password          : string
+  * remember_token    : string(100) (nullable)
+  * timestamps        : created_at, updated_at
+
+- Model: `App\Models\User` (app/Models/User.php)
+  * Traits: `HasFactory`, `Notifiable`, `HasRoles` (Spatie)
+  * `$fillable`: `['name', 'username', 'email', 'phone', 'password', 'profile_photo', 'is_active', 'division_id']`
+  * `$hidden`: `['password', 'remember_token']`
+  * `$casts`: `['email_verified_at' => 'datetime', 'is_active' => 'boolean']`
+  * Method & Relasi Aktif:
+    - createdTasks()                  -> hasMany(Task::class, 'created_by')
+    - gajihPokoks()                   -> hasMany(GajihPokok::class, 'user_id')
+    - potongans()                     -> hasMany(Potongan::class, 'user_id')
+    - presensis()                     -> hasMany(Presensi::class)
+    - contact90s()                    -> hasMany(Contact90::class)
+    - division()                      -> belongsTo(Division::class)
+    - branches()                      -> belongsToMany(Branch::class, 'branch_users')
+                                         ->using(BranchUser::class)
+                                         ->wherePivot('is_active', true)
+                                         ->withPivot('is_manager', 'is_active')
+                                         ->withTimestamps()
+    - allBranchAssignments()          -> hasMany(BranchUser::class) (semua status)
+    - branchAssignments()             -> hasMany(BranchUser::class)->where('is_active', true)
+    - managedBranches()               -> belongsToMany(Branch::class, 'branch_users')
+                                         ->using(BranchUser::class)
+                                         ->wherePivot('is_manager', true)
+                                         ->wherePivot('is_active', true)
+                                         ->withTimestamps()
+    - isManagerAt($branchId)          -> cek `branchAssignments()->where('branch_id', $branchId)->where('is_manager', true)->exists()`
+    - assignToBranch($branchId, $isManager = false) -> BranchUser::firstOrCreate(...)
+    - removeFromBranch($branchId)     -> delete pada `branchAssignments()`
+    - hasActiveBranch()               -> `branchAssignments()->exists()`
+    - getAssignmentFor($branchId)     -> assignment aktif untuk branch tertentu
+    - displayBranchName(): string     -> format nama cabang aktif (contoh: "Cabang A +2" untuk manager multi-cabang)
+    - getActiveBranch()               -> `$this->branches()->first()`
+    - getBranchAttribute()            -> accessor `$user->branch` (memanggil `$this->branches()->first()`)
+    - gajiPokokHistory()              -> hasManyThrough(GajihPokok, BranchUser)
+    - getGajiPokokAt($branchId, $bulan, $tahun)
+    - getLatestGajiPokokAt($branchId)
+
+- Controller: `App\Http\Controllers\UserController`
+  * Method: `index`, `create`, `store`, `show`, `edit`, `update`, `destroy`, `activate`, `deactivate`
+
+--------------------------------------------------------------------------------
+2.2 TABEL `branches`
+--------------------------------------------------------------------------------
+- Migration:
+  * database/migrations/2026_01_13_080301_create_branches_table.php
+
+- Struktur Kolom `branches`:
+  * id         : bigIncrements (PK)
+  * name       : string
+  * phone      : string
+  * address    : text
+  * code       : string, unique
+  * timezone   : string (default `'Asia/Makassar'`)
+  * longitude  : string (nullable)
+  * latitude   : string (nullable)
+  * is_active  : boolean (default true)
+  * timestamps : created_at, updated_at
+
+- Model: `App\Models\Branch` (app/Models/Branch.php)
+  * `$fillable`: `['name', 'phone', 'address', 'code', 'timezone', 'longitude', 'latitude', 'is_active']`
+  * Method & Relasi Aktif:
+    - dailyContents()                           -> hasMany(DailyContent::class)
+    - branchUsers()                             -> hasMany(BranchUser::class)
+    - users()                                   -> belongsToMany(User::class, 'branch_users')
+                                                   ->using(BranchUser::class)
+                                                   ->wherePivot('is_active', true)
+                                                   ->withPivot('is_manager', 'is_active')
+                                                   ->withTimestamps()
+    - activeUsers()                             -> belongsToMany(User::class, 'branch_users')
+                                                   ->where('users.is_active', true)
+                                                   ->withPivot('is_manager')
+                                                   ->withTimestamps()
+    - allUserAssignments()                      -> hasMany(BranchUser::class)
+    - userAssignments()                         -> hasMany(BranchUser::class)->where('is_active', true)
+    - managers()                                -> belongsToMany(User::class, 'branch_users')
+                                                   ->wherePivot('is_manager', true)
+                                                   ->wherePivot('is_active', true)
+                                                   ->withTimestamps()
+    - hasUser($userId)                          -> cek user aktif di cabang ini
+    - assignUser($userId, $isManager = false)   -> reaktivasi jika record sudah ada, atau create baru
+    - removeUser($userId)                       -> soft deactivate (`update(['is_active' => false])`)
+    - getUserCountAttribute()                   -> `$this->users()->count()`
+    - getManagerCountAttribute()                -> `$this->managers()->count()`
+    - gajiPokoks()                              -> query GajihPokok berdasarkan `userAssignments()->pluck('user_id')`
+    - getTotalGajiPokokForMonth($bulan, $tahun)
+
+- Controller: `App\Http\Controllers\BranchController`
+  * Method: `index`, `create`, `store`, `show`, `edit`, `update`, `destroy`, `activate`, `deactivate`, `search`
+
+--------------------------------------------------------------------------------
+2.3 TABEL `branch_users` (Pivot User <-> Branch)
+--------------------------------------------------------------------------------
+- Migration:
+  * database/migrations/2026_01_14_021413_create_branch_users_table.php
+
+- Struktur Kolom `branch_users`:
+  * id         : bigIncrements (PK)
+  * branch_id  : foreignId -> `branches.id` (onDelete cascade)
+  * user_id    : foreignId -> `users.id` (onDelete cascade)
+  * is_manager : boolean (default false)
+  * is_active  : boolean (default true)
+  * timestamps : created_at, updated_at
+
+- Model: `App\Models\BranchUser` (extends `Illuminate\Database\Eloquent\Relations\Pivot`)
+  * `$table = 'branch_users'`, `$incrementing = true`
+  * `$fillable`: `['branch_id', 'user_id', 'is_manager', 'is_active']`
+  * `$casts`: `['is_manager' => 'boolean', 'is_active' => 'boolean', 'created_at' => 'datetime', 'updated_at' => 'datetime']`
+  * Method, Scope, & Event Aktif:
+    - Relasi:
+      * branch()      -> belongsTo(Branch::class)
+      * user()        -> belongsTo(User::class)
+      * gajihPokok()  -> hasMany(GajihPokok::class, 'user_id', 'user_id')
+      * potongans()   -> hasMany(Potongan::class, 'branch_user_id', 'id')
+    - Scope:
+      * scopeForBranch($query, $branchId)
+      * scopeForUser($query, $userId)
+      * scopeActive($query)    -> `where('is_active', true)`
+      * scopeInactive($query)  -> `where('is_active', false)`
+      * scopeManagers($query)  -> `where('is_manager', true)->where('is_active', true)`
+    - Status & Helper:
+      * isManager(), setAsManager(), removeManagerStatus(), toggleManagerStatus()
+      * softDelete() -> `update(['is_active' => false])`
+      * reactivate() -> `update(['is_active' => true])`
+      * isActive()
+      * getFormattedAssignmentDateAttribute()
+      * getFullInfoAttribute()
+      * getGajihPokokForMonth($bulan, $tahun), getLatestGajihPokok(), setGajihPokok(...)
+    - Boot Event Listeners:
+      * `created`, `updated` (log perubahan `is_active`), `deleting` (log permanen)
+
+- Controller: `App\Http\Controllers\BranchUserController`
+  * Method: `create`, `store`, `toggleManager`, `destroy`, `bulkStore`, `statistics`
+
+--------------------------------------------------------------------------------
+2.4 TABEL `divisions`
+--------------------------------------------------------------------------------
+- Migration:
+  * database/migrations/2026_09_21_100910_create_divisions_table.php
+
+- Struktur Kolom `divisions`:
+  * id         : bigIncrements (PK)
+  * name       : string
+  * code       : string, unique
+  * timestamps : created_at, updated_at
+
+- Seeder Data (`DivisionSeeder` + `AddDeputiSekretariatDivisionsSeeder`):
+  1. Operasional (`operasional`)
+  2. Bisnis (`bisnis`)
+  3. Penjualan (`penjualan`)
+  4. IT (`it`)
+  5. SPI (`spi`)
+  6. Finance (`finance`)
+  7. HR (`hr`)
+  8. Umum (`umum`)
+  9. Deputi (`deputi`)
+  10. Sekretaris (`sekretaris`)
+
+- Model: `App\Models\Division` (app/Models/Division.php)
+  * `$fillable`: `['name', 'code']`
+  * Method & Relasi:
+    - users() -> hasMany(User::class)
+
+- Controller: `App\Http\Controllers\DivisionController`
+  * Method: `index`, `create`, `store`, `edit`, `update`, `destroy`
+
+--------------------------------------------------------------------------------
+2.5 TABEL ROLE & PERMISSION (Spatie Laravel Permission)
+--------------------------------------------------------------------------------
+- Migration & Config:
+  * database/migrations/2026_01_12_042648_create_permission_tables.php
+  * config/permission.php (`teams => false`)
+
+- Struktur Tabel:
+  1. `roles`:
+     * id (PK), name (string), guard_name (string), timestamps
+     * unique: `['name', 'guard_name']`
+  2. `permissions`:
+     * id (PK), name (string), guard_name (string), timestamps
+     * unique: `['name', 'guard_name']`
+  3. `model_has_roles`:
+     * role_id (FK -> `roles.id`, cascade)
+     * model_type (string)
+     * model_id (unsignedBigInteger)
+     * PK: `['role_id', 'model_id', 'model_type']`
+  4. `model_has_permissions`:
+     * permission_id (FK -> `permissions.id`, cascade)
+     * model_type (string)
+     * model_id (unsignedBigInteger)
+     * PK: `['permission_id', 'model_id', 'model_type']`
+  5. `role_has_permissions`:
+     * permission_id (FK -> `permissions.id`, cascade)
+     * role_id (FK -> `roles.id`, cascade)
+     * PK: `['permission_id', 'role_id']`
+
+- Daftar Role dari Seeder:
+  * `RolesAndPermissionsSeeder.php`:
+    `fo`, `manager`, `finance`, `hr`, `marketing`, `superadmin`
+  * `NewRolesSeeder.php`:
+    `owner`, `ketua`, `direktur_utama`, `direktur_bisnis`,
+    `direktur_operasional`, `kadiv`, `staff`, `korwil`
+
+- Daftar Permission dari `RolesAndPermissionsSeeder.php` (konvensi `action:resource`):
+  * `asign:permission`
+  * `manage:status_penempatan`, `manage:cabang`, `manage:akad`, `manage:collateral`,
+    `manage:cost`, `manage:lelang`, `manage:revenue`, `manage:user`, `manage:user_cabang`
+  * `import:akad`, `import:cabang`, `import:collateral`, `import:cost`,
+    `import:lelang`, `import:revenue`, `import:user`, `import:user_cabang`
+  * `view:dashboard_ho`, `view:dashboard_am`, `view:dashboard_fo`
+
+================================================================================
+CATATAN FAKTUAL PENTING DARI STRUKTUR DI ATAS
+================================================================================
+1. `e_learning_karyawans` baru berupa kerangka kosong (tabel kosong, model kosong,
+   controller hanya return `view('on-working-page')`), tetapi route resource
+   `e-learning-karyawan` dan link sidebar "E-Learning Karyawan" sudah terpasang.
+2. `users.division_id` bersifat nullable (hanya diisi untuk `kadiv` & `staff`).
+3. Relasi `users` <-> `branches` via `branch_users` bersifat many-to-many dengan
+   flag `is_manager` dan soft flag `is_active` (bukan hard-delete).
+4. `roles` & `permissions` memakai Spatie (`teams = false`), dengan 14 role di seeder
+   (6 role awal + 8 role baru) dan konvensi permission `action:resource`.
+================================================================================

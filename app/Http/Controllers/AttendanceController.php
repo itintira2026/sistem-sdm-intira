@@ -8,6 +8,8 @@ use App\Models\ClosingCabang;
 use Illuminate\Http\Request;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Decoders\BinaryImageDecoder;
+use Intervention\Image\Exceptions\DecoderException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use App\Helpers\TimeHelper;
@@ -256,16 +258,19 @@ class AttendanceController extends Controller
             $photoData = str_replace(' ', '+', $photoData);
             $decoded   = base64_decode($photoData, true);
 
-            if ($decoded === false) {
-                return back()->with('error', 'Gagal memproses foto. Silakan coba lagi.');
+            if ($decoded === false || $decoded === '') {
+                return back()->with('error', 'Foto kamera tidak dapat dibaca. Silakan ambil foto ulang lalu coba lagi.');
+            }
+
+            try {
+                // The input has already been base64-decoded: only accept image bytes.
+                $image = $manager->read($decoded, BinaryImageDecoder::class)->toWebp(75);
+            } catch (DecoderException $exception) {
+                return back()->with('error', 'Foto kamera tidak dapat dibaca. Silakan ambil foto ulang lalu coba lagi.');
             }
 
             // buat folder
             Storage::disk('public')->makeDirectory('absensi/' . $dateFolder . '/' . $user->name);
-
-            // proses ke webp
-            $image = $manager->read($decoded)
-                ->toWebp(75); // kualitas 75 (balance bagus)
 
             // simpan
             Storage::disk('public')->put($imagePath, (string) $image);

@@ -1,0 +1,9 @@
+<section class="p-5 bg-white border border-gray-200 rounded-xl">
+    <div class="flex flex-wrap gap-4 items-start justify-between"><div><p class="text-xs uppercase tracking-wide text-gray-500">Target &amp; Nilai</p><h2 class="mt-1 font-semibold text-gray-900">{{ $contextLabel }}</h2><p class="mt-1 text-sm text-gray-500">{{ $divisionLabel }} · {{ $month->translatedFormat('F Y') }}</p></div><span class="px-3 py-1 text-xs rounded-full {{ $editable ? 'bg-teal-50 text-teal-800' : 'bg-gray-100 text-gray-600' }}">{{ $editable ? 'Dapat diunggah sesuai kewenangan' : 'Hanya lihat' }}</span></div>
+    <ol class="grid sm:grid-cols-3 gap-4 mt-5 text-sm">
+        <li><p class="font-medium text-gray-800">1. Unduh template</p><p class="mt-1 text-gray-500">Gunakan file sesuai bulan dan pilihan di halaman ini. Nilai tersimpan ikut dimuat.</p></li>
+        <li><p class="font-medium text-gray-800">2. Isi target &amp; nilai</p><p class="mt-1 text-gray-500">Pertahankan nama kolom dan identitas penerima. Angka persen ditulis 10, bukan 10%.</p></li>
+        <li><p class="font-medium text-gray-800">3. Unggah kembali</p><p class="mt-1 text-gray-500">Periksa ringkasan hasil impor dan keterangan jika ada baris yang gagal.</p></li>
+    </ol>
+    <details class="mt-4 pt-4 border-t border-gray-100"><summary class="cursor-pointer text-sm font-medium text-teal-700">Aturan pengisian file</summary><div class="mt-3 space-y-2 text-sm text-gray-600"><p>Nama kolom tetap mengikuti indikator sistem. Sel kosong tidak menghapus atau mengganti nilai tersimpan.</p><p>Gunakan bulan yang sama dengan periode yang dipilih. Ikuti jenis angka atau Ya/Tidak yang diminta masing-masing kolom.</p><p>Jika suatu kolom tidak berlaku untuk orang tertentu, biarkan kosong. Rincian kolom yang diperlukan tersedia pada tabel kelengkapan.</p></div></details>
+</section>

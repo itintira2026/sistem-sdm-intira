@@ -1,10 +1,11 @@
 <x-app-layout>
-    <x-slot name="header">
+<x-slot name="visualTheme">kpi</x-slot>
+    <x-slot name="header"><div class="kpi-page-heading"><span class="kpi-heading-icon"><x-kpi.icon name="task" /></span><div class="min-w-0 flex-1">
         <h2 class="text-2xl font-bold leading-tight tracking-tight text-gray-900">
-            🔍 Perlu Saya Cek
+             Perlu Saya Cek
         </h2>
         <p class="mt-2 text-sm leading-relaxed text-gray-500">Entry Tugas KPI yang menunggu dicek oleh Anda.</p>
-    </x-slot>
+    </div></div></x-slot>
 
     <div class="py-6 sm:py-10">
         <div class="max-w-5xl px-4 mx-auto sm:px-6 lg:px-8">
@@ -95,7 +96,7 @@
 
                                         <div class="flex flex-wrap items-center gap-2 mt-3" @click.stop>
                                             @forelse ($entry->attachments as $att)
-                                                <a href="{{ Storage::url($att->file_path) }}" target="_blank"
+                                                <a href="{{ route('task-attachments.show', $att) }}" target="_blank"
                                                     class="max-w-full px-3 py-1.5 text-xs font-medium leading-5 text-teal-700 break-all transition-colors border border-teal-100 rounded-lg bg-teal-50 hover:bg-teal-100 focus:outline-none focus:ring-2 focus:ring-teal-500">
                                                     📎 {{ $att->file_name }}
                                                 </a>

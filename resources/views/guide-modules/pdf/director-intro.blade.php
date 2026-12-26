@@ -1,0 +1,9 @@
+<p>Modul ini dipakai bersama oleh Direktur Utama, Direktur Bisnis, dan Direktur Operasional. Menu dan cakupan tindakan tetap mengikuti akun yang sedang login.</p>
+<table class="diagram"><tr><td>Pilih Kadiv dan bulan</td><td class="arrow">→</td><td>Komposisi Tugas/Hasil</td><td class="arrow">→</td><td>Buat tugas dan siapkan indikator</td></tr><tr><td>Periksa laporan Kadiv/Korwil</td><td class="arrow">→</td><td>Terima / Tidak terima</td><td class="arrow">→</td><td>Pantau KPI dan kelengkapan</td></tr></table>
+<h3>Mulai dari kewenangan yang tepat</h3>
+@include('guide-modules.pdf.table',['table'=>['headers'=>['Kebutuhan','Jalur Direktur'],'rows'=>[['Komposisi KPI','Pilih jabatan Kadiv dan orang yang dinilai. FO/AM/Staff tidak tersedia pada pengaturan komposisi Direktur.'],['Tugas KPI','Berikan tugas kepada Kadiv/Korwil sesuai akses. Pilih divisi, pengisi, bobot, periode, dan penerima.'],['KPI Hasil Kadiv','Gunakan Template per Orang → Kadiv, lalu Target & Nilai per Orang pada bulan yang sama.'],['Penerimaan tugas','Laporan diisi penerima → Penilaian Tugas; tugas diisi atasan → Isi Penilaian Bawahan. Keduanya berakhir dengan keputusan final.']]]])
+<h3>Contoh komposisi Kadiv</h3>
+<p>Tugas 40% dan Hasil 60%. Dua tugas berbobot 24 + 16 = 40; dua indikator Hasil berbobot 36 + 24 = 60. Jika capaian Tugas 80% dan Hasil 90%, kontribusinya 32 + 54 = <b>86%</b>.</p>
+<div class="note">Kadiv memakai 100% dari divisinya sendiri, tanpa dibagi empat. Jangan menerapkan kontribusi maksimal 25 poin per divisi milik FO/AM/Korwil pada contoh Kadiv ini.</div>
+<p>Direktur tidak memfinalkan bulan atau membuka indikator aktif yang terkunci. Koordinasikan tindakan tersebut dengan Superadmin. Hak melihat data tidak otomatis memberi hak mengubah pengaturan.</p>
+<p class="small">Bobot default dibagikan saat membuat tugas. Penyesuaian bobot tugas personal dilakukan Kadiv/Superadmin sesuai aksesnya.</p>

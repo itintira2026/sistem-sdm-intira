@@ -39,10 +39,11 @@ class TaskAssigneeController extends Controller
         $currentUser = Auth::user();
         $pengerja = $taskAssignee->user;
         $task = $taskAssignee->task;
+        abort_if(app(\App\Services\TaskDelegationService::class)->limitedCreator($currentUser,$task),403,'Penonaktifan penerima dikelola Kadiv atau Superadmin.');
 
         $authorized = $currentUser->hasRole('superadmin')
             || $task->created_by === $currentUser->id
-            || $permissionService->canAssign($currentUser, $pengerja);
+            || ($permissionService->canAssign($currentUser, $pengerja) && $currentUser->division_id === $task->division_scope);
 
         if (! $authorized) {
             return response()->json([
@@ -56,6 +57,7 @@ class TaskAssigneeController extends Controller
             ], 422);
         }
 
+        app(\App\Services\KpiCompositionService::class)->assertEditable($task->period_end->copy()->startOfMonth());
         $percentage = $progressService->currentPercentage($taskAssignee);
 
         $taskAssignee->update([

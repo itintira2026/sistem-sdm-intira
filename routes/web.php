@@ -10,6 +10,7 @@ use App\Http\Controllers\DailyReportFoPhotoCleanupController;
 use App\Http\Controllers\ELearningKaryawanController;
 use App\Http\Controllers\FotoClosingController;
 use App\Http\Controllers\FotoPresensiController;
+use App\Http\Controllers\KpiReconciliationController;
 use App\Http\Controllers\KpiRoleController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\Payroll\GajihPokokController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Payroll\GajihPokokImportController;
 use App\Http\Controllers\Payroll\PayrollController;
 use App\Http\Controllers\Payroll\PotonganController;
 use App\Http\Controllers\Payroll\PotonganImportController;
+use App\Http\Controllers\PersonTargetController;
 use App\Http\Controllers\PresensiController;
 use App\Http\Controllers\PresensiExportController;
 use App\Http\Controllers\PresensiImportController;
@@ -25,12 +27,16 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Superadmin\PresensiPhotoCleanupController;
 use App\Http\Controllers\RankingFoController;
 use App\Http\Controllers\ReportOfficialDataController;
+use App\Http\Controllers\ReportTargetController;
+use App\Http\Controllers\ReportTemplateController;
+use App\Http\Controllers\RoleDailyReportController;
 use App\Http\Controllers\TaskAssigneeController;
 use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Controllers\ThreeHourReportDashboardController;
 // use App\Http\Controllers\Payroll\PotonganImportController;
 use App\Http\Controllers\ThreeHourReportManagerController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\UserTemplateController;
 use App\Http\Controllers\ValidationController;
 // use App\Http\Controllers\ProfileController;
 // use App\Http\Controllers\UserController;
@@ -157,6 +163,12 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/panduan-sistem', [App\Http\Controllers\PanduanSistemController::class, 'index'])
         ->name('panduan-sistem.index');
+    Route::get('/panduan-sistem/modul/{role}/download', [App\Http\Controllers\GuideModuleController::class, 'download'])
+        ->name('guide-modules.download');
+    Route::middleware('role:superadmin')->prefix('superadmin/modul-panduan')->name('guide-modules.admin.')->group(function () {
+        Route::get('/', [App\Http\Controllers\GuideModuleController::class, 'index'])->name('index');
+        Route::post('/{role}', [App\Http\Controllers\GuideModuleController::class, 'store'])->name('store');
+    });
     Route::get('/gaji-pokok/{gajihPokok}/export-pdf', [GajihPokokController::class, 'exportPdf'])
         ->name('gaji-pokok.export-pdf');
 
@@ -176,6 +188,101 @@ Route::middleware('auth')->group(function () {
         ->middleware('auth');
 
     Route::resource('presensi-karyawan', PresensiKaryawanController::class);
+
+    // E-Learning custom sub-routes MUST stay above Route::resource('e-learning-karyawan', ...)
+    Route::prefix('e-learning-karyawan')->name('e-learning-karyawan.')->group(function () {
+        Route::prefix('learn')->name('learn.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'index'])->name('index');
+            Route::get('/courses/{assignment}', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'showCourse'])->name('course');
+            Route::get('/courses/{assignment}/divisions/{divisionId}', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'courseDivision'])->name('course-division');
+            Route::get('/modules/{assignment}', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'showModule'])->name('module');
+            Route::get('/modules/{assignment}/pdf', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'streamPdf'])->name('pdf');
+            Route::post('/modules/{assignment}/heartbeat', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'heartbeat'])->name('heartbeat');
+            Route::post('/modules/{assignment}/complete', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'complete'])->name('complete');
+            Route::post('/modules/{assignment}/report-video-error', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'reportVideoError'])->name('report-video-error');
+            Route::get('/attempts/{attempt}/review', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'reviewAttempt'])->name('attempt-review');
+            Route::get('/attempts/{attempt}/answers/{answer}/file', [\App\Http\Controllers\ELearning\LearningSpaceController::class, 'downloadOwnAnswerFile'])->name('attempt-answer-file');
+        });
+        Route::get('/certificates', [\App\Http\Controllers\ELearning\CertificateController::class, 'index'])->name('certificates.index');
+        Route::get('/certificates/verify', [\App\Http\Controllers\ELearning\CertificateController::class, 'verify'])->name('certificates.verify');
+        Route::get('/certificates/{assignment}/pdf', [\App\Http\Controllers\ELearning\CertificateController::class, 'download'])->name('certificates.download');
+        Route::get('/monitoring/export', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'export'])->name('monitoring.export');
+        Route::get('/monitoring/export-csv', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'exportCsv'])->name('monitoring.export-csv');
+        Route::get('/monitoring/employees/{employee}/export-csv', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'exportEmployeeCsv'])->whereNumber('employee')->name('monitoring.employee-export-csv');
+        Route::get('/monitoring/employees/{employee}', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'profile'])->whereNumber('employee')->name('monitoring.profile');
+        Route::get('/monitoring/attempts/{attempt}', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'inspectAttempt'])->whereNumber('attempt')->name('monitoring.attempt');
+        Route::get('/monitoring/answers/{answer}/file', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'downloadAnswerFile'])->whereNumber('answer')->name('monitoring.answer-file');
+        Route::get('/monitoring', [\App\Http\Controllers\ELearning\MonitoringReportController::class, 'index'])->name('monitoring.index');
+
+        Route::prefix('grading')->name('grading.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ELearning\EssayGradingController::class, 'index'])->name('index');
+            Route::get('/attempts/{attempt}', [\App\Http\Controllers\ELearning\EssayGradingController::class, 'show'])->name('show');
+            Route::post('/attempts/{attempt}', [\App\Http\Controllers\ELearning\EssayGradingController::class, 'grade'])->name('grade');
+            Route::get('/answers/{answer}/file', [\App\Http\Controllers\ELearning\EssayGradingController::class, 'downloadAnswerFile'])->name('answer-file');
+        });
+
+        Route::prefix('assessments')->name('assessments.')->group(function () {
+            Route::get('/assignments/{assignment}/{type}', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'intro'])->name('intro');
+            Route::post('/assignments/{assignment}/{type}/start', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'start'])->name('start');
+            Route::get('/attempts/{attempt}', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'attempt'])->name('attempt');
+            Route::post('/attempts/{attempt}/questions/{question}/answer', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'save'])->name('save');
+            Route::post('/attempts/{attempt}/submit', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'submit'])->name('submit');
+            Route::get('/attempts/{attempt}/result', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'result'])->name('result');
+        });
+
+        Route::prefix('assignments')->name('assignments.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ELearning\AssignmentController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\ELearning\AssignmentController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\ELearning\AssignmentController::class, 'store'])->name('store');
+            Route::get('/{assignment}', [\App\Http\Controllers\ELearning\AssignmentController::class, 'show'])->whereNumber('assignment')->name('show');
+            Route::post('/bulk-reset-attempt', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'bulkResetAttempts'])->name('bulk-reset-attempt');
+            Route::post('/{assignment}/reset-attempt', [\App\Http\Controllers\ELearning\AssessmentEngineController::class, 'resetAttempt'])->name('reset-attempt');
+            Route::post('/{assignment}/excuse', [\App\Http\Controllers\ELearning\AssignmentController::class, 'excuse'])->name('excuse');
+            Route::delete('/{assignment}', [\App\Http\Controllers\ELearning\AssignmentController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('courses')->name('courses.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ELearning\CourseEventController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\ELearning\CourseEventController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\ELearning\CourseEventController::class, 'store'])->name('store');
+            Route::get('/{course}', [\App\Http\Controllers\ELearning\CourseEventController::class, 'show'])->name('show');
+            Route::get('/{course}/export-csv', [\App\Http\Controllers\ELearning\CourseEventController::class, 'exportCsv'])->name('export-csv');
+            Route::get('/{course}/edit', [\App\Http\Controllers\ELearning\CourseEventController::class, 'edit'])->name('edit');
+            Route::put('/{course}', [\App\Http\Controllers\ELearning\CourseEventController::class, 'update'])->name('update');
+            Route::post('/{course}/select-modules', [\App\Http\Controllers\ELearning\CourseEventController::class, 'selectModules'])->name('select-modules');
+            Route::post('/{course}/publish', [\App\Http\Controllers\ELearning\CourseEventController::class, 'publish'])->name('publish');
+            Route::post('/{course}/late-joiners', [\App\Http\Controllers\ELearning\CourseEventController::class, 'enrollLateJoiners'])->name('late-joiners');
+            Route::patch('/{course}/archive', [\App\Http\Controllers\ELearning\CourseEventController::class, 'archive'])->name('archive');
+        });
+
+        Route::prefix('modules')->name('modules.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'store'])->name('store');
+            Route::post('/check-youtube', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'checkYoutube'])->name('check-youtube');
+            Route::get('/questions/template', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'downloadTemplate'])->name('questions.template');
+
+            Route::get('/{module}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'show'])->name('show');
+            Route::post('/{module}/recheck-youtube', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'recheckYoutube'])->name('recheck-youtube');
+            Route::get('/{module}/export-csv', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'exportCsv'])->name('export-csv');
+            Route::get('/{module}/edit', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'edit'])->name('edit');
+            Route::put('/{module}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'update'])->name('update');
+            Route::patch('/{module}/deactivate', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'deactivate'])->name('deactivate');
+            Route::get('/{module}/pdf', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'downloadPdf'])->name('pdf');
+
+            Route::get('/{module}/questions', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'questions'])->name('questions.index');
+            Route::put('/{module}/assessments/{type}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'updateAssessment'])->name('assessments.update');
+            Route::post('/{module}/questions', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'storeQuestion'])->name('questions.store');
+            Route::put('/{module}/questions/{question}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'updateQuestion'])->name('questions.update');
+            Route::delete('/{module}/questions/{question}', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'destroyQuestion'])->name('questions.destroy');
+
+            Route::get('/{module}/questions/export/excel', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'exportExcel'])->name('questions.export-excel');
+            Route::get('/{module}/questions/export/pdf', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'exportPdf'])->name('questions.export-pdf');
+            Route::get('/{module}/questions/import', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'importForm'])->name('questions.import');
+            Route::post('/{module}/questions/import/preview', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'importPreview'])->name('questions.import-preview');
+            Route::post('/{module}/questions/import/confirm', [\App\Http\Controllers\ELearning\ModuleBankController::class, 'importConfirm'])->name('questions.import-confirm');
+        });
+    });
     Route::resource('e-learning-karyawan', ELearningKaryawanController::class);
 
     Route::middleware('role:kadiv|superadmin')->group(function () {
@@ -195,11 +302,47 @@ Route::middleware('auth')->group(function () {
         Route::get('/rekonsiliasi', [App\Http\Controllers\ReportReconciliationController::class, 'index'])->name('rekonsiliasi.index');
     });
 
+    Route::middleware('role:superadmin|marketing|owner|ketua|direktur_utama|direktur_bisnis|direktur_operasional|kadiv|staff|korwil|manager|fo')->group(function () {
+        Route::get('/rekonsiliasi-kpi', [KpiReconciliationController::class, 'index'])->name('kpi-reconciliation.index');
+        Route::get('/rekonsiliasi-kpi/export', [KpiReconciliationController::class, 'export'])->name('kpi-reconciliation.export');
+        Route::get('/rekonsiliasi-kpi/stats', [KpiReconciliationController::class, 'stats'])->name('kpi-reconciliation.stats');
+        Route::get('/rekonsiliasi-kpi/detail/{user}', [KpiReconciliationController::class, 'detail'])->whereNumber('user')->name('kpi-reconciliation.detail');
+        Route::post('/rekonsiliasi-kpi/finalize', [KpiReconciliationController::class, 'finalize'])->name('kpi-reconciliation.finalize');
+        Route::post('/rekonsiliasi-kpi/reopen', [KpiReconciliationController::class, 'reopen'])->name('kpi-reconciliation.reopen');
+    });
+    Route::middleware('role:manager|korwil|kadiv|staff')
+        ->prefix('laporan-harian')
+        ->name('role-daily.')
+        ->group(function () {
+            Route::get('/', [RoleDailyReportController::class, 'form'])->name('form');
+            Route::post('/', [RoleDailyReportController::class, 'save'])->name('save');
+            Route::delete('/lampiran/{attachment}', [RoleDailyReportController::class, 'destroyAttachment'])->name('attachment.destroy');
+        });
+
+    Route::middleware('role:superadmin|owner|ketua|direktur_utama|direktur_bisnis|direktur_operasional|kadiv|staff|korwil|manager')
+        ->prefix('laporan-harian')
+        ->name('role-daily.')
+        ->group(function () {
+            Route::get('/lihat', [RoleDailyReportController::class, 'overview'])->name('overview');
+            Route::get('/lampiran/{attachment}', [RoleDailyReportController::class, 'attachment'])->name('attachment');
+        });
+
     Route::middleware('role:superadmin|ketua|direktur_utama|direktur_bisnis|direktur_operasional')->group(function () {
         Route::get('/period-working-days', [App\Http\Controllers\PeriodWorkingDayController::class, 'index'])->name('period-working-days.index');
         Route::post('/period-working-days/toggle', [App\Http\Controllers\PeriodWorkingDayController::class, 'toggle'])->name('period-working-days.toggle');
     });
 
+    Route::middleware('role:superadmin|kadiv|ketua|direktur_utama|direktur_bisnis|direktur_operasional')->group(function () {
+        Route::get('/komposisi-kpi', [App\Http\Controllers\KpiCompositionController::class, 'index'])->name('kpi-compositions.index');
+        Route::post('/komposisi-kpi', [App\Http\Controllers\KpiCompositionController::class, 'save'])->name('kpi-compositions.save');
+    });
+    Route::get('/tugas-penilaian-bawahan', [App\Http\Controllers\TaskSupervisorController::class, 'index'])->name('tasks.supervisor');
+    Route::post('/tugas-penilaian-bawahan', [App\Http\Controllers\TaskSupervisorController::class, 'store'])->name('tasks.supervisor.store');
+
+    Route::post('/task-delegations', [App\Http\Controllers\TaskDelegationController::class, 'store'])->name('task-delegations.store');
+    Route::delete('/task-delegations/{delegation}', [App\Http\Controllers\TaskDelegationController::class, 'destroy'])->name('task-delegations.destroy');
+    Route::get('/tasks/weight-guidance', [App\Http\Controllers\TaskController::class, 'weightGuidance'])->name('tasks.weight-guidance');
+    Route::post('/tasks/weight-plan', [App\Http\Controllers\TaskController::class, 'weightPlan'])->name('tasks.weight-plan');
     Route::get('/tasks/templates/search', [App\Http\Controllers\TaskController::class, 'searchTemplates'])->name('tasks.templates.search');
     Route::get('/tasks/templates/{task}', [App\Http\Controllers\TaskController::class, 'template'])
         ->whereNumber('task')->name('tasks.templates.show');
@@ -238,9 +381,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/tugas-saya', [App\Http\Controllers\MyTasksController::class, 'index'])->name('tasks.my-tasks');
     Route::get('/kpi-saya', [App\Http\Controllers\MyKpiController::class, 'index'])->name('tasks.my-kpi');
     Route::get('/kpi-tim', [App\Http\Controllers\TeamDrilldownController::class, 'index'])->name('tasks.team-drilldown');
+    Route::get('/kpi-tim/export-tugas', App\Http\Controllers\TeamTaskExportController::class)
+        ->middleware('role:superadmin|marketing|owner|ketua|direktur_utama|direktur_bisnis|direktur_operasional|kadiv|manager|korwil')
+        ->name('tasks.team-drilldown.export');
     Route::get('/kpi-tim/{user}', [App\Http\Controllers\TeamMemberDetailController::class, 'index'])
         ->name('tasks.team-member-detail');
     Route::get('/tugas-diberikan', [App\Http\Controllers\AssignedTasksController::class, 'index'])->name('tasks.assigned');
+    Route::get('/tugas-diberikan/pembuat/{creator}', [App\Http\Controllers\AssignedTasksController::class, 'creatorTasks'])->middleware('role:superadmin')->name('tasks.assigned.creator');
     Route::get('/task-attachments/{attachment}', [TaskAttachmentController::class, 'show'])
         ->name('task-attachments.show');
 
@@ -290,6 +437,10 @@ Route::middleware('auth')->group(function () {
             ->name('superadmin.lampiran.index');
         Route::post('/superadmin/lampiran/hapus', [App\Http\Controllers\AttachmentCleanupController::class, 'destroyRange'])
             ->name('superadmin.lampiran.destroy-range');
+        Route::get('/superadmin/e-learning-lampiran', [\App\Http\Controllers\ELearning\AttachmentCleanupController::class, 'index'])
+            ->name('superadmin.e-learning-lampiran.index');
+        Route::post('/superadmin/e-learning-lampiran/purge', [\App\Http\Controllers\ELearning\AttachmentCleanupController::class, 'purge'])
+            ->name('superadmin.e-learning-lampiran.purge');
     });
     /*
     |--------------------------------------------------------------------------
@@ -437,31 +588,7 @@ Route::middleware('auth')->group(function () {
             // Validasi Laporan (Single)
             Route::post('/validate/{dailyReport}', [DailyReportController::class, 'validate'])->name('validate');
         });
-
-        // Route::prefix('master')->name('master.')->group(function () {
-        //     // Kategori Laporan
-        //     Route::get('/categories',                    [MasterDataController::class, 'categoriesIndex'])->name('categories.index');
-        //     Route::post('/categories',                   [MasterDataController::class, 'categoriesStore'])->name('categories.store');
-        //     Route::put('/categories/{category}',         [MasterDataController::class, 'categoriesUpdate'])->name('categories.update');
-        //     Route::delete('/categories/{category}',      [MasterDataController::class, 'categoriesDestroy'])->name('categories.destroy');
-
-        //     // Field Laporan
-        //     Route::get('/fields',                        [MasterDataController::class, 'fieldsIndex'])->name('fields.index');
-        //     Route::post('/fields',                       [MasterDataController::class, 'fieldsStore'])->name('fields.store');
-        //     Route::put('/fields/{field}',                [MasterDataController::class, 'fieldsUpdate'])->name('fields.update');
-        //     Route::delete('/fields/{field}',             [MasterDataController::class, 'fieldsDestroy'])->name('fields.destroy');
-
-        //     // Tindakan Validasi
-        //     Route::get('/validation-actions',            [MasterDataController::class, 'validationActionsIndex'])->name('validation-actions.index');
-        //     Route::post('/validation-actions',           [MasterDataController::class, 'validationActionsStore'])->name('validation-actions.store');
-        //     Route::put('/validation-actions/{action}',   [MasterDataController::class, 'validationActionsUpdate'])->name('validation-actions.update');
-        //     Route::delete('/validation-actions/{action}', [MasterDataController::class, 'validationActionsDestroy'])->name('validation-actions.destroy');
-        // });
     });
-
-    // Route::middleware('role:superadmin')->group(function () {
-
-    //     });
 
     Route::middleware('role:superadmin|marketing')->group(function () {
         Route::get('/ranking-fo/export', [RankingFoController::class, 'export']) //sementara pakai index, nanti ganti ke method export di RankingFoController
@@ -488,25 +615,25 @@ Route::middleware('auth')->group(function () {
                 ->name('export');
         });
 
-        Route::prefix('master')->name('master.')->group(function () {
-            // Kategori Laporan
-            Route::get('/categories',                    [MasterDataController::class, 'categoriesIndex'])->name('categories.index');
-            Route::post('/categories',                   [MasterDataController::class, 'categoriesStore'])->name('categories.store');
-            Route::put('/categories/{category}',         [MasterDataController::class, 'categoriesUpdate'])->name('categories.update');
-            Route::delete('/categories/{category}',      [MasterDataController::class, 'categoriesDestroy'])->name('categories.destroy');
+        // Route::prefix('master')->name('master.')->group(function () {
+        //     // Kategori Laporan
+        //     Route::get('/categories',                    [MasterDataController::class, 'categoriesIndex'])->name('categories.index');
+        //     Route::post('/categories',                   [MasterDataController::class, 'categoriesStore'])->name('categories.store');
+        //     Route::put('/categories/{category}',         [MasterDataController::class, 'categoriesUpdate'])->name('categories.update');
+        //     Route::delete('/categories/{category}',      [MasterDataController::class, 'categoriesDestroy'])->name('categories.destroy');
 
-            // Field Laporan
-            Route::get('/fields',                        [MasterDataController::class, 'fieldsIndex'])->name('fields.index');
-            Route::post('/fields',                       [MasterDataController::class, 'fieldsStore'])->name('fields.store');
-            Route::put('/fields/{field}',                [MasterDataController::class, 'fieldsUpdate'])->name('fields.update');
-            Route::delete('/fields/{field}',             [MasterDataController::class, 'fieldsDestroy'])->name('fields.destroy');
+        //     // Field Laporan
+        //     Route::get('/fields',                        [MasterDataController::class, 'fieldsIndex'])->name('fields.index');
+        //     Route::post('/fields',                       [MasterDataController::class, 'fieldsStore'])->name('fields.store');
+        //     Route::put('/fields/{field}',                [MasterDataController::class, 'fieldsUpdate'])->name('fields.update');
+        //     Route::delete('/fields/{field}',             [MasterDataController::class, 'fieldsDestroy'])->name('fields.destroy');
 
-            // Tindakan Validasi
-            Route::get('/validation-actions',            [MasterDataController::class, 'validationActionsIndex'])->name('validation-actions.index');
-            Route::post('/validation-actions',           [MasterDataController::class, 'validationActionsStore'])->name('validation-actions.store');
-            Route::put('/validation-actions/{action}',   [MasterDataController::class, 'validationActionsUpdate'])->name('validation-actions.update');
-            Route::delete('/validation-actions/{action}', [MasterDataController::class, 'validationActionsDestroy'])->name('validation-actions.destroy');
-        });
+        //     // Tindakan Validasi
+        //     Route::get('/validation-actions',            [MasterDataController::class, 'validationActionsIndex'])->name('validation-actions.index');
+        //     Route::post('/validation-actions',           [MasterDataController::class, 'validationActionsStore'])->name('validation-actions.store');
+        //     Route::put('/validation-actions/{action}',   [MasterDataController::class, 'validationActionsUpdate'])->name('validation-actions.update');
+        //     Route::delete('/validation-actions/{action}', [MasterDataController::class, 'validationActionsDestroy'])->name('validation-actions.destroy');
+        // });
 
         /*
             |--------------------------------------------------------------------------
@@ -516,6 +643,67 @@ Route::middleware('auth')->group(function () {
         // Route::get('/branches/search', [BranchController::class, 'search'])->name('branches.search');
         // Route::resource('daily-contents', App\Http\Controllers\DailyContentController::class);
     });
+    Route::middleware('role:superadmin|kadiv')->prefix('master')->name('master.')->group(function () {
+        Route::get('/fields', [MasterDataController::class, 'fieldsIndex'])->name('fields.index');
+        Route::post('/fields', [MasterDataController::class, 'fieldsStore'])->name('fields.store');
+        Route::put('/fields/{field}', [MasterDataController::class, 'fieldsUpdate'])->name('fields.update');
+        Route::delete('/fields/{field}', [MasterDataController::class, 'fieldsDestroy'])->name('fields.destroy');
+        Route::post('/fields/{field}/archive', [MasterDataController::class, 'fieldsArchive'])->name('fields.archive');
+        Route::post('/fields/{field}/restore', [MasterDataController::class, 'fieldsRestore'])->name('fields.restore');
+    });
+
+    Route::middleware('role:superadmin')->prefix('master')->name('master.')->group(function () {
+        Route::get('/categories', [MasterDataController::class, 'categoriesIndex'])->name('categories.index');
+        Route::post('/categories', [MasterDataController::class, 'categoriesStore'])->name('categories.store');
+        Route::put('/categories/{category}', [MasterDataController::class, 'categoriesUpdate'])->name('categories.update');
+        Route::delete('/categories/{category}', [MasterDataController::class, 'categoriesDestroy'])->name('categories.destroy');
+
+        Route::get('/validation-actions', [MasterDataController::class, 'validationActionsIndex'])->name('validation-actions.index');
+        Route::post('/validation-actions', [MasterDataController::class, 'validationActionsStore'])->name('validation-actions.store');
+        Route::put('/validation-actions/{action}', [MasterDataController::class, 'validationActionsUpdate'])->name('validation-actions.update');
+        Route::delete('/validation-actions/{action}', [MasterDataController::class, 'validationActionsDestroy'])->name('validation-actions.destroy');
+    });
+
+    Route::middleware('role:superadmin|kadiv')
+        ->prefix('template-laporan')
+        ->name('report-templates.')
+        ->group(function () {
+            Route::get('/', [ReportTemplateController::class, 'index'])->name('index');
+            Route::post('/save', [ReportTemplateController::class, 'save'])->name('save');
+            Route::post('/activate', [ReportTemplateController::class, 'activate'])->name('activate');
+            Route::post('/copy', [ReportTemplateController::class, 'copy'])->name('copy');
+            Route::post('/reopen', [ReportTemplateController::class, 'reopen'])->name('reopen');
+        });
+
+    Route::middleware('role:superadmin|kadiv|direktur_utama|direktur_bisnis|direktur_operasional')
+        ->prefix('template-orang')
+        ->name('user-templates.')
+        ->group(function () {
+            Route::get('/', [UserTemplateController::class, 'index'])->name('index');
+            Route::post('/save', [UserTemplateController::class, 'save'])->name('save');
+            Route::post('/fields', [UserTemplateController::class, 'storeField'])->name('fields.store');
+            Route::post('/activate', [UserTemplateController::class, 'activate'])->name('activate');
+            Route::post('/copy', [UserTemplateController::class, 'copy'])->name('copy');
+            Route::post('/reopen', [UserTemplateController::class, 'reopen'])->name('reopen');
+        });
+
+    Route::middleware('role:superadmin|kadiv|direktur_utama|direktur_bisnis|direktur_operasional')
+        ->prefix('target-orang')
+        ->name('person-targets.')
+        ->group(function () {
+            Route::get('/', [PersonTargetController::class, 'index'])->name('index');
+            Route::get('/template', [PersonTargetController::class, 'template'])->name('template');
+            Route::post('/import', [PersonTargetController::class, 'import'])->name('import');
+        });
+
+    Route::middleware('role:superadmin|kadiv')
+        ->prefix('target-kpi')
+        ->name('report-targets.')
+        ->group(function () {
+            Route::get('/', [ReportTargetController::class, 'index'])->name('index');
+            Route::get('/template', [ReportTargetController::class, 'template'])->name('template');
+            Route::post('/import', [ReportTargetController::class, 'import'])->name('import');
+        });
 
     Route::middleware('role:superadmin|hr')->group(function () {
         /*

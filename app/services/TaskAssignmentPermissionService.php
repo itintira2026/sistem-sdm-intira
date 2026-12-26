@@ -25,7 +25,7 @@ class TaskAssignmentPermissionService
     /**
      * Cek apakah $assigner boleh assign Tugas KPI ke $assignee.
      */
-    public function canAssign(User $assigner, User $assignee): bool
+    public function canAssign(User $assigner, User $assignee, ?\Carbon\Carbon $month = null, ?int $division = null): bool
     {
         if ($assigner->hasRole('superadmin')) {
             return true;
@@ -36,24 +36,16 @@ class TaskAssignmentPermissionService
             return $assignee->hasRole('kadiv') || $assignee->hasRole('korwil');
         }
 
-        // Kadiv -> Staff, WAJIB divisi sama
         if ($assigner->hasRole('kadiv')) {
-            return $assignee->hasRole('staff')
-                && $assigner->division_id !== null
-                && $assignee->division_id !== null
-                && $assigner->division_id === $assignee->division_id;
+            if (!$assigner->division_id) return false;
+            return $assignee->hasAnyRole(['fo', 'manager', 'korwil'])
+                || ($assignee->hasRole('staff') && $assigner->division_id === $assignee->division_id);
         }
 
-        // Korwil -> AM atau FO, WAJIB dalam cabang yang dia naungi
-        if ($assigner->hasRole('korwil')) {
-            if (! ($assignee->hasRole('manager') || $assignee->hasRole('fo'))) {
-                return false;
-            }
-
-            $korwilBranchIds = $assigner->managedBranches->pluck('id');
-            $assigneeBranchIds = $assignee->branches->pluck('id');
-
-            return $korwilBranchIds->intersect($assigneeBranchIds)->isNotEmpty();
+        $delegations = app(TaskDelegationService::class);
+        if ($delegations->isDelegate($assigner) && $month && $division) {
+            return $delegations->grants($assigner, $month)->where('division_id', $division)->exists()
+                && $delegations->foQuery($assigner)->whereKey($assignee->id)->exists();
         }
 
         // AM (manager biasa, bukan Korwil), Staff, FO, dan role lainnya:
@@ -73,19 +65,13 @@ class TaskAssignmentPermissionService
 
         if ($assigner->hasRole('kadiv')) {
             if (! $assignee->hasRole('staff')) {
-                return 'Kadiv hanya boleh assign Tugas KPI ke Staff.';
+                return 'Kadiv dapat memberikan tugas divisinya kepada FO, AM, Korwil, dan Staff divisinya.';
             }
 
             return 'Staff ini berbeda divisi — Kadiv hanya boleh assign ke Staff di divisi yang sama.';
         }
 
-        if ($assigner->hasRole('korwil')) {
-            if (! ($assignee->hasRole('manager') || $assignee->hasRole('fo'))) {
-                return 'Korwil hanya boleh assign Tugas KPI ke AM atau FO.';
-            }
-
-            return 'AM/FO ini berada di luar cabang yang Anda naungi.';
-        }
+        if ($assigner->hasRole('korwil')) return 'Tugas KPI dikelola Kadiv masing-masing divisi.';
 
         if ($assigner->hasAnyRole(self::TOP_TIER_ROLES)) {
             return 'Ketua/Direktur hanya boleh assign Tugas KPI ke Kadiv atau Korwil.';
@@ -99,7 +85,7 @@ class TaskAssignmentPermissionService
      * tugas — sudah difilter sesuai role $assigner. UI tinggal tambah
      * ->whereNotIn('id', $excludedIds) sendiri buat fitur "exclude" (§5).
      */
-    public function eligibleAssignees(User $assigner): Builder
+    public function eligibleAssignees(User $assigner, ?\Carbon\Carbon $month = null, ?int $division = null): Builder
     {
         if ($assigner->hasRole('superadmin')) {
             return User::query();
@@ -110,16 +96,14 @@ class TaskAssignmentPermissionService
         }
 
         if ($assigner->hasRole('kadiv')) {
-            return User::role('staff')->where('division_id', $assigner->division_id);
+            return User::where('is_active', true)->where(fn($q) => $q->role(['fo', 'manager', 'korwil'])->orWhere(fn($q) => $q->role('staff')->where('division_id', $assigner->division_id)));
         }
 
-        if ($assigner->hasRole('korwil')) {
-            $branchIds = $assigner->managedBranches->pluck('id');
-
-            return User::role(['manager', 'fo'])
-                ->whereHas('branches', function ($q) use ($branchIds) {
-                    $q->whereIn('branches.id', $branchIds);
-                });
+        $delegations = app(TaskDelegationService::class);
+        if ($delegations->isDelegate($assigner)) {
+            $grants = $delegations->grants($assigner, $month);
+            if ($division) $grants->where('division_id', $division);
+            return $grants->exists() ? $delegations->foQuery($assigner) : User::whereRaw('1=0');
         }
 
         // Role tanpa hak assign sama sekali -> query kosong

@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Models\Karyawan;
+use App\Models\SimpananAccount;
 use App\Models\BranchUser;
 use App\Models\User;
 use App\Services\TaskWeightService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -65,41 +68,86 @@ class UserController extends Controller
     {
         $roles = Role::all();
         $branches = \App\Models\Branch::all();
+        $nextKodeKaryawan = Karyawan::generateNextKode('KRY');
 
-        return view('management_data.user.create', compact('roles', 'branches'));
+        return view('management_data.user.create', compact('roles', 'branches', 'nextKodeKaryawan'));
     }
 
     public function store(Request $request)
     {
+        $useDefaultPassword = $request->boolean('use_default_password');
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => $useDefaultPassword ? 'nullable|string' : 'required|string|min:8|confirmed',
             'role' => 'required|exists:roles,name',
             'branch_id' => 'nullable|exists:branches,id',
             'is_active' => 'boolean',
+            // Data Karyawan
+            'kode_karyawan' => 'nullable|string|max:50|unique:karyawans,kode_karyawan',
+            'nik' => 'nullable|string|max:50',
+            'wilayah' => 'nullable|string|max:120',
+            'jabatan' => 'nullable|string|max:120',
+            'nama_bank' => 'nullable|string|max:60',
+            'no_rekening' => 'nullable|string|max:60',
+            'tanggal_masuk' => 'nullable|date',
+            'buat_rekening_simpanan' => 'nullable|boolean',
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'username' => $validated['username'],
-            'email' => $validated['email'],
-            'password' => bcrypt($validated['password']),
-            'branch_id' => $validated['branch_id'] ?? null,
-            'is_active' => $validated['is_active'] ?? true,
-        ]);
+        DB::transaction(function () use ($validated, $request, $useDefaultPassword) {
+            $isActive = $request->boolean('is_active', true);
+            $rawPassword = $useDefaultPassword ? 'password' : $validated['password'];
 
-        $user->assignRole($validated['role']);
+            $user = User::create([
+                'name' => $validated['name'],
+                'username' => $validated['username'],
+                'email' => $validated['email'],
+                'password' => bcrypt($rawPassword),
+                'is_active' => $isActive,
+            ]);
+
+            $user->assignRole($validated['role']);
+
+            $kode = !empty($validated['kode_karyawan'])
+                ? strtoupper(trim($validated['kode_karyawan']))
+                : Karyawan::generateNextKode('KRY');
+
+            $karyawan = Karyawan::create([
+                'user_id' => $user->id,
+                'kode_karyawan' => $kode,
+                'nik' => $validated['nik'] ?? null,
+                'nama' => $user->name,
+                'wilayah' => $validated['wilayah'] ?? null,
+                'jabatan' => $validated['jabatan'] ?? null,
+                'nama_bank' => $validated['nama_bank'] ?? null,
+                'no_rekening' => $validated['no_rekening'] ?? null,
+                'tanggal_masuk' => $validated['tanggal_masuk'] ?? null,
+                'status' => $isActive ? 'AKTIF' : 'NON AKTIF',
+            ]);
+
+            if ($request->boolean('buat_rekening_simpanan', true)) {
+                SimpananAccount::firstOrCreate(
+                    ['karyawan_id' => $karyawan->id],
+                    [
+                        'saldo_pokok' => 0,
+                        'saldo_wajib' => 0,
+                        'saldo_sukarela' => 0,
+                        'total_penarikan' => 0,
+                        'total_saldo' => 0,
+                    ]
+                );
+            }
+        });
 
         return redirect()->route('users.index')
-            ->with('success', 'Pengguna berhasil ditambahkan');
+            ->with('success', 'Pengguna, Data Karyawan, dan Rekening Simpanan berhasil ditambahkan.');
     }
 
     public function show(User $user)
     {
-        $user->load(['roles', 'branches']);
-
+        $user->load(['roles', 'branches', 'karyawan.simpananAccount']);
 
         return view('management_data.user.show', compact('user'));
     }

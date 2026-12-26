@@ -97,6 +97,130 @@
                 </div>
             </div>
 
+            {{-- ===================== DATA KARYAWAN & SIMPANAN CARD ===================== --}}
+            <div class="bg-white shadow-sm sm:rounded-lg p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <h4 class="text-base font-semibold text-gray-800 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
+                        </svg>
+                        Biodata Kepegawaian &amp; Simpanan
+                    </h4>
+
+                    @if ($user->karyawan)
+                        <div class="flex items-center gap-2">
+                            <a href="{{ route('karyawan.index', ['search' => $user->karyawan->kode_karyawan]) }}"
+                                class="text-xs font-medium text-teal-600 hover:underline">
+                                Kelola di Data Karyawan
+                            </a>
+                            @if ($user->karyawan->simpananAccount)
+                                <span class="text-gray-300">|</span>
+                                <a href="{{ route('simpanan.show', $user->karyawan->simpananAccount) }}"
+                                    class="text-xs font-medium text-blue-600 hover:underline">
+                                    Lihat Detail Simpanan &rarr;
+                                </a>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+
+                @if (!$user->karyawan)
+                    <div class="py-6 text-center text-sm text-gray-500">
+                        User ini belum terhubung ke Data Karyawan.
+                        <a href="{{ route('karyawan.index') }}" class="text-teal-600 font-medium hover:underline ml-1">
+                            Tarik dari User di menu Data Karyawan &rarr;
+                        </a>
+                    </div>
+                @else
+                    @php
+                        $karyawan = $user->karyawan;
+                        $simpanan = $karyawan->simpananAccount;
+                    @endphp
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <p class="text-xs text-gray-400 uppercase font-semibold">ID Karyawan</p>
+                            <p class="text-sm font-mono font-semibold text-gray-800 mt-1">{{ $karyawan->kode_karyawan }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-400 uppercase font-semibold">NIK</p>
+                            <p class="text-sm text-gray-800 mt-1">{{ $karyawan->nik ?: '-' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-400 uppercase font-semibold">Wilayah / Jabatan</p>
+                            <p class="text-sm text-gray-800 mt-1">
+                                {{ $karyawan->wilayah ?: '-' }}
+                                @if ($karyawan->jabatan)
+                                    <span class="text-gray-500">&middot; {{ $karyawan->jabatan }}</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-400 uppercase font-semibold">Rekening Bank</p>
+                            <p class="text-sm font-mono text-gray-800 mt-1">
+                                {{ $karyawan->no_rekening ?: '-' }}
+                                @if ($karyawan->nama_bank)
+                                    <span class="font-sans text-xs text-gray-500">({{ $karyawan->nama_bank }})</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-400 uppercase font-semibold">Tanggal Masuk &amp; Masa Kerja</p>
+                            <p class="text-sm text-gray-800 mt-1">
+                                {{ $karyawan->tanggal_masuk ? $karyawan->tanggal_masuk->format('d M Y') : '-' }}
+                                <span class="text-xs font-semibold text-teal-700 ml-1">({{ $karyawan->masa_kerja }})</span>
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-400 uppercase font-semibold">Status Kepegawaian</p>
+                            <p class="text-sm mt-1">
+                                @if ($karyawan->status === 'AKTIF')
+                                    <span class="px-2.5 py-0.5 text-xs font-semibold text-green-700 bg-green-100 rounded-full">AKTIF</span>
+                                @elseif ($karyawan->tanggal_resign)
+                                    <span class="px-2.5 py-0.5 text-xs font-semibold text-rose-700 bg-rose-100 rounded-full">
+                                        RESIGN ({{ $karyawan->tanggal_resign->format('d M Y') }})
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-0.5 text-xs font-semibold text-gray-600 bg-gray-100 rounded-full">NON AKTIF</span>
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+
+                    @if ($karyawan->alasan_resign)
+                        <div class="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800">
+                            <strong>Alasan Resign:</strong> {{ $karyawan->alasan_resign }}
+                        </div>
+                    @endif
+
+                    @if ($simpanan)
+                        <div class="mt-5 pt-5 border-t border-gray-100 grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            <div class="p-3 bg-gray-50 rounded-lg">
+                                <p class="text-[11px] text-gray-500">Simpanan Pokok</p>
+                                <p class="text-sm font-bold text-gray-800">Rp {{ number_format($simpanan->saldo_pokok, 0, ',', '.') }}</p>
+                            </div>
+                            <div class="p-3 bg-gray-50 rounded-lg">
+                                <p class="text-[11px] text-gray-500">Simpanan Wajib</p>
+                                <p class="text-sm font-bold text-gray-800">Rp {{ number_format($simpanan->saldo_wajib, 0, ',', '.') }}</p>
+                            </div>
+                            <div class="p-3 bg-gray-50 rounded-lg">
+                                <p class="text-[11px] text-gray-500">Simpanan Sukarela</p>
+                                <p class="text-sm font-bold text-blue-700">Rp {{ number_format($simpanan->saldo_sukarela, 0, ',', '.') }}</p>
+                            </div>
+                            <div class="p-3 bg-gray-50 rounded-lg">
+                                <p class="text-[11px] text-gray-500">Total Penarikan</p>
+                                <p class="text-sm font-bold text-rose-600">Rp {{ number_format($simpanan->total_penarikan, 0, ',', '.') }}</p>
+                            </div>
+                            <div class="p-3 bg-teal-50 border border-teal-200 rounded-lg">
+                                <p class="text-[11px] text-teal-700 font-medium">Total Saldo</p>
+                                <p class="text-sm font-bold text-teal-800">Rp {{ number_format($simpanan->total_saldo, 0, ',', '.') }}</p>
+                            </div>
+                        </div>
+                    @endif
+                @endif
+            </div>
+
             {{-- ===================== CABANG CARD ===================== --}}
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
                 <div class="flex items-center justify-between mb-5">

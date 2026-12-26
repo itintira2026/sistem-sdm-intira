@@ -824,6 +824,66 @@ Route::middleware('auth')->group(function () {
         Route::get('/potongan/template', [PotonganImportController::class, 'template'])->name('potongan.template');
     });
 
+    /*
+    |--------------------------------------------------------------------------
+    | SIMPANAN KARYAWAN (Sisi Karyawan - Semua User Login)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('simpanan-saya')->name('simpanan-saya.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Simpanan\SimpananEmployeeController::class, 'index'])->name('index');
+        Route::post('/penarikan', [\App\Http\Controllers\Simpanan\SimpananEmployeeController::class, 'requestWithdrawal'])->name('withdraw');
+        Route::get('/penarikan/{withdrawal}/pdf', [\App\Http\Controllers\Simpanan\SimpananEmployeeController::class, 'downloadPdf'])->name('pdf');
+        Route::patch('/penarikan/{withdrawal}/cancel', [\App\Http\Controllers\Simpanan\SimpananEmployeeController::class, 'cancelWithdrawal'])->name('cancel');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | DATA KARYAWAN & SIMPANAN KARYAWAN (Sisi Admin / HR / Finance)
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:superadmin|hr|finance')->prefix('karyawan')->name('karyawan.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\KaryawanController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\KaryawanController::class, 'store'])->name('store');
+        Route::post('/sync-users', [\App\Http\Controllers\KaryawanController::class, 'syncFromUsers'])->name('sync-users');
+        Route::get('/template', [\App\Http\Controllers\KaryawanController::class, 'downloadTemplate'])->name('template');
+        Route::post('/import', [\App\Http\Controllers\KaryawanController::class, 'import'])->name('import');
+        Route::put('/{karyawan}', [\App\Http\Controllers\KaryawanController::class, 'update'])->name('update');
+        Route::post('/{karyawan}/resign', [\App\Http\Controllers\KaryawanController::class, 'resign'])->name('resign');
+        Route::post('/{karyawan}/reactivate', [\App\Http\Controllers\KaryawanController::class, 'reactivate'])->name('reactivate');
+    });
+
+    Route::middleware('role:superadmin|hr|finance')->prefix('simpanan')->name('simpanan.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'store'])->name('store');
+        Route::post('/sync-karyawan', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'syncFromKaryawan'])->name('sync-karyawan');
+        Route::post('/setoran-massal', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'storeBulkDeposit'])->name('bulk-deposit');
+        Route::get('/setoran-massal/template', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'downloadBulkDepositTemplate'])->name('bulk-deposit.template');
+        Route::post('/setoran-massal/import', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'importBulkDeposit'])->name('bulk-deposit.import');
+        Route::get('/template', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'downloadTemplate'])->name('template');
+        Route::post('/import', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'import'])->name('import');
+        Route::get('/export', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'export'])->name('export');
+
+        // Ditutup sementara — aktifkan kembali jika Sync dari Payroll dibutuhkan
+        // Route::get('/sync', [\App\Http\Controllers\Simpanan\SimpananSyncController::class, 'index'])->name('sync.index');
+        // Route::post('/sync', [\App\Http\Controllers\Simpanan\SimpananSyncController::class, 'store'])->name('sync.store');
+
+        Route::get('/arus-kas', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'cashflow'])->name('cashflow');
+        Route::put('/transaksi/{transaction}', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'updateTransaction'])->name('transactions.update');
+        Route::delete('/transaksi/{transaction}', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'destroyTransaction'])->name('transactions.destroy');
+
+        Route::get('/penarikan', [\App\Http\Controllers\Simpanan\SimpananWithdrawalController::class, 'index'])->name('withdrawals.index');
+        Route::get('/penarikan/{withdrawal}/pdf', [\App\Http\Controllers\Simpanan\SimpananWithdrawalController::class, 'downloadPdf'])->name('withdrawals.pdf');
+        Route::post('/penarikan/{withdrawal}/approve', [\App\Http\Controllers\Simpanan\SimpananWithdrawalController::class, 'approve'])->name('withdrawals.approve');
+        Route::post('/penarikan/{withdrawal}/reject', [\App\Http\Controllers\Simpanan\SimpananWithdrawalController::class, 'reject'])->name('withdrawals.reject');
+
+        Route::get('/settings', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'settings'])->name('settings');
+        Route::post('/settings', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'updateSettings'])->name('settings.update');
+
+        Route::get('/{account}', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'show'])->name('show');
+        Route::put('/{account}', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'update'])->name('update');
+        Route::post('/{account}/transaksi', [\App\Http\Controllers\Simpanan\SimpananAdminController::class, 'storeTransaction'])->name('transactions.store');
+    });
+
     // });
 });
 

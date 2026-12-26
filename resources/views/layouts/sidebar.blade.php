@@ -142,6 +142,93 @@
                             Tugas</x-sidebar.link>
                     </x-sidebar.group>
                 @endrole
+            <!-- Dashboard -->
+            <a href="{{ route('dashboard') }}"
+                class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('dashboard') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                <span x-show="desktopOpen || isMobile" class="transition-all duration-200">Dashboard</span>
+            </a>
+
+            {{-- ============================================================ --}}
+            {{-- KARYAWAN (flat — dipakai semua orang)                          --}}
+            {{-- ============================================================ --}}
+            <div class="pt-2 pb-2 border-t border-gray-200" x-show="desktopOpen || isMobile">
+                <p class="px-3 mb-2 text-xs font-semibold tracking-wider text-gray-500 uppercase">Karyawan</p>
+            </div>
+
+            <a href="{{ route('gaji-saya.show') }}"
+                class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('gaji-saya.show') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span x-show="desktopOpen || isMobile">Gaji Saya</span>
+            </a>
+
+            <a href="{{ route('simpanan-saya.index') }}"
+                class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('simpanan-saya.*') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                <span x-show="desktopOpen || isMobile">Simpanan Saya</span>
+            </a>
+
+            {{-- <a href="{{ route('presensi-karyawan.index') }}" --}}
+            <a href="{{ route('absensi.index') }}"
+                class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('presensi-karyawan.*') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <span x-show="desktopOpen || isMobile">Presensi Online</span>
+            </a>
+
+            <a href="{{ route('e-learning-karyawan.index') }}"
+                class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('e-learning-karyawan.*') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <span x-show="desktopOpen || isMobile">E-Learning Karyawan</span>
+            </a>
+
+            {{-- ============================================================ --}}
+            {{-- SISTEM TUGAS & KPI                                             --}}
+            {{-- ============================================================ --}}
+            <div class="pt-2 pb-2 border-t border-gray-200" x-show="desktopOpen || isMobile">
+                <p class="px-3 mb-2 text-xs font-semibold tracking-wider text-gray-500 uppercase">Sistem Tugas & KPI
+                </p>
+            </div>
+
+            {{-- Tugas Saya & KPI Saya — SEMUA orang punya ini, tetap flat --}}
+            <a href="{{ route('tasks.my-tasks') }}"
+                class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('tasks.my-tasks') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+                <span x-show="desktopOpen || isMobile">Tugas Saya</span>
+            </a>
+
+            <a href="{{ route('tasks.my-kpi') }}"
+                class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('tasks.my-kpi') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                </svg>
+                <span x-show="desktopOpen || isMobile">KPI Saya</span>
+            </a>
 
                 @role('ketua|' . $dir . '|kadiv|korwil|manager|superadmin|staff|owner')
                     <x-sidebar.link :href="route('tasks.team-drilldown')" icon="users" :active="request()->routeIs('tasks.team-drilldown', 'tasks.team-member-detail')">
@@ -187,6 +274,304 @@
                                 Orang</x-sidebar.link>
                         @endrole
                     </x-sidebar.group>
+                    </div>
+                </div>
+            @endrole
+
+            {{-- ============================================================ --}}
+            {{-- DROPDOWN: HR Management                                        --}}
+            {{-- (User, Branch, Gaji, Manajemen Presensi, Foto Presensi, Foto Closing) --}}
+            {{-- ============================================================ --}}
+            @role('hr|superadmin')
+                @php
+                    $hrActive =
+                        request()->routeIs('users.*') ||
+                        request()->routeIs('branches.*') ||
+                        request()->routeIs('gaji-pokok.*') ||
+                        request()->routeIs('presensi.*') ||
+                        request()->routeIs('foto-presensi.*') ||
+                        request()->routeIs('foto-closing.*');
+                @endphp
+
+                <div x-data="{ hrOpen: {{ $hrActive ? 'true' : 'false' }} }">
+                    <button type="button" @click="hrOpen = !hrOpen"
+                        class="flex items-center w-full px-3 py-2 text-sm font-medium rounded-lg transition
+            {{ $hrActive ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+
+                        <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+
+                        <span x-show="desktopOpen || isMobile" class="flex-1 text-left">HR Management</span>
+                        <svg x-show="desktopOpen || isMobile"
+                            class="flex-shrink-0 w-4 h-4 transition-transform duration-200"
+                            :class="hrOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+
+                    <div x-show="hrOpen && (desktopOpen || isMobile)"
+                        x-transition:enter="transition ease-out duration-150"
+                        x-transition:enter-start="opacity-0 -translate-y-1"
+                        x-transition:enter-end="opacity-100 translate-y-0"
+                        x-transition:leave="transition ease-in duration-100"
+                        x-transition:leave-start="opacity-100 translate-y-0"
+                        x-transition:leave-end="opacity-0 -translate-y-1"
+                        class="mt-1 ml-4 pl-3 border-l-2 border-gray-100 space-y-0.5">
+
+                        {{-- User --}}
+                        <a href="{{ route('users.index') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition
+                {{ request()->routeIs('users.*') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            <svg class="flex-shrink-0 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                            User
+                        </a>
+
+                        {{-- Branch --}}
+                        <a href="{{ route('branches.index') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition
+                {{ request()->routeIs('branches.*') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            <svg class="flex-shrink-0 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                            Branch
+                        </a>
+
+                        {{-- Gaji --}}
+                        <a href="{{ route('gaji-pokok.index') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition
+                {{ request()->routeIs('gaji-pokok.*') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            <svg class="flex-shrink-0 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Gaji
+                        </a>
+
+                        {{-- Manajemen Presensi --}}
+                        <a href="{{ route('presensi.index') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition
+                {{ request()->routeIs('presensi.*') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            <svg class="flex-shrink-0 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                            </svg>
+                            Manajemen Presensi
+                        </a>
+
+                        {{-- Foto Presensi --}}
+                        <a href="{{ route('foto-presensi.index') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition
+                {{ request()->routeIs('foto-presensi.*') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            <svg class="flex-shrink-0 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            Foto Presensi
+                        </a>
+
+                        {{-- Foto Closing --}}
+                        <a href="{{ route('foto-closing.index') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition
+                {{ request()->routeIs('foto-closing.*') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            <svg class="flex-shrink-0 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                            </svg>
+                            Foto Closing
+                        </a>
+                    </div>
+                </div>
+            @endrole
+
+            {{-- ============================================================ --}}
+            {{-- Data Karyawan & Simpanan (Superadmin, HR, Finance)           --}}
+            {{-- ============================================================ --}}
+            @role('superadmin|hr|finance')
+                <div class="pt-2 pb-2 border-t border-gray-200" x-show="desktopOpen || isMobile">
+                    <p class="px-3 mb-2 text-xs font-semibold tracking-wider text-gray-500 uppercase">Karyawan &amp; Simpanan</p>
+                </div>
+
+                <a href="{{ route('karyawan.index') }}"
+                    class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('karyawan.*') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                    <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span x-show="desktopOpen || isMobile">Data Karyawan</span>
+                </a>
+
+                @php
+                    $simpananActive = request()->routeIs('simpanan.*');
+                @endphp
+
+                <div x-data="{ simpananOpen: {{ $simpananActive ? 'true' : 'false' }} }">
+                    <button type="button" @click="simpananOpen = !simpananOpen"
+                        class="flex items-center w-full px-3 py-2 text-sm font-medium rounded-lg transition {{ $simpananActive ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                        <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span x-show="desktopOpen || isMobile" class="flex-1 text-left">Simpanan</span>
+                        <svg x-show="desktopOpen || isMobile"
+                            class="flex-shrink-0 w-4 h-4 transition-transform duration-200"
+                            :class="simpananOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+
+                    <div x-show="simpananOpen && (desktopOpen || isMobile)"
+                        x-transition:enter="transition ease-out duration-150"
+                        x-transition:enter-start="opacity-0 -translate-y-1"
+                        x-transition:enter-end="opacity-100 translate-y-0"
+                        class="mt-1 ml-4 pl-3 border-l-2 border-gray-100 space-y-0.5">
+                        <a href="{{ route('simpanan.index') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition {{ request()->routeIs('simpanan.index') || request()->routeIs('simpanan.show') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            Saldo Karyawan
+                        </a>
+                        <a href="{{ route('simpanan.cashflow') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition {{ request()->routeIs('simpanan.cashflow') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            Arus Kas
+                        </a>
+                        {{-- Ditutup sementara, aktifkan kembali jika Sync Payroll dibutuhkan
+                        <a href="{{ route('simpanan.sync.index') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition {{ request()->routeIs('simpanan.sync.*') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            Sync dari Payroll
+                        </a>
+                        --}}
+                        @php
+                            $pendingSimpananWd = \App\Models\SimpananWithdrawal::where('status', 'pending')->count();
+                        @endphp
+                        <a href="{{ route('simpanan.withdrawals.index') }}"
+                            class="flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-lg transition {{ request()->routeIs('simpanan.withdrawals.*') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            <span>Approval Penarikan</span>
+                            @if ($pendingSimpananWd > 0)
+                                <span class="px-1.5 py-0.5 text-[11px] font-bold text-white bg-red-600 rounded-full">
+                                    {{ $pendingSimpananWd }}
+                                </span>
+                            @endif
+                        </a>
+                        <a href="{{ route('simpanan.settings') }}"
+                            class="flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition {{ request()->routeIs('simpanan.settings') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">
+                            Pengaturan Akta
+                        </a>
+                    </div>
+                </div>
+            @endrole
+
+            {{-- ============================================================ --}}
+            {{-- Marketing                                                       --}}
+            {{-- ============================================================ --}}
+            @role('fo|marketing|superadmin')
+                <div class="pt-2 pb-2 border-t border-gray-200" x-show="desktopOpen || isMobile">
+                    <p class="px-3 mb-2 text-xs font-semibold tracking-wider text-gray-500 uppercase">Marketing</p>
+                </div>
+
+                <a href="{{ route('daily-contents.index') }}"
+                    class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('daily-contents.*') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                    <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                    </svg>
+                    <span x-show="desktopOpen || isMobile">Daily Content</span>
+                </a>
+            @endrole
+
+            {{-- ============================================================ --}}
+            {{-- Contact 90                                                      --}}
+            {{-- ============================================================ --}}
+            @role('marketing|superadmin')
+                <div class="pt-2 pb-2 border-t border-gray-200" x-show="desktopOpen || isMobile">
+                    <p class="px-3 mb-2 text-xs font-semibold tracking-wider text-gray-500 uppercase">Contact 90</p>
+                </div>
+
+                <a href="{{ route('contact90.index') }}"
+                    class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('contact90.index|contact90.create|contact90.edit') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                    <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    <span x-show="desktopOpen || isMobile">My Contacts</span>
+                </a>
+
+                @role('superadmin')
+                    <a href="{{ route('contact90.manager.dashboard') }}"
+                        class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('contact90.manager.*') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                        <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                        <span x-show="desktopOpen || isMobile">Manager - Contact 90</span>
+                    </a>
+                @endrole
+            @endrole
+
+            {{-- ============================================================ --}}
+            {{-- Daily Reports                                                   --}}
+            {{-- ============================================================ --}}
+            @role('fo|manager|superadmin')
+                <div class="pt-2 pb-2 border-t border-gray-200" x-show="desktopOpen || isMobile">
+                    <p class="px-3 mb-2 text-xs font-semibold tracking-wider text-gray-500 uppercase">Daily Reports</p>
+                </div>
+
+                <a href="{{ route('daily-reports.index') }}"
+                    class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('daily-reports.*') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                    <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    <span x-show="desktopOpen || isMobile">Daily Reports</span>
+                </a>
+
+                @role('manager|superadmin')
+                    <a href="{{ route('daily-reports.manager.dashboard') }}"
+                        class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('daily-reports.manager.*') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                        <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                        <span x-show="desktopOpen || isMobile">Manager - Daily Reports</span>
+                    </a>
+                @endrole
+            @endrole
+
+            {{-- ============================================================ --}}
+            {{-- Daily Reports FO                                                --}}
+            {{-- LAPORAN FO & BISNIS (flat)                                     --}}
+            {{-- (FO Dashboard, Validasi FO, Data Resmi & Rekonsiliasi)         --}}
+            {{-- ============================================================ --}}
+            @role('fo|manager|korwil|superadmin|marketing|owner|ketua|direktur_utama|direktur_bisnis|direktur_operasional|kadiv|staff')
+                <div class="pt-2 pb-2 border-t border-gray-200" x-show="desktopOpen || isMobile">
+                    <p class="px-3 mb-2 text-xs font-semibold tracking-wider text-gray-500 uppercase">Laporan FO & Bisnis
+                    </p>
+                </div>
+
+                {{-- FO: dashboard upload --}}
+                @role('fo')
+                    <a href="{{ route('daily-reports-fo.index') }}"
+                        class="flex items-center px-3 py-2 text-sm font-medium rounded-lg group {{ request()->routeIs('daily-reports-fo.index', 'daily-reports-fo.slot.*', 'daily-reports-fo.history') ? 'bg-teal-50 text-teal-700' : 'text-gray-700 hover:bg-gray-50' }}">
+                        <svg class="flex-shrink-0 w-5 h-5" :class="{ 'mr-3': desktopOpen || isMobile }" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span x-show="desktopOpen || isMobile">FO Dashboard</span>
+                    </a>
                 @endrole
 
                 @role('superadmin|kadiv|owner|ketua|' . $dir . '|staff|marketing')

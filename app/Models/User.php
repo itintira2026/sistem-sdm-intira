@@ -298,6 +298,23 @@ class User extends Authenticatable
         return $this->branches()->first();
     }
 
+    public function karyawan()
+    {
+        return $this->hasOne(Karyawan::class, 'user_id');
+    }
+
+    public function simpananAccount()
+    {
+        return $this->hasOneThrough(
+            SimpananAccount::class,
+            Karyawan::class,
+            'user_id',
+            'karyawan_id',
+            'id',
+            'id'
+        );
+    }
+
     public function division()
     {
         return $this->belongsTo(Division::class);

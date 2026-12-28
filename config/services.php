@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'internal_sync' => [
+        'token' => env('INTERNAL_SYNC_TOKEN'),
+    ],
+
 ];

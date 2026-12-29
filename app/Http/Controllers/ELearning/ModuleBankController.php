@@ -14,6 +14,7 @@ use App\Services\ELearning\ELearningPermissionService;
 use App\Services\ELearning\ModuleBankService;
 use App\Services\ELearning\QuestionBankService;
 use App\Services\ELearning\QuestionImportPreviewService;
+use App\Services\ELearning\TimezoneResolverService;
 use App\Services\ELearning\YoutubeVerificationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -37,10 +38,17 @@ class ModuleBankController extends Controller
         $user = $request->user();
         abort_unless($this->permissions->canAccessModuleBank($user), 403);
 
-        $filters = $request->only(['search', 'content_type', 'division_id', 'status']);
+        $filters = $request->only(['search', 'content_type', 'division_id', 'status', 'sort']);
         $modules = $this->moduleBank->visibleModulesQuery($user, $filters)
             ->paginate(12)
             ->withQueryString();
+
+        $tzResolver = app(TimezoneResolverService::class);
+        $userBranch = $user->branches()->where('branches.is_active', true)->orderBy('branches.id')->first();
+        $displayTimezone = $userBranch
+            ? $tzResolver->resolveForBranch($userBranch)
+            : $tzResolver->normalizeTimezone(config('app.timezone'));
+        $displayTzShort = $tzResolver->shortLabel($displayTimezone);
 
         return view('e-learning.modules.index', [
             'modules' => $modules,
@@ -49,6 +57,8 @@ class ModuleBankController extends Controller
             'canCreate' => $this->permissions->canManageModule($user),
             'isKorwilReadOnly' => $user->hasRole('korwil') && ! $this->permissions->isSuperadminOrHr($user),
             'permissions' => $this->permissions,
+            'displayTimezone' => $displayTimezone,
+            'displayTzShort' => $displayTzShort,
         ]);
     }
 
@@ -220,10 +230,17 @@ class ModuleBankController extends Controller
             ->with(['activeQuestions' => fn ($q) => $q->withCount('attemptAnswers')->with('options')])
             ->first();
 
+        $activeTab = $request->query('tab');
+        if (! in_array($activeTab, ELearningAssessment::TYPES, true)) {
+            $oldType = old('assessment_type');
+            $activeTab = in_array($oldType, ELearningAssessment::TYPES, true) ? $oldType : 'post_test';
+        }
+
         return view('e-learning.modules.questions', [
             'module' => $module->load(['division', 'ownerDivision']),
             'preTest' => $preTest,
             'postTest' => $postTest,
+            'activeTab' => $activeTab,
         ]);
     }
 
@@ -253,7 +270,7 @@ class ModuleBankController extends Controller
         ]);
 
         return redirect()
-            ->route('e-learning-karyawan.modules.questions.index', $module)
+            ->route('e-learning-karyawan.modules.questions.index', ['module' => $module, 'tab' => $type])
             ->with('success', 'Pengaturan '.($type === 'pre_test' ? 'Pre-Test' : 'Post-Test').' berhasil disimpan.');
     }
 
@@ -280,8 +297,10 @@ class ModuleBankController extends Controller
             'correct_option',
         ]));
 
+        $assessmentType = (string) $request->input('assessment_type');
+
         return redirect()
-            ->route('e-learning-karyawan.modules.questions.index', $module)
+            ->route('e-learning-karyawan.modules.questions.index', ['module' => $module, 'tab' => $assessmentType])
             ->with('success', 'Soal baru berhasil ditambahkan.');
     }
 
@@ -315,8 +334,10 @@ class ModuleBankController extends Controller
             ? 'Soal sudah memiliki riwayat jawaban peserta sehingga di-clone menjadi soal aktif baru (versi modul otomatis naik ke v'.$module->fresh()->version_label.'); versi soal lama dinonaktifkan untuk menjaga arsip nilai.'
             : 'Soal berhasil diperbarui.';
 
+        $tab = $question->assessment?->type ?? 'post_test';
+
         return redirect()
-            ->route('e-learning-karyawan.modules.questions.index', $module)
+            ->route('e-learning-karyawan.modules.questions.index', ['module' => $module, 'tab' => $tab])
             ->with('success', $message);
     }
 
@@ -326,10 +347,11 @@ class ModuleBankController extends Controller
         abort_unless($this->permissions->canManageModule($user, $module), 403);
         abort_unless((int) $question->assessment?->module_id === (int) $module->id, 404);
 
+        $tab = $question->assessment?->type ?? 'post_test';
         $this->questionBank->deactivateQuestion($question);
 
         return redirect()
-            ->route('e-learning-karyawan.modules.questions.index', $module)
+            ->route('e-learning-karyawan.modules.questions.index', ['module' => $module, 'tab' => $tab])
             ->with('success', 'Soal dinonaktifkan dari daftar aktif.');
     }
 

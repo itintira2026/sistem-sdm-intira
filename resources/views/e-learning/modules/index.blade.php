@@ -52,14 +52,14 @@
         {{-- Search & Filter Bar --}}
         <form method="GET" action="{{ route('e-learning-karyawan.modules.index') }}" class="p-4 el-card sm:p-5">
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
-                <div class="lg:col-span-4">
+                <div class="lg:col-span-3">
                     <label for="search" class="block mb-1 text-xs font-semibold tracking-wide uppercase text-slate-500">Cari Modul</label>
                     <input id="search" name="search" type="text" value="{{ $filters['search'] ?? '' }}"
                         placeholder="Judul, deskripsi, atau slug..."
                         class="w-full el-input">
                 </div>
 
-                <div class="lg:col-span-3">
+                <div class="lg:col-span-2">
                     <label for="content_type" class="block mb-1 text-xs font-semibold tracking-wide uppercase text-slate-500">Tipe Materi</label>
                     <select id="content_type" name="content_type" data-el-select2 data-placeholder="Semua Tipe" class="w-full el-select">
                         <option value="">Semua Tipe</option>
@@ -80,6 +80,15 @@
                                 {{ $division->name }}
                             </option>
                         @endforeach
+                    </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label for="sort" class="block mb-1 text-xs font-semibold tracking-wide uppercase text-slate-500">Urutkan</label>
+                    <select id="sort" name="sort" data-el-select2 data-no-search class="w-full el-select">
+                        <option value="updated_desc" @selected(($filters['sort'] ?? 'updated_desc') === 'updated_desc')>Terbaru Diperbarui</option>
+                        <option value="created_desc" @selected(($filters['sort'] ?? '') === 'created_desc')>Terbaru Dibuat</option>
+                        <option value="title_asc" @selected(($filters['sort'] ?? '') === 'title_asc')>Judul A–Z</option>
                     </select>
                 </div>
 
@@ -175,6 +184,11 @@
                                     <dd class="mt-0.5 font-semibold text-slate-800 tabular-nums">{{ $questionTotal }} Soal</dd>
                                 </div>
                             </dl>
+                            @if ($module->updated_at)
+                                <p class="mt-2.5 text-[11px] text-slate-500 tabular-nums">
+                                    Diperbarui {{ $module->updated_at->copy()->setTimezone($displayTimezone ?? config('app.timezone'))->translatedFormat('d M Y') }} &bull; {{ $module->updated_at->copy()->setTimezone($displayTimezone ?? config('app.timezone'))->format('H:i') }} {{ $displayTzShort ?? 'WITA' }}
+                                </p>
+                            @endif
                         </div>
 
                         <div class="pt-4 mt-4 space-y-2 border-t border-slate-100">

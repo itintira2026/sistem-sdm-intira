@@ -77,7 +77,13 @@ class ModuleBankService
             });
         }
 
-        return $query->orderByDesc('updated_at')->orderByDesc('id');
+        $sort = $filters['sort'] ?? 'updated_desc';
+
+        return match ($sort) {
+            'created_desc' => $query->orderByDesc('created_at')->orderByDesc('id'),
+            'title_asc' => $query->orderBy('title')->orderByDesc('id'),
+            default => $query->orderByDesc('updated_at')->orderByDesc('id'),
+        };
     }
 
     public function validatePdfUpload(UploadedFile $file): void

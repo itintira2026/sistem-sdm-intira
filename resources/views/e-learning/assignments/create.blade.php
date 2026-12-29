@@ -43,7 +43,22 @@
             @csrf
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div class="sm:col-span-2">
+                @if ($showModuleDivisionFilter ?? false)
+                    <div>
+                        <label for="filter_module_division" class="block mb-1 text-sm font-semibold text-slate-700">Filter Divisi Modul</label>
+                        <select id="filter_module_division" x-model="moduleDivisionFilter" data-el-select2 data-placeholder="Semua Divisi Modul" class="w-full el-select">
+                            <option value="">Semua Divisi Modul</option>
+                            @foreach ($moduleDivisions as $modDiv)
+                                <option value="{{ $modDiv->id }}">{{ $modDiv->name }}</option>
+                            @endforeach
+                            @if ($hasUnassignedDivisionModule ?? false)
+                                <option value="none">Umum / Lintas Divisi</option>
+                            @endif
+                        </select>
+                    </div>
+                @endif
+
+                <div class="{{ ($showModuleDivisionFilter ?? false) ? '' : 'sm:col-span-2' }}">
                     <label for="module_id" class="block mb-1 text-sm font-semibold text-slate-700">Pilih Modul Aktif <span class="text-rose-600">*</span></label>
                     <select id="module_id" name="module_id" required data-el-select2 data-placeholder="-- Pilih Modul --" class="w-full el-select js-select2-module">
                         <option value="">-- Pilih Modul --</option>
@@ -51,8 +66,14 @@
                             @php
                                 $activePostTest = $module->assessments->first();
                                 $hasEmptyPostTest = $activePostTest !== null && (int) $activePostTest->active_questions_count === 0;
+                                $modDiv = $module->ownerDivision ?? $module->division;
                             @endphp
-                            <option value="{{ $module->id }}" @selected((string) old('module_id') === (string) $module->id)>
+                            <option
+                                value="{{ $module->id }}"
+                                data-division-id="{{ $modDiv?->id ?? 'none' }}"
+                                data-is-public="{{ $module->is_public_library ? '1' : '0' }}"
+                                @selected((string) old('module_id') === (string) $module->id)
+                            >
                                 {{ $module->title }} ({{ strtoupper(str_replace('_', ' ', $module->content_type)) }} &bull; v{{ $module->version_label }}){{ $hasEmptyPostTest ? ' — PERHATIAN: Post-Test aktif 0 soal' : '' }}
                             </option>
                         @endforeach
@@ -298,17 +319,61 @@
         document.addEventListener('alpine:init', function () {
             const participantMetadata = @js($subordinateMetadata);
             const initialSelectedUsers = @js(collect(old('user_ids', []))->map(fn ($id) => (int) $id)->values()->all());
+            const initialSelectedModuleId = @js((string) old('module_id', ''));
 
             Alpine.data('assignmentParticipantPicker', () => ({
                 mode: 'individual',
                 selectedUsers: initialSelectedUsers,
                 meta: participantMetadata,
+                moduleDivisionFilter: '',
+                allModuleOptions: [],
                 searchQuery: '',
                 filterBranchId: '',
                 filterDivisionId: '',
                 filterRole: '',
                 bulkRole: '',
                 bulkBranchId: '',
+                init() {
+                    const moduleSelect = document.getElementById('module_id');
+                    if (moduleSelect) {
+                        this.allModuleOptions = Array.from(moduleSelect.options).map(opt => ({
+                            value: opt.value,
+                            text: opt.text,
+                            divisionId: opt.getAttribute('data-division-id') || '',
+                            isPublic: opt.getAttribute('data-is-public') || '0',
+                        }));
+                    }
+                    this.$watch('moduleDivisionFilter', () => this.rebuildModuleOptions());
+                },
+                rebuildModuleOptions() {
+                    const moduleSelect = document.getElementById('module_id');
+                    if (!moduleSelect || !this.allModuleOptions.length) return;
+                    const currentVal = moduleSelect.value || initialSelectedModuleId;
+                    const filterVal = String(this.moduleDivisionFilter || '');
+
+                    moduleSelect.innerHTML = '';
+                    let keptCurrent = false;
+                    this.allModuleOptions.forEach(item => {
+                        if (item.value === '' || filterVal === '' || item.divisionId === filterVal) {
+                            const opt = document.createElement('option');
+                            opt.value = item.value;
+                            opt.textContent = item.text;
+                            if (item.divisionId) opt.setAttribute('data-division-id', item.divisionId);
+                            opt.setAttribute('data-is-public', item.isPublic);
+                            if (item.value !== '' && item.value === currentVal) {
+                                opt.selected = true;
+                                keptCurrent = true;
+                            }
+                            moduleSelect.appendChild(opt);
+                        }
+                    });
+                    if (!keptCurrent) {
+                        moduleSelect.value = '';
+                    }
+                    if (window.jQuery && window.jQuery.fn && typeof window.jQuery.fn.select2 === 'function') {
+                        window.jQuery(moduleSelect).trigger('change.select2');
+                    }
+                },
                 matchesFilter(id) {
                     const user = this.meta[id];
                     if (!user) return false;

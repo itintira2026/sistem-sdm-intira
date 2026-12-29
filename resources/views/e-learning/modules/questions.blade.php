@@ -23,7 +23,51 @@
         </div>
     </x-slot>
 
-    <div class="px-4 py-6 mx-auto space-y-6 max-w-7xl sm:px-6">
+    @php
+        $preTestQuestions = $preTest?->activeQuestions ?? collect();
+        $postTestQuestions = $postTest?->activeQuestions ?? collect();
+        $preTestCount = $preTestQuestions->count();
+        $postTestCount = $postTestQuestions->count();
+        $postTestTotalPoints = (int) $postTestQuestions->sum('points');
+        $postTestUniquePoints = $postTestQuestions->pluck('points')->unique()->values();
+        $postTestEqualWeight = $postTestCount > 0 && $postTestUniquePoints->count() === 1;
+        $initialTab = in_array($activeTab ?? null, ['pre_test', 'post_test'], true) ? $activeTab : 'post_test';
+        $initialPassingGrade = (int) ($postTest?->passing_grade ?? 80);
+    @endphp
+
+    <div
+        class="px-4 py-6 mx-auto space-y-6 max-w-7xl sm:px-6"
+        x-data="{
+            activeTab: @js($initialTab),
+            kkmValue: @js($initialPassingGrade),
+            postTestCount: @js($postTestCount),
+            postTestTotalPoints: @js($postTestTotalPoints),
+            postTestEqualWeight: @js($postTestEqualWeight),
+            switchTab(tab) {
+                this.activeTab = tab;
+                const url = new URL(window.location.href);
+                url.searchParams.set('tab', tab);
+                window.history.replaceState({}, '', url.toString());
+            },
+            get requiredPoints() {
+                const kkm = Math.max(0, Math.min(100, Number(this.kkmValue) || 0));
+                return Math.ceil((this.postTestTotalPoints * kkm) / 100);
+            },
+            get kkmWarning() {
+                const kkm = Math.max(0, Math.min(100, Number(this.kkmValue) || 0));
+                if (this.postTestCount === 0 || this.postTestTotalPoints <= 0) {
+                    return 'Belum ada poin soal aktif pada Post-Test. Peserta akan otomatis lulus (auto-pass) jika Post-Test aktif dengan 0 soal.';
+                }
+                if (this.postTestEqualWeight && this.postTestCount > 0) {
+                    const neededCorrect = Math.ceil((this.postTestCount * kkm) / 100);
+                    if (neededCorrect >= this.postTestCount && kkm < 100) {
+                        return `Dengan ${this.postTestCount} soal berbobot sama dan KKM ${kkm}%, peserta wajib menjawab benar ${neededCorrect}/${this.postTestCount} (100%) untuk lulus.`;
+                    }
+                }
+                return '';
+            }
+        }"
+    >
         @include('e-learning.components.ui-shell')
 
         @if (session('success'))
@@ -65,9 +109,6 @@
         </section>
 
         {{-- Calm Notice when Post-Test active with 0 questions --}}
-        @php
-            $postTestCount = $postTest?->activeQuestions?->count() ?? 0;
-        @endphp
         @if (($postTest?->is_active ?? false) && $postTestCount === 0)
             <div class="flex items-start gap-3 p-4 text-sm border rounded-xl border-amber-200 bg-amber-50/80 text-amber-900" role="status">
                 <span class="px-2.5 py-0.5 text-xs font-bold border rounded-md border-amber-300 bg-amber-100 text-amber-800 shrink-0">Informasi Post-Test</span>
@@ -75,10 +116,34 @@
             </div>
         @endif
 
+        {{-- Tab Switcher: Pre-Test | Post-Test --}}
+        <div class="inline-flex p-1 border rounded-xl border-slate-200 bg-slate-100/80" role="tablist" aria-label="Pilih sesi tes">
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="activeTab === 'pre_test'"
+                @click="switchTab('pre_test')"
+                :class="activeTab === 'pre_test' ? 'bg-white text-[#0B6B2E] shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                class="px-4 py-2 text-sm font-semibold rounded-lg transition tabular-nums"
+            >
+                Pre-Test ({{ $preTestCount }})
+            </button>
+            <button
+                type="button"
+                role="tab"
+                :aria-selected="activeTab === 'post_test'"
+                @click="switchTab('post_test')"
+                :class="activeTab === 'post_test' ? 'bg-white text-[#0B6B2E] shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                class="px-4 py-2 text-sm font-semibold rounded-lg transition tabular-nums"
+            >
+                Post-Test ({{ $postTestCount }})
+            </button>
+        </div>
+
         {{-- Assessment Settings (Pre-Test & Post-Test) --}}
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div>
             {{-- Pre-Test Settings --}}
-            <form method="POST" action="{{ route('e-learning-karyawan.modules.assessments.update', [$module, 'pre_test']) }}" class="p-5 space-y-4 el-card">
+            <form x-show="activeTab === 'pre_test'" x-cloak method="POST" action="{{ route('e-learning-karyawan.modules.assessments.update', [$module, 'pre_test']) }}" class="p-5 space-y-4 el-card">
                 @csrf
                 @method('PUT')
                 <div class="flex items-center justify-between gap-2">
@@ -111,7 +176,7 @@
             </form>
 
             {{-- Post-Test Settings --}}
-            <form method="POST" action="{{ route('e-learning-karyawan.modules.assessments.update', [$module, 'post_test']) }}" class="p-5 space-y-4 el-card">
+            <form x-show="activeTab === 'post_test'" x-cloak method="POST" action="{{ route('e-learning-karyawan.modules.assessments.update', [$module, 'post_test']) }}" class="p-5 space-y-4 el-card">
                 @csrf
                 @method('PUT')
                 <div class="flex items-center justify-between gap-2">
@@ -127,8 +192,11 @@
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
-                        <label class="block mb-1 text-xs font-semibold text-slate-600">KKM (0-100)</label>
-                        <input type="number" name="passing_grade" min="0" max="100" value="{{ $postTest?->passing_grade ?? 80 }}" class="w-full el-input tabular-nums">
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="post_test_kkm" class="text-xs font-semibold text-slate-600">KKM (0-100)</label>
+                            <button type="button" @click="kkmValue = 80" class="text-[11px] font-semibold text-[#0B6B2E] hover:underline">Set 80</button>
+                        </div>
+                        <input id="post_test_kkm" type="number" name="passing_grade" min="0" max="100" x-model.number="kkmValue" value="{{ $initialPassingGrade }}" class="w-full el-input tabular-nums">
                     </div>
                     <div>
                         <label class="block mb-1 text-xs font-semibold text-slate-600">Maks. Percobaan (0 = bebas)</label>
@@ -138,6 +206,21 @@
                         <label class="block mb-1 text-xs font-semibold text-slate-600">Waktu (Menit)</label>
                         <input type="number" name="time_limit_minutes" min="1" max="300" value="{{ $postTest?->time_limit_minutes ?? 20 }}" class="w-full el-input tabular-nums">
                     </div>
+                </div>
+
+                {{-- Smart KKM Guidance (Non-blocking) --}}
+                <div class="p-3 space-y-1.5 text-xs border rounded-xl border-slate-200 bg-slate-50/80 tabular-nums">
+                    <p class="text-slate-700">
+                        Total Poin Soal Aktif: <strong class="text-slate-900">{{ $postTestTotalPoints }} poin</strong> ({{ $postTestCount }} soal).
+                        <template x-if="postTestTotalPoints > 0">
+                            <span>
+                                Dengan KKM <strong x-text="kkmValue"></strong>%, peserta wajib meraih minimal
+                                <strong class="text-[#0B6B2E]" x-text="requiredPoints"></strong> dari
+                                <strong>{{ $postTestTotalPoints }}</strong> poin.
+                            </span>
+                        </template>
+                    </p>
+                    <p x-show="kkmWarning !== ''" x-cloak class="px-2.5 py-1.5 font-medium border rounded-lg border-amber-200 bg-amber-50 text-amber-900" x-text="kkmWarning"></p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-4">
@@ -214,8 +297,8 @@
         </section>
 
         {{-- Existing Questions Lists --}}
-        @foreach ([['label' => 'Daftar Soal Pre-Test', 'assessment' => $preTest], ['label' => 'Daftar Soal Post-Test', 'assessment' => $postTest]] as $section)
-            <section class="p-5 space-y-4 el-card sm:p-6">
+        @foreach ([['key' => 'pre_test', 'label' => 'Daftar Soal Pre-Test', 'assessment' => $preTest], ['key' => 'post_test', 'label' => 'Daftar Soal Post-Test', 'assessment' => $postTest]] as $section)
+            <section x-show="activeTab === '{{ $section['key'] }}'" x-cloak class="p-5 space-y-4 el-card sm:p-6">
                 <div class="flex items-center justify-between">
                     <h2 class="text-base font-bold text-slate-900">{{ $section['label'] }}</h2>
                     <span class="px-2.5 py-1 text-xs font-semibold border rounded-lg border-slate-200 bg-slate-50 text-slate-700 tabular-nums">

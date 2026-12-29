@@ -269,8 +269,22 @@ class AssignmentController extends Controller
             ? Division::query()->orderBy('name')->get()
             : collect();
 
+        $moduleDivisions = $modules
+            ->map(fn (ELearningModule $m) => $m->ownerDivision ?? $m->division)
+            ->filter()
+            ->unique('id')
+            ->sortBy('name')
+            ->values();
+        $hasUnassignedDivisionModule = $modules->contains(fn (ELearningModule $m) => ($m->ownerDivision ?? $m->division) === null);
+        $hasPublicLibraryModule = $modules->contains(fn (ELearningModule $m) => (bool) $m->is_public_library);
+        $showModuleDivisionFilter = $moduleDivisions->count() > 1
+            || ($moduleDivisions->count() === 1 && ($hasUnassignedDivisionModule || $hasPublicLibraryModule));
+
         return view('e-learning.assignments.create', [
             'modules' => $modules,
+            'moduleDivisions' => $moduleDivisions,
+            'hasUnassignedDivisionModule' => $hasUnassignedDivisionModule,
+            'showModuleDivisionFilter' => $showModuleDivisionFilter,
             'subordinates' => $subordinates,
             'subordinateMetadata' => $subordinateMetadata,
             'branches' => $branches,

@@ -7,6 +7,10 @@
         $initialType = old('content_type', $module?->content_type ?? 'youtube');
         $initialUrl = (string) old('content_url', $module?->content_url ?? '');
         $initialYtDuration = (int) old('youtube_duration_seconds', $module?->youtube_duration_seconds ?? 0);
+        $initialMinDuration = (int) old('min_duration_seconds', $module?->min_duration_seconds ?? 30);
+        $initialMinPercent = ($isEdit && $initialType === 'youtube' && $initialYtDuration > 0)
+            ? (int) max(50, min(100, round(($initialMinDuration / $initialYtDuration) * 20) * 5))
+            : 100;
         $initialYtState = ($isEdit && $initialType === 'youtube' && $initialUrl !== '' && $initialYtDuration > 0)
             ? 'verified_ok'
             : 'dirty';
@@ -76,6 +80,8 @@
                 contentUrl: @js($initialUrl),
                 ytState: @js($initialYtState),
                 ytDurationSeconds: @js($initialYtDuration),
+                minDurationSeconds: @js($initialMinDuration),
+                minDurationPercent: @js($initialMinPercent),
                 checkUrl: @js(route('e-learning-karyawan.modules.check-youtube')),
                 csrfToken: @js(csrf_token()),
                 willClone: @js($isEdit && $willClone),
@@ -276,11 +282,38 @@
                 </div>
 
                 {{-- Duration controls --}}
-                <div x-show="contentType !== 'assessment_only'" x-cloak>
-                    <label for="min_duration_seconds" class="block mb-1 text-sm font-semibold text-slate-700">Durasi Minimal Belajar (Detik)</label>
-                    <input id="min_duration_seconds" name="min_duration_seconds" type="number" min="0" max="86400"
-                        value="{{ old('min_duration_seconds', $module?->min_duration_seconds ?? 30) }}"
-                        class="w-full el-input tabular-nums">
+                <div x-show="contentType !== 'assessment_only'" x-cloak class="sm:col-span-2 space-y-2.5">
+                    <div x-show="contentType === 'youtube' && Number(ytDurationSeconds) > 0" x-cloak class="p-3.5 border rounded-xl border-emerald-200/80 bg-emerald-50/50 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="min_duration_percent" class="text-xs font-bold text-slate-800">
+                                Persentase Durasi Minimal Tonton
+                            </label>
+                            <span class="px-2 py-0.5 text-xs font-bold rounded-md bg-white border border-emerald-200 text-[#0B6B2E] tabular-nums" x-text="minDurationPercent + '%'"></span>
+                        </div>
+                        <input
+                            id="min_duration_percent"
+                            type="range"
+                            min="50"
+                            max="100"
+                            step="5"
+                            x-model.number="minDurationPercent"
+                            @input="applyMinDurationPercent()"
+                            class="w-full accent-[#0B6B2E] cursor-pointer"
+                        >
+                        <p class="text-xs text-slate-700 tabular-nums">
+                            Minimal: <strong x-text="formatSeconds(minDurationSeconds)"></strong>
+                            (<span x-text="minDurationSeconds"></span> detik) &mdash;
+                            <span x-text="minDurationPercent"></span>% dari <span x-text="formattedDuration"></span>
+                        </p>
+                    </div>
+                    <div class="max-w-xs">
+                        <label for="min_duration_seconds" class="block mb-1 text-sm font-semibold text-slate-700">Durasi Minimal Belajar (Detik)</label>
+                        <input id="min_duration_seconds" name="min_duration_seconds" type="number" min="0" max="86400"
+                            x-model.number="minDurationSeconds"
+                            @input="syncPercentFromManualMinDuration()"
+                            value="{{ $initialMinDuration }}"
+                            class="w-full el-input tabular-nums">
+                    </div>
                 </div>
 
                 <input
@@ -445,6 +478,8 @@
                     contentUrl: config.contentUrl || '',
                     ytState: config.ytState || 'dirty',
                     ytDurationSeconds: initSec,
+                    minDurationSeconds: Number(config.minDurationSeconds ?? 30),
+                    minDurationPercent: Number(config.minDurationPercent ?? 100),
                     manualMinutes: initSec > 0 ? Math.floor(initSec / 60) : 0,
                     manualSeconds: initSec > 0 ? initSec % 60 : 0,
                     manualDurationOpen: false,
@@ -484,10 +519,28 @@
                     },
 
                     get formattedDuration() {
-                        const s = Math.max(0, Number(this.ytDurationSeconds || 0));
+                        return this.formatSeconds(this.ytDurationSeconds);
+                    },
+
+                    formatSeconds(raw) {
+                        const s = Math.max(0, Number(raw || 0));
                         const mins = Math.floor(s / 60);
                         const secs = s % 60;
                         return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+                    },
+
+                    applyMinDurationPercent() {
+                        const total = Math.max(0, Number(this.ytDurationSeconds || 0));
+                        if (total <= 0) return;
+                        this.minDurationSeconds = Math.round(total * (Number(this.minDurationPercent || 100) / 100));
+                        this.bumpDefaultTierToMinor();
+                    },
+
+                    syncPercentFromManualMinDuration() {
+                        const total = Math.max(0, Number(this.ytDurationSeconds || 0));
+                        if (this.contentType !== 'youtube' || total <= 0) return;
+                        const pct = Math.round((Number(this.minDurationSeconds || 0) / total) * 20) * 5;
+                        this.minDurationPercent = Math.max(50, Math.min(100, pct));
                     },
 
                     get canSubmit() {
@@ -511,6 +564,9 @@
                         const mins = Math.max(0, parseInt(this.manualMinutes || 0, 10) || 0);
                         const secs = Math.min(59, Math.max(0, parseInt(this.manualSeconds || 0, 10) || 0));
                         this.ytDurationSeconds = (mins * 60) + secs;
+                        if (this.ytDurationSeconds > 0) {
+                            this.applyMinDurationPercent();
+                        }
                     },
 
                     async verifyYoutube() {
@@ -569,6 +625,7 @@
                             this.ytDurationSeconds = probe.duration;
                             this.manualMinutes = Math.floor(probe.duration / 60);
                             this.manualSeconds = probe.duration % 60;
+                            this.minDurationSeconds = Math.round(probe.duration * (Number(this.minDurationPercent || 100) / 100));
                             this.ytState = 'verified_ok';
                         } else {
                             this.ytState = 'partial';

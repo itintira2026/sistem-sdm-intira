@@ -255,7 +255,9 @@
                         </a>
                         --}}
                         @php
-                            $pendingSimpananWd = \App\Models\SimpananWithdrawal::where('status', 'pending')->count();
+                            $pendingSimpananWd = \Illuminate\Support\Facades\Schema::hasTable('simpanan_withdrawals')
+                                ? \App\Models\SimpananWithdrawal::where('status', 'pending')->count()
+                                : 0;
                         @endphp
                         <a href="{{ route('simpanan.withdrawals.index') }}"
                             class="flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-lg transition {{ request()->routeIs('simpanan.withdrawals.*') ? 'bg-teal-50 text-teal-700 font-medium' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-800' }}">

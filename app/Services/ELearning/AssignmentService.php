@@ -92,10 +92,14 @@ class AssignmentService
     {
         $query = ELearningModule::query()
             ->where('is_active', true)
-            ->with(['assessments' => fn ($assessment) => $assessment
-                ->where('type', 'post_test')
-                ->where('is_active', true)
-                ->withCount('activeQuestions')])
+            ->with([
+                'division',
+                'ownerDivision',
+                'assessments' => fn ($assessment) => $assessment
+                    ->where('type', 'post_test')
+                    ->where('is_active', true)
+                    ->withCount('activeQuestions'),
+            ])
             ->orderBy('title');
 
         if ($this->permissions->isSuperadminOrHr($assigner) || $assigner->hasAnyRole(ELearningPermissionService::TOP_LEADERSHIP_ROLES)) {

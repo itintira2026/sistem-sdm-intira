@@ -37,9 +37,10 @@ class SelfRecordTaskController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'tracking_mode' => 'required|in:numeric,checklist',
+            'tracking_mode' => 'required|in:numeric,checklist,text',
             'unit' => 'nullable|string|max:50',
             'value_number' => 'required_if:tracking_mode,numeric|nullable|numeric|min:0',
+            'value_text' => 'required_if:tracking_mode,text|nullable|string|max:2000',
         ]);
 
         DB::transaction(function () use ($validated, $request, $user) {
@@ -67,6 +68,7 @@ class SelfRecordTaskController extends Controller
                 'task_assignee_id' => $assignee->id,
                 'value_number' => $validated['tracking_mode'] === 'numeric' ? $validated['value_number'] : null,
                 'value_checklist' => $validated['tracking_mode'] === 'checklist' ? $request->boolean('value_checklist') : null,
+                'value_text' => $validated['tracking_mode'] === 'text' ? trim((string) $validated['value_text']) : null,
                 'validation_status' => null,
             ]);
         });
@@ -93,6 +95,7 @@ class SelfRecordTaskController extends Controller
             'description' => 'nullable|string',
             'unit' => 'nullable|string|max:50',
             'value_number' => [$task->tracking_mode === 'numeric' ? 'required' : 'nullable', 'numeric', 'min:0'],
+            'value_text' => [$task->tracking_mode === 'text' ? 'required' : 'nullable', 'string', 'max:2000'],
         ]);
 
         DB::transaction(function () use ($task, $assignee, $validated, $request) {
@@ -105,6 +108,7 @@ class SelfRecordTaskController extends Controller
             $assignee->entries()->first()->update([
                 'value_number' => $task->tracking_mode === 'numeric' ? $validated['value_number'] : null,
                 'value_checklist' => $task->tracking_mode === 'checklist' ? $request->boolean('value_checklist') : null,
+                'value_text' => $task->tracking_mode === 'text' ? trim((string) $validated['value_text']) : null,
             ]);
         });
 

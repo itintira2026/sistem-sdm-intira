@@ -279,6 +279,8 @@
 
                                         <option value="checklist">Checklist (ya/tidak)</option>
 
+                                        <option value="text">Teks (laporan tertulis)</option>
+
                                     </select>
 
                                 </div>

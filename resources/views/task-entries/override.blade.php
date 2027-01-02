@@ -43,6 +43,12 @@
                                 value="{{ old('value_number', $entry->value_number) }}"
                                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
                         </div>
+                    @elseif ($entry->taskAssignee->task->tracking_mode === 'text')
+                        <div class="mb-4">
+                            <label class="block mb-2 text-sm font-medium text-gray-700">Isian Teks</label>
+                            <textarea name="value_text" rows="4" maxlength="2000"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">{{ old('value_text', $entry->value_text) }}</textarea>
+                        </div>
                     @else
                         <div class="mb-4">
                             <label class="flex items-center gap-2 cursor-pointer">

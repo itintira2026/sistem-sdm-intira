@@ -10,7 +10,7 @@
         </div>
         @if($task->description)<p class="text-sm text-gray-700 whitespace-pre-line">{{ $task->description }}</p>@endif
         <dl class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-            @foreach(['Jenis tugas'=>['once'=>'Sekali selesai','daily_split'=>'Harian','cumulative'=>'Kumulatif'][$task->repeat_mode] ?? $task->repeat_mode,'Jenis isian'=>$task->tracking_mode === 'numeric' ? 'Angka' : 'Checklist','Divisi'=>$task->division?->name ?? 'Tidak ditentukan','Pembuat'=>$task->creator?->name ?? 'Tidak tersedia','Mulai'=>$task->period_start?->format('d M Y') ?? '-','Selesai'=>$task->period_end?->format('d M Y') ?? '-','Pengisi'=>($task->input_by ?? 'self') === 'self' ? 'Penerima tugas' : 'Atasan / penilai','Lampiran'=>['none'=>'Tidak digunakan','optional'=>'Opsional','required'=>'Wajib'][$task->attachment_policy ?? 'optional']] as $label=>$value)
+            @foreach(['Jenis tugas'=>['once'=>'Sekali selesai','daily_split'=>'Harian','cumulative'=>'Kumulatif'][$task->repeat_mode] ?? $task->repeat_mode,'Jenis isian'=>match($task->tracking_mode){'numeric'=>'Angka','text'=>'Teks',default=>'Checklist'},'Divisi'=>$task->division?->name ?? 'Tidak ditentukan','Pembuat'=>$task->creator?->name ?? 'Tidak tersedia','Mulai'=>$task->period_start?->format('d M Y') ?? '-','Selesai'=>$task->period_end?->format('d M Y') ?? '-','Pengisi'=>($task->input_by ?? 'self') === 'self' ? 'Penerima tugas' : 'Atasan / penilai','Lampiran'=>['none'=>'Tidak digunakan','optional'=>'Opsional','required'=>'Wajib'][$task->attachment_policy ?? 'optional']] as $label=>$value)
                 <div><dt class="text-xs text-gray-500">{{ $label }}</dt><dd class="mt-1 font-medium break-words">{{ $value }}</dd></div>
             @endforeach
         </dl>

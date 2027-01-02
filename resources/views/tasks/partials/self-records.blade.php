@@ -24,6 +24,8 @@
                                     @if ($entry)
                                         @if ($assignee->task->tracking_mode === 'checklist')
                                             {{ $entry->value_checklist ? '✅ Selesai' : '⚪ Belum' }}
+                                        @elseif ($assignee->task->tracking_mode === 'text')
+                                            {{ \Illuminate\Support\Str::limit((string) $entry->value_text, 80) }}
                                         @else
                                             {{ $assignee->task->formatValue($entry->value_number) }}
                                         @endif

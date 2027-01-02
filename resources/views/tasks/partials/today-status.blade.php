@@ -28,7 +28,7 @@
                     <x-kpi.badge :tone="match($status) {'approved'=>'success','rejected'=>'danger',default=>'warning'}">{{ $status === 'approved' && $entry->corrections->isNotEmpty() ? 'Diterima · Dikoreksi' : ($statusLabels[$status] ?? 'Menunggu keputusan') }}</x-kpi.badge>
                 </div>
                 @if($entry->hasSubmittedValue())
-                    <p class="text-xs text-gray-700">Isian: {{ $task->tracking_mode==='checklist' ? ($entry->value_checklist ? 'Selesai' : 'Tidak selesai') : $task->formatValue($entry->value_number) }}@if($task->tracking_mode==='numeric' && $assignment->individual_target!==null) · Target: {{ $task->formatValue($assignment->individual_target) }}@endif</p>
+                    <p class="text-xs text-gray-700">Isian: {{ match($task->tracking_mode) { 'checklist' => $entry->value_checklist ? 'Selesai' : 'Tidak selesai', 'text' => \Illuminate\Support\Str::limit((string) $entry->value_text, 80), default => $task->formatValue($entry->value_number) } }}@if($task->tracking_mode==='numeric' && $assignment->individual_target!==null) · Target: {{ $task->formatValue($assignment->individual_target) }}@endif</p>
                 @endif
                 @if($status === 'approved')
                     <p class="text-xs text-green-800">{{ $entry->corrections->isNotEmpty() ? 'Laporan diterima setelah koreksi; angka akhir masuk ke progres tugas.' : 'Laporan diterima dan masuk ke progres tugas.' }} Dampak KPI akhir mengikuti kelengkapan dan finalisasi periode.</p>

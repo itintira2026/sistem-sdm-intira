@@ -100,7 +100,12 @@ class Task extends Model
 
     public function scoringLabel(): string
     {
-        return $this->tracking_mode === 'checklist' ? 'Diterima / tidak diterima (0 atau 100%)'
-            : ($this->usesProportionalScoring() ? 'Proporsional · capaian ÷ target, maksimal 100%' : 'Tercapai / tidak tercapai · 0 atau 100%');
+        return match ($this->tracking_mode) {
+            'checklist' => 'Diterima / tidak diterima (0 atau 100%)',
+            'text' => 'Teks · diterima / tidak diterima (0 atau 100%)',
+            default => $this->usesProportionalScoring()
+                ? 'Proporsional · capaian ÷ target, maksimal 100%'
+                : 'Tercapai / tidak tercapai · 0 atau 100%',
+        };
     }
 }

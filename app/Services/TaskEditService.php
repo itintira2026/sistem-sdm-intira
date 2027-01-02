@@ -19,7 +19,7 @@ class TaskEditService
 
         $hasReport = TaskEntry::whereIn('task_assignee_id', $task->assignees()->select('id'))
             ->where(function ($query) {
-                $query->whereNotNull('value_number')->orWhereNotNull('value_checklist')
+                $query->whereNotNull('value_number')->orWhereNotNull('value_checklist')->orWhereNotNull('value_text')
                     ->orWhereNotNull('submitted_at')->orWhereNotNull('filled_by')
                     ->orWhereIn('validation_status', ['checked', 'approved', 'rejected'])
                     ->orWhereNotNull('checked_at')->orWhereNotNull('checked_by')
@@ -49,8 +49,8 @@ class TaskEditService
             if ($changedCore && $task->period_start && $task->period_end && $task->period_start->gt($task->period_end)) {
                 throw ValidationException::withMessages(['period_end' => 'Tanggal selesai harus sama atau setelah tanggal mulai.']);
             }
-            if ($changedCore && $task->tracking_mode === 'checklist' && $task->repeat_mode === 'cumulative') {
-                throw ValidationException::withMessages(['repeat_mode' => 'Checklist menggunakan mode Harian atau Sekali selesai. Mode Kumulatif memerlukan capaian numerik.']);
+            if ($changedCore && in_array($task->tracking_mode, ['checklist', 'text'], true) && $task->repeat_mode === 'cumulative') {
+                throw ValidationException::withMessages(['repeat_mode' => 'Checklist dan Teks menggunakan mode Harian atau Sekali selesai. Mode Kumulatif memerlukan capaian numerik.']);
             }
             if ($task->numeric_scoring === 'proportional' && $assignees->whereNull('finalized_at')->contains(fn ($a) => (float) $a->individual_target <= 0)) {
                 throw ValidationException::withMessages(['numeric_scoring' => 'Isi target positif semua penerima melalui Bobot Personal sebelum memilih penilaian proporsional.']);

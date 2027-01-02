@@ -98,6 +98,7 @@
                                 <select name="tracking_mode" x-model="trackingMode" class="block w-full mt-2 border-gray-300 rounded-lg">
                                     <option value="numeric" @selected(($coreLockReason ? $task->tracking_mode : old('tracking_mode', $task->tracking_mode)) === 'numeric')>Numerik - hasil berupa angka</option>
                                     <option value="checklist" @selected(($coreLockReason ? $task->tracking_mode : old('tracking_mode', $task->tracking_mode)) === 'checklist')>Checklist - diterima / tidak diterima</option>
+                                    <option value="text" @selected(($coreLockReason ? $task->tracking_mode : old('tracking_mode', $task->tracking_mode)) === 'text')>Teks - laporan tertulis (diterima / tidak diterima)</option>
                                 </select>
                             </label>
                             <label class="block text-sm font-medium text-gray-700">Mode Tugas

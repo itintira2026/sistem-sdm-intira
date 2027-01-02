@@ -36,6 +36,7 @@ class TaskEntryOverrideController extends Controller
         $validated = $request->validate([
             'value_number' => 'nullable|numeric|min:0',
             'value_checklist' => 'nullable|boolean',
+            'value_text' => 'nullable|string|max:2000',
             'validation_status' => 'nullable|in:pending,approved,rejected',
             'reason' => 'required|string|max:500',
         ], [
@@ -43,11 +44,12 @@ class TaskEntryOverrideController extends Controller
         ]);
 
         app(\App\Services\KpiCompositionService::class)->assertEditable($task->period_end->copy()->startOfMonth());
-        $oldValues = $entry->only(['value_number', 'value_checklist', 'validation_status']);
+        $oldValues = $entry->only(['value_number', 'value_checklist', 'value_text', 'validation_status']);
 
         $entry->update([
             'value_number' => $task->tracking_mode === 'numeric' ? ($validated['value_number'] ?? null) : null,
             'value_checklist' => $task->tracking_mode === 'checklist' ? $request->boolean('value_checklist') : null,
+            'value_text' => $task->tracking_mode === 'text' ? (isset($validated['value_text']) && trim((string) $validated['value_text']) !== '' ? trim((string) $validated['value_text']) : null) : null,
             // Self-record (validation_status null) TETAP null walau di-submit apapun —
             // superadmin cuma boleh koreksi NILAINYA, bukan mengubahnya jadi ikut alur validasi
             'validation_status' => $entry->validation_status !== null
@@ -64,7 +66,7 @@ class TaskEntryOverrideController extends Controller
             $entry->id,
             'corrected_by_superadmin',
             json_encode($oldValues),
-            json_encode($entry->fresh()->only(['value_number', 'value_checklist', 'validation_status'])),
+            json_encode($entry->fresh()->only(['value_number', 'value_checklist', 'value_text', 'validation_status'])),
             Auth::id(),
             $validated['reason']
         );

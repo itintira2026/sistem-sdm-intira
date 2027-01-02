@@ -90,18 +90,51 @@
                                             @if ($entry->entry_date)
                                                 · {{ $entry->entry_date->format('d M Y') }}
                                             @endif
-                                            · Nilai:
-                                            {{ $task->tracking_mode === 'checklist'
-                                                ? ($entry->value_checklist
-                                                    ? 'Selesai'
-                                                    : 'Belum')
-                                                : $task->formatValue($entry->value_number) }}
-                                            @if ($entry->taskAssignee->individual_target)
-                                                <span class="text-gray-500">(target:
-                                                    {{ $task->formatValue($entry->taskAssignee->individual_target) }})</span>
+                                            @if ($task->tracking_mode === 'text')
+                                                · Laporan teks
+                                            @else
+                                                · Nilai:
+                                                {{ match ($task->tracking_mode) {
+                                                    'checklist' => $entry->value_checklist ? 'Selesai' : 'Belum',
+                                                    default => $task->formatValue($entry->value_number),
+                                                } }}
+                                                @if ($entry->taskAssignee->individual_target)
+                                                    <span class="text-gray-500">(target:
+                                                        {{ $task->formatValue($entry->taskAssignee->individual_target) }})</span>
+                                                @endif
                                             @endif
                                             <span class="text-yellow-600">Menunggu penilaian</span>
                                         </p>
+                                        @if ($task->tracking_mode === 'text')
+                                            @php
+                                                $textValue = trim((string) ($entry->value_text ?? ''));
+                                                $isLongText = $textValue !== '' && (mb_strlen($textValue) > 140 || str_contains($textValue, "\n"));
+                                            @endphp
+                                            <div class="mt-2.5 p-3.5 rounded-xl border border-slate-200 bg-slate-50/80" @click.stop
+                                                @if ($isLongText) x-data="{ expanded: false }" @endif>
+                                                @if ($isLongText)
+                                                    <div class="relative overflow-hidden transition-[max-height] duration-300 ease-out"
+                                                        style="max-height: 6.25rem;"
+                                                        :style="expanded ? 'max-height: ' + $refs.textBody.scrollHeight + 'px' : 'max-height: 6.25rem;'">
+                                                        <div x-ref="textBody" class="text-sm leading-relaxed whitespace-pre-line break-words text-slate-800">{{ $textValue }}</div>
+                                                        <div x-show="!expanded" x-transition.opacity.duration-200
+                                                            class="absolute inset-x-0 bottom-0 h-10 pointer-events-none bg-gradient-to-t from-slate-50 via-slate-50/80 to-transparent"
+                                                            aria-hidden="true"></div>
+                                                    </div>
+                                                    <button type="button"
+                                                        @click.stop="expanded = !expanded"
+                                                        :aria-expanded="expanded.toString()"
+                                                        class="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-teal-700 transition-colors hover:text-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500 rounded">
+                                                        <span x-text="expanded ? 'Ringkas' : 'Baca selengkapnya'">Baca selengkapnya</span>
+                                                        <svg class="w-3.5 h-3.5 transition-transform duration-300 ease-out" :class="expanded ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                                        </svg>
+                                                    </button>
+                                                @else
+                                                    <div class="text-sm leading-relaxed whitespace-pre-line break-words text-slate-800">{{ $textValue !== '' ? $textValue : '—' }}</div>
+                                                @endif
+                                            </div>
+                                        @endif
                                         <p class="mt-2 text-xs text-teal-800">{{ $task->scoringLabel() }}</p>
                                         @if($task->tracking_mode === 'numeric')
                                             <div class="mt-3 p-3 border border-gray-200 rounded-lg bg-white" data-number-correction="{{ $entry->id }}" x-data="taskNumberCorrection(@js(['original'=>$entry->value_number, 'target'=>$entry->taskAssignee->individual_target, 'unitType'=>$task->unit_type, 'unit'=>$task->unit]))" @click.stop>

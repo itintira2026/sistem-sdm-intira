@@ -61,11 +61,11 @@
                                                 · {{ $entry->entry_date->format('d M Y') }}
                                             @endif
                                             · Nilai:
-                                            {{ $task->tracking_mode === 'checklist'
-                                                ? ($entry->value_checklist
-                                                    ? 'Selesai'
-                                                    : 'Belum')
-                                                : $task->formatValue($entry->value_number) }}
+                                            {{ match ($task->tracking_mode) {
+                                                'checklist' => $entry->value_checklist ? 'Selesai' : 'Belum',
+                                                'text' => $entry->value_text ?? '—',
+                                                default => $task->formatValue($entry->value_number),
+                                            } }}
                                             @if ($entry->taskAssignee->individual_target)
                                                 <span class="text-gray-500">(target:
                                                     {{ $task->formatValue($entry->taskAssignee->individual_target) }})</span>

@@ -11,7 +11,7 @@
         <x-kpi.badge :tone="$tone" :icon="match($tone) { 'success' => 'check', 'danger' => 'close', 'warning' => 'clock', default => 'history' }">{{ $record['status'] }}</x-kpi.badge>
     </div>
     @if(!empty($record['impact']))<p class="text-gray-600">{{ $record['impact'] }}</p>@endif
-    @if($entry?->hasSubmittedValue())<p class="text-gray-700">Isian: {{ $row['task']->tracking_mode === 'checklist' ? ($entry->value_checklist ? 'Selesai' : 'Tidak selesai') : $row['task']->formatValue($entry->value_number) }}</p>@endif
+    @if($entry?->hasSubmittedValue())<p class="text-gray-700">Isian: {{ match($row['task']->tracking_mode) { 'checklist' => $entry->value_checklist ? 'Selesai' : 'Tidak selesai', 'text' => \Illuminate\Support\Str::limit((string) $entry->value_text, 80), default => $row['task']->formatValue($entry->value_number) } }}</p>@endif
     @if($calculation)
         <p class="inline-flex flex-wrap items-center gap-1 px-3 py-2 font-semibold rounded-lg {{ $zeroScore ? 'text-amber-900 bg-amber-100 border border-amber-200' : 'text-teal-900 bg-teal-50 border border-teal-100' }}">
             Nilai ke progres tugas: {{ $calculatedPercent }}%

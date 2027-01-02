@@ -68,6 +68,9 @@ class TaskProgressService
         if ($task->tracking_mode === 'checklist') {
             return $entry->value_checklist === true ? 100.0 : 0.0;
         }
+        if ($task->tracking_mode === 'text') {
+            return ($entry->value_text !== null && trim($entry->value_text) !== '') ? 100.0 : 0.0;
+        }
         if ($entry->value_number === null) {
             return 0.0;
         }
@@ -112,7 +115,7 @@ class TaskProgressService
         $entriesByAssignee = DB::table('task_entries')
             ->whereIn('task_assignee_id', $assignees->pluck('id')->all())
             ->orderBy('id')
-            ->get(['task_assignee_id', 'entry_date', 'value_number', 'value_checklist', 'validation_status'])
+            ->get(['task_assignee_id', 'entry_date', 'value_number', 'value_checklist', 'value_text', 'validation_status'])
             ->groupBy('task_assignee_id');
 
         $percentages = [];
@@ -121,7 +124,7 @@ class TaskProgressService
         foreach ($assignees as $assignee) {
             $entries = $entriesByAssignee->get($assignee->id, collect());
             $pending[$assignee->id] = $entries->contains(fn ($entry) =>
-                ($entry->value_number !== null || $entry->value_checklist !== null)
+                ($entry->value_number !== null || $entry->value_checklist !== null || ($entry->value_text !== null && trim((string) $entry->value_text) !== ''))
                 && in_array($entry->validation_status, ['pending', 'checked'], true)
             );
             $percentages[$assignee->id] = $this->percentageFromRows($assignee, $entries);
@@ -166,6 +169,7 @@ class TaskProgressService
     {
         if ($entry->validation_status !== 'approved') return 0.0;
         if ($task->tracking_mode === 'checklist') return (bool) $entry->value_checklist ? 100.0 : 0.0;
+        if ($task->tracking_mode === 'text') return ($entry->value_text !== null && trim((string) $entry->value_text) !== '') ? 100.0 : 0.0;
         if ($entry->value_number === null) return 0.0;
         $value = (float) $entry->value_number;
         $target = (float) $assignee->individual_target;

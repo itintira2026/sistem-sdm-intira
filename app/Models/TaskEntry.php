@@ -19,6 +19,7 @@ class TaskEntry extends Model
         'entry_date',
         'value_number',
         'value_checklist',
+        'value_text',
         'validation_status',
         'checked_by',
         'checked_at',
@@ -75,7 +76,9 @@ class TaskEntry extends Model
      */
     public function hasSubmittedValue(): bool
     {
-        return $this->value_number !== null || $this->value_checklist !== null;
+        return $this->value_number !== null
+            || $this->value_checklist !== null
+            || ($this->value_text !== null && trim($this->value_text) !== '');
     }
 
     /**

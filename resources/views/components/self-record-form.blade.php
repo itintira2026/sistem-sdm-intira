@@ -85,6 +85,12 @@
                         class="text-teal-600">
                     <span class="text-sm font-medium">Angka</span>
                 </label>
+                <label class="flex items-center flex-1 gap-2 px-3 py-2 border-2 rounded-lg cursor-pointer"
+                    :class="trackingMode === 'text' ? 'border-teal-500 bg-teal-50' : 'border-gray-200'">
+                    <input type="radio" name="tracking_mode" value="text" x-model="trackingMode"
+                        class="text-teal-600">
+                    <span class="text-sm font-medium">Teks</span>
+                </label>
             </div>
         </div>
     @endif
@@ -95,6 +101,13 @@
                 class="w-5 h-5 text-teal-600 border-gray-300 rounded focus:ring-teal-500">
             <span class="text-sm font-medium text-gray-700">Sudah selesai dikerjakan</span>
         </label>
+    </div>
+
+    <div class="mb-4" x-show="trackingMode === 'text'" @if ($mode !== 'text') x-cloak @endif>
+        <label class="block mb-2 text-sm font-medium text-gray-700">Isian Teks</label>
+        <textarea name="value_text" rows="3" maxlength="2000"
+            placeholder="Tulis laporan atau catatan tugas..."
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">{{ old('value_text', $entry?->value_text) }}</textarea>
     </div>
 
     <div class="mb-4" x-show="trackingMode === 'numeric'" x-cloak>

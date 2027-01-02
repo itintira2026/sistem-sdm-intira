@@ -17,7 +17,7 @@
             <div class="p-4 space-y-3 {{ $rowClass }}" data-entry-id="{{ $entry->id }}" data-entry-tone="{{ $tone }}">
                 <div class="flex flex-wrap justify-between gap-2 items-center"><p class="text-sm font-medium">{{ $entry->entry_date?->format('d M Y') ?? 'Periode tugas' }}</p><x-kpi.badge :tone="$tone">{{ $label }}</x-kpi.badge></div>
                 <div class="flex flex-wrap gap-4 text-sm">
-                    <p>Isian: <strong>{{ $task->tracking_mode === 'numeric' ? $task->formatValue($entry->value_number) : ($entry->hasSubmittedValue() ? 'Dilaporkan' : 'Belum ada isian') }}</strong></p>
+                    <p>Isian: <strong>{{ match($task->tracking_mode) { 'numeric' => $task->formatValue($entry->value_number), 'text' => $entry->value_text ?? 'Belum ada isian', default => $entry->hasSubmittedValue() ? 'Dilaporkan' : 'Belum ada isian' } }}</strong></p>
                     @if($entry->validation_status === 'approved')<p>Nilai: <strong class="{{ $score < 100 ? 'text-amber-800' : 'text-teal-800' }}">{{ number_format($score,2,',','.') }}%</strong></p>@endif
                 </div>
                 @if($entry->rejected_reason)<p class="text-xs text-red-800">Alasan tidak diterima: {{ $entry->rejected_reason }}</p>@endif

@@ -132,6 +132,14 @@
                                             :required="!!{{ $r }}.result"
                                             :disabled="!{{ $r }}.result"
                                             class="block w-full border-gray-300 rounded-lg"></label>
+                                @elseif ($task->tracking_mode === 'text')
+                                    <label class="block text-sm">Laporan Teks<textarea
+                                            name="{{ $n }}[value_text]"
+                                            rows="3" maxlength="2000"
+                                            :required="!!{{ $r }}.result"
+                                            :disabled="!{{ $r }}.result"
+                                            placeholder="Tulis laporan atau catatan penilaian..."
+                                            class="block w-full border-gray-300 rounded-lg">{{ old('entries.' . $entry->id . '.value_text', $entry->value_text) }}</textarea></label>
                                 @endif
                                 <label x-show="{{ $r }}.result==='rejected'" x-cloak
                                     class="block text-sm">Alasan tidak diterima<input

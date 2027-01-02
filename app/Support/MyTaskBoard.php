@@ -101,7 +101,11 @@ class MyTaskBoard
             $numeric = $task->tracking_mode === 'numeric';
             $calculation = [
                 'mode' => $task->scoringLabel(),
-                'value' => $numeric ? $task->formatValue($entry->value_number) : ($entry->value_checklist ? 'Selesai' : 'Tidak selesai'),
+                'value' => $numeric
+                    ? $task->formatValue($entry->value_number)
+                    : ($task->tracking_mode === 'text'
+                        ? \Illuminate\Support\Str::limit((string) $entry->value_text, 80)
+                        : ($entry->value_checklist ? 'Selesai' : 'Tidak selesai')),
                 'target' => $numeric ? $task->formatValue($assignee->individual_target) : null,
                 'percentage' => $progress->entryPercentage($entry, $assignee),
                 'daily' => $task->repeat_mode === 'daily_split',
@@ -117,6 +121,9 @@ class MyTaskBoard
         $task = $assignee->task;
         if ($task->tracking_mode === 'checklist' && $entry->value_checklist !== true) {
             return 'Checklist belum selesai';
+        }
+        if ($task->tracking_mode === 'text' && ($entry->value_text === null || trim($entry->value_text) === '')) {
+            return 'Laporan teks belum diisi';
         }
         if ($task->tracking_mode === 'numeric' && ! $task->usesProportionalScoring()
             && (float) $assignee->individual_target > 0

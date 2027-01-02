@@ -49,6 +49,7 @@ class KpiTaskWorkflowTest extends TestCase
             '2026_11_13_000001_add_kpi_compositions_and_task_input_policy.php',
             '2026_11_19_000001_add_numeric_scoring_to_tasks.php',
             '2026_11_21_000001_add_task_delegations.php',
+            '2027_01_02_000001_add_text_tracking_mode_to_tasks_and_task_entries.php',
         ] as $file) {
             (require database_path('migrations/'.$file))->up();
         }

@@ -11,6 +11,7 @@
         </div>
     </template>
     <p x-show="trackingMode === 'checklist'" class="text-sm text-teal-900">Checklist mengikuti keputusan atasan: diterima 100%, tidak diterima 0%.</p>
+    <p x-show="trackingMode === 'text'" x-cloak class="text-sm text-teal-900">Teks mengikuti keputusan atasan: diterima 100%, tidak diterima 0%.</p>
     <p x-show="trackingMode === 'numeric' && repeatMode === 'cumulative'" class="text-sm text-teal-900">Kumulatif memakai capaian ÷ target, maksimal 100%.</p>
     <p class="text-xs text-teal-800">Isian menunggu keputusan belum dihitung. Untuk harian, capaian dirata-ratakan berdasarkan hari kerja yang dihitung.</p>
 </div>

@@ -27,6 +27,11 @@
             Preview: <span x-text="formattedValue"></span>
         </p>
         <p class="text-xs text-gray-500">Target: {{ $task->formatValue($entry->taskAssignee->individual_target) }}</p>
+    @elseif($task->tracking_mode === 'text')
+        <label class="block text-sm">Laporan Teks
+            <textarea class="block w-full mt-1 border-gray-300 rounded-lg" name="value_text" rows="4" maxlength="2000" required placeholder="Tulis laporan atau keterangan tugas...">{{ old('value_text', $entry->value_text) }}</textarea>
+        </label>
+        <p class="text-xs text-gray-500">Maksimal 2.000 karakter. Capaian ditentukan melalui keputusan atasan.</p>
     @elseif(!$supervisor)
         <p class="p-3 bg-teal-50 text-sm rounded-lg">Kirim laporan atau bukti pengerjaan. Capaian ditentukan melalui keputusan atasan, bukan centang selesai sendiri.</p>
     @endif

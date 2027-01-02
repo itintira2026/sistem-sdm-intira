@@ -103,14 +103,24 @@ class TeamTaskExportController extends Controller
                             $score = $entry ? $progress->entryPercentage($entry, $assignee) : 0;
                             $status = $entry ? $this->statusLabel($entry->validation_status, $entry) : ($key < now()->toDateString() ? 'Terlewat / belum diisi' : ($key === now()->toDateString() ? 'Belum diisi' : 'Belum jatuh tempo'));
                             $impact = $key > now()->toDateString() ? 'Belum masuk periode berjalan' : ($entry && $entry->validation_status === 'approved' ? 'Dihitung' : 'Masuk sebagai 0%');
-                            fputcsv($out, array_merge($base, [$key, $entry?->value_number ?? ($entry?->value_checklist === null ? '' : ($entry->value_checklist ? 'Ya' : 'Tidak')),
+                            $exportValue = match ($task->tracking_mode) {
+                                'numeric' => $entry?->value_number ?? '',
+                                'text' => $entry?->value_text ?? '',
+                                default => $entry?->value_checklist === null ? '' : ($entry->value_checklist ? 'Ya' : 'Tidak'),
+                            };
+                            fputcsv($out, array_merge($base, [$key, $exportValue,
                                 $task->formatValue($assignee->individual_target), $status, round($score, 2), $impact, round($percentage, 2)]));
                         }
                     } else {
                         $entry = $entries->get('once');
                         $score = $entry ? $progress->entryPercentage($entry, $assignee) : 0;
+                        $exportValue = match ($task->tracking_mode) {
+                            'numeric' => $entry?->value_number ?? '',
+                            'text' => $entry?->value_text ?? '',
+                            default => $entry?->value_checklist === null ? '' : ($entry->value_checklist ? 'Ya' : 'Tidak'),
+                        };
                         fputcsv($out, array_merge($base, [$task->period_end?->format('Y-m-d') ?? '-',
-                            $entry?->value_number ?? ($entry?->value_checklist === null ? '' : ($entry->value_checklist ? 'Ya' : 'Tidak')),
+                            $exportValue,
                             $task->formatValue($assignee->individual_target), $this->statusLabel($entry?->validation_status, $entry), round($score, 2),
                             $entry && $entry->validation_status === 'approved' ? 'Dihitung' : 'Dihitung sebagai 0%', round($percentage, 2)]));
                     }

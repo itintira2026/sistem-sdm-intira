@@ -172,7 +172,7 @@ class TaskController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'tracking_mode' => 'required|in:numeric,checklist',
+            'tracking_mode' => 'required|in:numeric,checklist,text',
             'numeric_scoring' => 'sometimes|required|in:threshold,proportional',
             'unit' => 'nullable|string|max:50',
             'unit_type' => 'required|in:number,currency,percent', // BARU
@@ -208,6 +208,12 @@ class TaskController extends Controller
         // Cek permission SEMUA assignee dulu SEBELUM nyimpen apapun —
         // kalau ada 1 aja yang gagal, seluruh request ditolak.
         $assignees = User::with('roles')->whereIn('id', $validated['assignee_ids'])->get()->keyBy('id');
+
+        if (in_array($validated['tracking_mode'], ['checklist', 'text'], true) && $validated['repeat_mode'] === 'cumulative') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'repeat_mode' => 'Checklist dan Teks menggunakan mode Harian atau Sekali selesai. Mode Kumulatif memerlukan capaian numerik.',
+            ]);
+        }
 
         $validated['numeric_scoring'] = $validated['tracking_mode'] === 'numeric' && $validated['repeat_mode'] !== 'cumulative'
             ? ($validated['numeric_scoring'] ?? 'threshold') : 'threshold';

@@ -118,7 +118,7 @@ class TaskDetailController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'unit' => 'nullable|string|max:50',
-            'tracking_mode' => 'sometimes|required|in:numeric,checklist',
+            'tracking_mode' => 'sometimes|required|in:numeric,checklist,text',
             'numeric_scoring' => 'sometimes|required|in:threshold,proportional',
             'unit_type' => 'sometimes|required|in:number,currency,percent',
             'repeat_mode' => 'sometimes|required|in:once,daily_split,cumulative',

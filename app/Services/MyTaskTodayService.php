@@ -17,7 +17,7 @@ class MyTaskTodayService
             ->join('tasks as t', 't.id', '=', 'a.task_id')->where('a.user_id', $owner->id)
             ->where('t.has_weight', true)->whereNull('t.deleted_at')
             ->where(function ($q) {
-                $q->whereNotNull('task_entries.value_number')->orWhereNotNull('task_entries.value_checklist')
+                $q->whereNotNull('task_entries.value_number')->orWhereNotNull('task_entries.value_checklist')->orWhereNotNull('task_entries.value_text')
                     ->orWhereNotNull('task_entries.submitted_at')->orWhereIn('task_entries.validation_status', ['approved', 'rejected', 'checked']);
             });
     }

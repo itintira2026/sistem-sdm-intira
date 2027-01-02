@@ -46,6 +46,7 @@ class TaskEntrySubmissionService
                     try {
                         $data = Validator::make(array_merge($input, ['attachment' => $file]), [
                             'value_number' => $task->tracking_mode === 'numeric' ? 'required|numeric|min:0' : 'nullable|numeric',
+                            'value_text' => $task->tracking_mode === 'text' ? 'required|string|max:2000' : 'nullable|string|max:2000',
                             'result' => $supervisor ? 'required|in:approved,rejected' : 'nullable',
                             'reason' => $supervisor ? 'required_if:result,rejected|nullable|string|max:500' : 'nullable',
                             'attachment' => 'nullable|file|max:102400',
@@ -69,6 +70,7 @@ class TaskEntrySubmissionService
                     $entry->update([
                         'value_number' => $task->tracking_mode === 'numeric' ? $data['value_number'] : null,
                         'value_checklist' => $task->tracking_mode === 'checklist' ? ($supervisor ? $data['result'] === 'approved' : true) : null,
+                        'value_text' => $task->tracking_mode === 'text' ? trim((string) $data['value_text']) : null,
                         'submitted_at' => now(), 'filled_by' => $actor->id,
                     ]);
                     if ($file) {

@@ -13,7 +13,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0 flex-1">
                         <h3 class="text-sm font-semibold text-gray-800">{{ $task->title }}</h3>
-                        <p class="mt-1 text-xs text-gray-500">Dicatat {{ $assignee->created_at->format('d M Y') }} · {{ $task->tracking_mode === 'checklist' ? 'Checklist' : 'Angka' }}</p>
+                        <p class="mt-1 text-xs text-gray-500">Dicatat {{ $assignee->created_at->format('d M Y') }} · {{ match ($task->tracking_mode) { 'checklist' => 'Checklist', 'text' => 'Teks', default => 'Angka' } }}</p>
                         @if ($task->description)<p class="mt-2 text-sm text-gray-600">{{ $task->description }}</p>@endif
                     </div>
                     <p class="text-sm font-medium text-gray-700">
@@ -21,6 +21,8 @@
                             Belum ada isian
                         @elseif ($task->tracking_mode === 'checklist')
                             {{ $entry->value_checklist ? '✓ Selesai' : 'Belum selesai' }}
+                        @elseif ($task->tracking_mode === 'text')
+                            {{ $entry->value_text ?? '—' }}
                         @else
                             {{ $task->formatValue($entry->value_number) }}
                         @endif
